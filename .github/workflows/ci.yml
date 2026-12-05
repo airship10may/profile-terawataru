@@ -30,7 +30,12 @@ jobs:
             exit 1
           fi
           cat release-check.log
-          grep -F 'RELEASE BLOCKED: Phase 07a' release-check.log
+          grep -F 'RELEASE BLOCKED: Invalid public content: approval pending' release-check.log
+          if npx vite build > direct-build-check.log 2>&1; then
+            cat direct-build-check.log
+            exit 1
+          fi
+          grep -F 'approval pending' direct-build-check.log
           test ! -d dist
       - uses: actions/upload-artifact@v4
         if: always()
@@ -40,4 +45,5 @@ jobs:
             playwright-report/
             test-results/
             release-check.log
+            direct-build-check.log
           if-no-files-found: ignore

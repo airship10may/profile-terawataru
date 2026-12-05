@@ -1,4 +1,11 @@
-// 承認済み原稿と本番実装が未整備の間は本番ビルドを拒否する。
-// 07e〜07fで実データ検査と承認SHA照合を実装する。fixtureの公開は禁止。
-console.error('RELEASE BLOCKED: Phase 07a; approved content and production implementation are not ready.');
-process.exitCode = 1;
+import { fileURLToPath } from 'node:url';
+import {loadPublicContent} from './content-validation.mjs';
+
+// 明示承認と原稿・画像の一致を確認。公開の最終SHA承認は07f/09の別ゲート。
+try{
+  const content=loadPublicContent(fileURLToPath(new URL('../',import.meta.url)));
+  console.log('Approved public content: '+content.exhibits.length+' exhibits');
+}catch(error){
+  console.error('RELEASE BLOCKED: '+error.message);
+  process.exitCode=1;
+}

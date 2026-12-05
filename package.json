@@ -16,9 +16,10 @@
     "test:visual": "playwright test tests/visual",
     "check:release": "node scripts/check-release.mjs",
     "build": "npm run check:release && vite build",
-    "qa": "npm run typecheck && npm run check:assets && npm run check:architecture && npm run test:unit && npm run build:fixture && npm run test:e2e && npm run test:visual",
+    "qa": "npm run typecheck && npm run check:assets && npm run check:architecture && npm run test:unit && npm run build:fixture && npm run test:e2e && npm run test:visual && npm run test:release-build",
     "check:assets": "node scripts/check-assets.mjs",
-    "check:architecture": "node scripts/check-architecture.mjs"
+    "check:architecture": "node scripts/check-architecture.mjs",
+    "test:release-build": "node scripts/test-release-build.mjs"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",
