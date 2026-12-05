@@ -1,0 +1,39 @@
+/* 展示位置と左右操作。SVGの中心と44pxの操作面を揃える。 */
+.nav {
+  grid-area: nav;
+  display: flex;
+  justify-self: center;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  margin: 0;
+}
+.nav button {
+  border: 1px solid #d9e1e5a8;
+  color: #fff;
+  background: #263c4b45;
+  border-radius: 50%;
+  width: var(--size-control);
+  height: var(--size-control);
+  font-size: 24px;
+  line-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transition: transform .12s ease,background-color .12s ease,box-shadow .12s ease,border-color .12s ease;
+  box-shadow: 0 2px 4px #121b2540;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.nav .index { font: 12px Georgia,serif; letter-spacing: .12em; color: #edf0ee; }
+.nav button svg { width: 23px; height: 23px; display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover:hover) { .nav button:not(:disabled):hover { background: #c3d5e22b; border-color: #f0f4f6; box-shadow: 0 3px 7px #1116; } }
+.nav button:not(:disabled):active, .nav button.is-pressed { transform: translateY(1px) scale(.92); background: #c3d5e245; box-shadow: inset 0 2px 4px #101a27aa; }
+@media (min-width:1000px) {
+  .nav { grid-column: 1/-1; gap: 28px; align-self: center; }
+  .nav .index { text-align: center; white-space: nowrap; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .nav button { transition: none; }
+  .nav button:not(:disabled):active, .nav button.is-pressed { transform: none; }
+}

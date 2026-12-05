@@ -1,0 +1,12 @@
+/* 展示に干渉しない案内再表示の補助導線。 */
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px clamp(16px,4vw,56px) max(4px,env(safe-area-inset-bottom));
+  font-size: 10px;
+  letter-spacing: .1em;
+  color: #d2dbe0;
+  gap: 8px;
+}
+.foot button { color: var(--ink); border: 0; background: transparent; min-height: var(--size-control); font-size: 11px; padding: 8px 0; }

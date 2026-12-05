@@ -1,0 +1,14 @@
+/* 共通デザイントークン。04c.6の承認済み色・文字・操作寸法。 */
+:root {
+  --color-room: #40535f;
+  --color-ink: #f5f3ec;
+  --color-muted: #d7e1e6;
+  --color-accent: #deeff7;
+  --color-header: #1d2b36e8;
+  --color-paper: #e4e0d6;
+  --color-paper-ink: #26323b;
+  --color-focus: #3d84c4;
+  --size-control: 44px;
+  --font-display: "Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",Georgia,serif;
+  --font-body: -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+}

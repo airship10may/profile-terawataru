@@ -1,5 +1,13 @@
-// 公開原稿とは独立した架空のテストデータ。実在人物の情報を含めない。
-export const fixtureExhibits = [
-  { id: 'fixture-one', title: '検証用展示 A', lead: '表示確認用の架空の説明。' },
-  { id: 'fixture-two', title: '検証用展示 B', lead: '長文や展示切替の確認に使う架空の説明。' },
-] as const;
+import type { ExhibitSummary, RoomAppearance } from '../../src/content/types';
+import portrait from '../../src/assets/portrait.webp';
+import frame from '../../src/assets/frame.webp';
+import artwork from './artwork.svg';
+
+// 04c.6の仮展示と同じ入力を使い、デザインの移植差だけを計測する。
+// ここに実原稿を入れない。07eの公開データとは入口を分ける。
+export const fixtureAppearance: RoomAppearance = { brand: 'Atelier', portrait: { src: portrait, alt: 'てらわたる' }, frame };
+export const fixtureExhibits: readonly ExhibitSummary[] = [
+  ['私について','一人の人間をかたちづくるもの。'],
+  ['文章','言葉を通じて知る。'], ['制作','つくることの記録。'],
+  ['偏愛','関心をたどる。'], ['近況','最近の活動。'],
+].map(([title, lead], index) => ({ id: `fixture-${index + 1}`, title: title!, lead: lead!, artwork: { src: artwork, alt: '青い地平と白い扉を描いた試作用の絵' } }));

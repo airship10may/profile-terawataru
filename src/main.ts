@@ -1,11 +1,14 @@
-import { displayNumber } from './app/display-number';
+import './styles/tokens.css';
+import './styles/base.css';
+import './styles/room.css';
+import './styles/header.css';
+import './styles/artwork.css';
+import './styles/navigation.css';
+import './styles/caption.css';
+import './styles/footer.css';
 
-// 07aの検証用起点。本番画面の実装は07b以降で置換する。
+// fixtureの入口を明示する。本番入口は07c〜07eで実装し、公開時にfixtureを除外する。
 const root = document.querySelector<HTMLElement>('#app');
 if (!root) throw new Error('Missing app root');
-const heading = document.createElement('h1');
-heading.textContent = 'Atelier — 開発基盤検証';
-const status = document.createElement('p');
-status.dataset.testid = 'fixture-status';
-status.textContent = 'FIXTURE ' + displayNumber(0);
-root.replaceChildren(heading, status);
+if (import.meta.env.MODE !== 'fixture') throw new Error('Production entry is not ready');
+void import('../tests/fixtures/mount').then(({ mountFixture }) => mountFixture(root));
