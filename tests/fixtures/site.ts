@@ -11,3 +11,6 @@ export const fixtureExhibits: readonly ExhibitSummary[] = [
   ['文章','言葉を通じて知る。'], ['制作','つくることの記録。'],
   ['偏愛','関心をたどる。'], ['近況','最近の活動。'],
 ].map(([title, lead], index) => ({ id: `fixture-${index + 1}`, title: title!, lead: lead!, artwork: { src: artwork, alt: '青い地平と白い扉を描いた試作用の絵' } }));
+
+// 基準モックの仮案内。本人の確定原稿ではない。
+export const fixtureWelcome = ['ようこそ、Atelierへ。ここは、てらわたるという人を知っていただくための場所です。','額縁の絵には、それぞれ異なるテーマがあります。展示の解説ボードから、詳しい紹介を読めます。','どうぞ、ご自由にご覧ください。左右の矢印で展示を切り替えられます。'] as const;

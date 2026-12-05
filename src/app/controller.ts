@@ -1,0 +1,55 @@
+import type { ExhibitSummary,RoomAppearance } from '../content/types';
+import { createRoom,type RoomView } from '../components/room';
+import { createEntrance } from '../components/entrance';
+import { createWelcome } from '../components/welcome';
+import { displayNumber } from './display-number';
+import { initialState,transition,type Action } from './state';
+import { createLayerFocus } from './layer-focus';
+import type { WelcomeStorage } from './storage';
+
+export interface AtelierInput {
+  appearance:RoomAppearance; exhibits:readonly ExhibitSummary[];
+  welcomeName:string; welcomeSteps:readonly string[]; storage:WelcomeStorage;
+  fixtureLabel?:string; onDetail?(exhibit:ExhibitSummary):void; onLinks?():void; onGuide?():void;
+}
+// 状態変更と画面更新を統括する。詳細・LINKは07dまで入力イベントの通知に留める。
+export function mountAtelier(root:HTMLElement,input:AtelierInput){
+  if(!input.exhibits.length)throw new Error('Atelier requires at least one exhibit');
+  let state=initialState;
+  const limits={exhibits:input.exhibits.length,welcomeSteps:input.welcomeSteps.length};
+  function view():RoomView{
+    const index=state.index;
+    return {exhibit:input.exhibits[index]!,number:displayNumber(index),position:`${displayNumber(index)} / ${String(limits.exhibits).padStart(2,'0')}`,canPrev:index>0,canNext:index<limits.exhibits-1};
+  }
+  const enter=()=>dispatch({type:'enter',seen:input.storage.seen()});
+  const finish=()=>dispatch({type:'finish-guide'});
+  const entrance=createEntrance(enter);
+  const welcome=createWelcome(input.appearance.portrait,input.welcomeName,()=>dispatch({type:'next-guide'}),finish);
+  const room=createRoom(input.appearance,view(),{
+    onPrev:()=>dispatch({type:'move',delta:-1}),onNext:()=>dispatch({type:'move',delta:1}),
+    onDetail:()=>{if(state.screen==='room')input.onDetail?.(view().exhibit);},
+    onLinks:()=>{if(state.screen==='room')input.onLinks?.();},
+    onGuide:()=>{if(state.screen==='room'){input.onGuide?.();dispatch({type:'replay-guide'});}},
+  },input.fixtureLabel);
+  room.node.append(entrance.node,welcome.node);root.replaceChildren(room.node);
+  const focus=createLayerFocus(room.base);
+  let restore:HTMLElement=room.detailTrigger;
+  function dispatch(action:Action){
+    const previous=state;const next=transition(previous,action,limits);if(next===previous)return;
+    state=next;
+    // 案内が終了した時だけ保存。途中離脱や入口スキップでは保存しない。
+    if(previous.screen==='welcome'&&next.screen==='room')input.storage.save();
+    if(previous.index!==next.index)room.update(view());
+    if(action.type==='replay-guide')restore=room.guideTrigger;
+    if(previous.screen==='entrance')entrance.stop();
+    entrance.node.hidden=next.screen!=='entrance';
+    welcome.node.hidden=next.screen!=='welcome';
+    if(next.screen==='welcome'){
+      welcome.update(input.welcomeSteps[next.step]!,next.step===limits.welcomeSteps-1);
+      if(previous.screen!=='welcome')focus.open(welcome.node,welcome.advance,finish);
+    }else if(next.screen==='room'&&previous.screen!=='room')focus.close(restore);
+  }
+  // 初期DOMを配置してから演出を開始し、表示される前に背景を非活性にする。
+  entrance.start();focus.open(entrance.node,entrance.enter,enter);
+  return {destroy(){entrance.stop();focus.close();room.destroy();root.replaceChildren();}};
+}

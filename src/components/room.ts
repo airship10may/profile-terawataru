@@ -21,12 +21,13 @@ export function createRoom(appearance: RoomAppearance, initial: RoomView, events
   const caption = createCaption(events.onDetail);
   const navigation = createNavigation(events.onPrev, events.onNext);
   display.append(artwork.node, navigation.node, caption.node);
-  base.append(createHeader(appearance, events.onLinks), display, createFooter(events.onGuide, fixtureLabel));
+  const footer = createFooter(events.onGuide, fixtureLabel);
+  base.append(createHeader(appearance, events.onLinks), display, footer.node);
   node.append(base);
   function update(view: RoomView) {
     artwork.update(view.exhibit.artwork); caption.update(view.exhibit, view.number);
     navigation.update(view.position, view.canPrev, view.canNext);
   }
   update(initial);
-  return { node, base, detailTrigger: caption.detail, update, destroy: navigation.destroy };
+  return { node, base, detailTrigger: caption.detail, guideTrigger: footer.guide, update, destroy: navigation.destroy };
 }

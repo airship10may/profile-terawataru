@@ -1,0 +1,2 @@
+/* 共通オーバーレイ。展示空間に重ね、画面が縦に長くてもビューポートに固定する。 */
+.layer {position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:#0a172b91;}

@@ -25,6 +25,7 @@ for (const [width,height] of sizes) {
     await baseline.addStyleTag({ content: '.lab{display:none!important}:root{--lab-height:0px!important}' });
     await baseline.evaluate(() => (window as unknown as {show: (s: string) => void}).show('room'));
     await page.goto('./');
+    await page.locator('#enter').click(); await page.locator('#skip').click();
     await settle(baseline); await settle(page);
     const [br, cr] = await Promise.all([rects(baseline),rects(page)]);
     const delta = Math.max(...selectors.flatMap(s => br[s].map((v,i) => Math.abs(v-cr[s][i]))));

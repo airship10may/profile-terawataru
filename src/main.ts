@@ -6,6 +6,9 @@ import './styles/artwork.css';
 import './styles/navigation.css';
 import './styles/caption.css';
 import './styles/footer.css';
+import './styles/layers.css';
+import './styles/entrance.css';
+import './styles/welcome.css';
 
 // fixtureの入口を明示する。本番入口は07c〜07eで実装し、公開時にfixtureを除外する。
 const root = document.querySelector<HTMLElement>('#app');

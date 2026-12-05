@@ -5,6 +5,7 @@ test('07b: Pages base配下で独立素材・共通部品をロード', async ({
   page.on('pageerror', e => errors.push(e.message));
   page.on('response', response => { if (response.status() >= 400) errors.push(`${response.status()} ${response.url()}`); });
   expect((await page.goto('./'))?.ok()).toBeTruthy();
+  await page.locator('#enter').click(); await page.locator('#skip').click();
   await expect(page.getByRole('heading', { name: '私について' })).toBeVisible();
   await expect(page.locator('#index')).toHaveText('01 / 05');
   await expect(page.locator('.sign .brand-avatar')).toBeVisible();
@@ -14,6 +15,7 @@ test('07b: Pages base配下で独立素材・共通部品をロード', async ({
 
 test('07b: 子部品は入力更新とイベント通知を担う（fixtureホスト）', async ({ page }) => {
   await page.goto('./');
+  await page.locator('#enter').click(); await page.locator('#skip').click();
   await expect(page.locator('#prev')).toBeDisabled();
   await page.locator('#next').click();
   await expect(page.locator('#title')).toHaveText('文章');
@@ -35,12 +37,14 @@ test('07b: 子部品は入力更新とイベント通知を担う（fixtureホ�
   await expect(page.locator('#app')).toHaveAttribute('data-last-action', 'detail');
   await page.locator('#guide').click();
   await expect(page.locator('#app')).toHaveAttribute('data-last-action', 'guide');
+  await expect(page.locator('#welcome')).toBeVisible(); await page.locator('#skip').click();
   await expect(page.locator('#index')).toHaveText('05 / 05');
 });
 
 test('07b: 絵画のHTTP取得失敗でも解説と操作は残る', async ({ page }) => {
   await page.route('**/artwork-*.svg', r => r.abort());
   await page.goto('./');
+  await page.locator('#enter').click(); await page.locator('#skip').click();
   await expect(page.locator('.artwork-fallback')).toBeVisible();
   await expect(page.locator('.artwork-fallback')).toContainText('絵画を表示できません');
   await expect(page.locator('#title')).toHaveText('私について');

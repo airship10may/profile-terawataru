@@ -10,7 +10,7 @@ for (const name of files) {
   const code = readFileSync(path,'utf8');
   for (const [, spec] of code.matchAll(/\b(?:from\s*|import\s*\()\s*['"]([^'"]+)['"]/g)) {
     const target = relative(src, resolve(dirname(path),spec)).replaceAll('\\','/');
-    const allowed = target === 'content/types' || target === 'components/dom' || (name === 'room.ts' && target.startsWith('components/') && target !== 'components/room');
+    const allowed = target === 'content/types' || (name === 'entrance.ts' && target === 'content/walking') || target === 'components/dom' || (name === 'room.ts' && target.startsWith('components/') && target !== 'components/room');
     if (!allowed) throw new Error(`Forbidden component dependency: ${name} -> ${spec}`);
   }
   if (/\b(localStorage|sessionStorage|innerHTML|outerHTML|insertAdjacentHTML)\b/.test(code)) throw new Error(`Forbidden state/HTML access: ${name}`);

@@ -1,0 +1,11 @@
+/* C案の抽象空間と足跡。時刻はデータとして独立し、一度だけ歩行・消失を行う。 */
+.entrance {background:radial-gradient(ellipse at 50% 3%,#e7e9e6 0%,#bccbd6 50%,#8198ac 100%);color:#20394e;overflow:hidden;flex-direction:column;isolation:isolate;}
+.entrance::after {content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#fff1,transparent 65%);z-index:-1;pointer-events:none;}
+.entrance .trail {position:absolute;color:#354f64;opacity:.70;width:clamp(160px,28vw,250px);height:77%;top:11%;pointer-events:none;}
+.entrance .step {opacity:0;}
+.entrance:not([hidden]) .step {animation:walk-in .22s var(--start) both,walk-out .38s var(--end) forwards;}
+@keyframes walk-in {from{opacity:0}to{opacity:.86}}
+@keyframes walk-out {from{opacity:.86}to{opacity:0}}
+.entrance-label {position:absolute;top:6%;font:16px Georgia,serif;letter-spacing:.2em;}
+.entrance .enter {position:absolute;bottom:max(24px,calc(env(safe-area-inset-bottom) + 8px));min-height:44px;padding:8px 20px;letter-spacing:.1em;font-size:12px;color:#20394e;background:#e7e9e64d;border:1px solid #20394e80;}
+@media(prefers-reduced-motion:reduce){.entrance:not([hidden]) .step{animation:none;opacity:.55;}}
