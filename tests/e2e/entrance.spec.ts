@@ -1,7 +1,7 @@
 import { test,expect } from '@playwright/test';
 const key='profile-terawataru:welcome:v1';
 test('T02: ten steps, automatic entry on last disappearance, no repeat',async({page})=>{
-  await page.addInitScript(()=>{const log:string[]=[];(window as any).__walkLog=log;document.addEventListener('animationend',e=>{if(e.animationName==='walk-out'&&(e.target as Element).classList.contains('step')){log.push('out');if(log.length===10)queueMicrotask(()=>{(window as any).__enteredAtLastOut=(document.querySelector('#entrance') as HTMLElement).hidden;});}},true);});
+  await page.addInitScript(()=>{const log:string[]=[];(window as any).__walkLog=log;document.addEventListener('animationend',e=>{if(e.animationName==='walk-out'&&(e.target as Element).classList.contains('step')){log.push('out');if(log.length===10)(window as any).__enteredAtLastOut=(document.querySelector('#entrance') as HTMLElement).hidden;}},false);});
   await page.goto('./');await expect(page.locator('#enter')).toBeVisible();await expect(page.locator('#enter')).toBeInViewport();
   await expect(page.locator('#steps .step')).toHaveCount(10);
   expect(await page.locator('#steps .step').evaluateAll(nodes=>nodes.map(n=>(n as SVGElement).dataset.side))).toEqual(['left','right','left','right','left','right','left','right','left','right']);
