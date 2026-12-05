@@ -42,6 +42,11 @@ function blocks(items,path){
     if(item?.kind==='list'){
       object(item,['kind','ordered','items'],p);assert(item.ordered===undefined||typeof item.ordered==='boolean',p+'.ordered');
       list(item.items,p+'.items',true);item.items.forEach((line,j)=>inline(line,p+'.items.'+j));
+    }else if(item?.kind==='table'){
+      object(item,['kind','headers','rows'],p);
+      list(item.headers,p+'.headers',true);item.headers.forEach((v,j)=>string(v,p+'.headers.'+j));
+      list(item.rows,p+'.rows',true);
+      item.rows.forEach((row,j)=>{list(row,p+'.rows.'+j,true);assert(row.length===item.headers.length,p+'.rows.'+j+' column count');row.forEach((v,k)=>string(v,p+'.rows.'+j+'.'+k));});
     }else{
       object(item,['kind','content'],p);assert(['paragraph','heading'].includes(item.kind),p+'.kind');inline(item.content,p+'.content');
     }

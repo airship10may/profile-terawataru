@@ -1,0 +1,79 @@
+[
+  {
+    "path": "public/assets/exhibits/exhibit-01.webp",
+    "sha256": "86005651e5c473eb3131fa5a9d56fc40ab648930c2029cfbf5e5da3d5e6881ae",
+    "gitSha": "ecc119ae2dbcfc93aa24f00e27c272834df2ac30",
+    "bytes": 254460,
+    "originalBytes": 2341652,
+    "originalSha256": "12c22bb5e8222488662d3f13c9b826ad71287fe00e5e69e5a2a19e3d8a797f21",
+    "width": 1024,
+    "height": 1024,
+    "alphaComposited": false
+  },
+  {
+    "path": "public/assets/exhibits/exhibit-02.webp",
+    "sha256": "4a8597b4d2e98b0663bf09aa15b007de1218827dc5d3253a7fe4a6fd31241b0e",
+    "gitSha": "ea97538082afd52b9f3d56d27e1108f78426cc24",
+    "bytes": 72304,
+    "originalBytes": 1005985,
+    "originalSha256": "f2fb30598ec9d4dfa35a072913e8e0aac35f7d6602aea604b5baba1bc1a3c434",
+    "width": 941,
+    "height": 941,
+    "alphaComposited": false
+  },
+  {
+    "path": "public/assets/exhibits/exhibit-03.webp",
+    "sha256": "885342b31b5c20737d420f6929e6fdd111ef2634c3468b7100951236cba21bc9",
+    "gitSha": "454ab06f0a19b13344b0deef88233279f862d14e",
+    "bytes": 53662,
+    "originalBytes": 594732,
+    "originalSha256": "03f93ca7ba279457b30928d5dd390af2ddf65fb8a401ecd53c30fbfe2319b64d",
+    "width": 670,
+    "height": 670,
+    "alphaComposited": false
+  },
+  {
+    "path": "public/assets/exhibits/exhibit-04.webp",
+    "sha256": "961fc2832a65c623fc9f1a1f983f28528962952aab7473577ed5365d2d1bc695",
+    "gitSha": "8b3da0b3cf18dae03fcafe39454d549086b9e23e",
+    "bytes": 170112,
+    "originalBytes": 1632221,
+    "originalSha256": "9e3e818affa5a81d391f129c3421845fc0bce0279365b950e407a0ed1686558b",
+    "width": 941,
+    "height": 941,
+    "alphaComposited": false
+  },
+  {
+    "path": "public/assets/exhibits/exhibit-05.webp",
+    "sha256": "636d533de856de7aebb9eb33a28298d8e16ae6392ff27384daa5f78589aca0c0",
+    "gitSha": "265c5cd2285fa1e9e4f3f49bb30156045ffcdb2c",
+    "bytes": 424620,
+    "originalBytes": 3124137,
+    "originalSha256": "8d3fc5f38016ab8cb3672eb7c66e6400cfe9141578810e34365a4afd8a2e4c19",
+    "width": 1254,
+    "height": 1254,
+    "alphaComposited": true
+  },
+  {
+    "path": "public/assets/exhibits/exhibit-06.webp",
+    "sha256": "2c24e0a4d95b109a6e9746bbc67da7484ed69be39efc28436522d9726ecb9b7c",
+    "gitSha": "9133af0eafd2335680854d3c40f1ac63d9dbe1f0",
+    "bytes": 372622,
+    "originalBytes": 3051614,
+    "originalSha256": "f4b138644d235cf8343f9a9850f60849f335b28387a8c99b52290c4e1bc8a647",
+    "width": 1254,
+    "height": 1254,
+    "alphaComposited": false
+  },
+  {
+    "path": "public/assets/exhibits/exhibit-07.webp",
+    "sha256": "475d828cc2a3fa0929fb6247c13b695b76489b1eace5f86d84b82c54cca36d13",
+    "gitSha": "c2a989c4c99e4541afe1e7a9d80289cd631902ab",
+    "bytes": 223266,
+    "originalBytes": 1230996,
+    "originalSha256": "91ed15bf4f8efc884964a45a04204e18ecb0bb9435154fa5ff351225078d0ae8",
+    "width": 649,
+    "height": 649,
+    "alphaComposited": false
+  }
+]

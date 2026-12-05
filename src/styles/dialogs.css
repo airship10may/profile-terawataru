@@ -30,3 +30,11 @@
 @media(max-width:360px){.paper{padding:14px;}}
 @media(max-height:280px){.modal-layer{padding:8px;}.paper{max-height:calc(100dvh - 16px);padding-block:8px;}}
 @media(prefers-reduced-motion:reduce){.detail-sections summary::after{transition:none;}}
+
+/* プロフィール表。モーダルの紙面に合わせ、モバイルでも横スクロールを要求しない。 */
+.content-table {width:100%;table-layout:fixed;border-collapse:collapse;margin:8px 0 12px;font-size:inherit;line-height:1.65;}
+.content-table th,.content-table td {border-bottom:1px solid #b9b8b0;padding:8px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere;}
+.content-table th {font-weight:600;color:#273f52;}
+.content-table thead {background:#d9d9d01f;}
+.content-table tr > :first-child {width:36%;}
+@media(max-width:360px){.content-table th,.content-table td{padding:6px 4px;}}

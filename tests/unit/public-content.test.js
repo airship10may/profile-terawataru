@@ -29,6 +29,9 @@ describe('release manifest',()=>{
   it('rejects placeholder text',()=>{content.exhibits[0].title='【記入】';expect(()=>validatePublicManifest(approved(content),root)).toThrow();});
   it('rejects unknown fields',()=>{content.privateNote='not public';expect(()=>validatePublicManifest(approved(content),root)).toThrow('unknown field');});
   it('rejects no exhibits',()=>{content.exhibits=[];expect(()=>validatePublicManifest(approved(content),root)).toThrow();});
+  it('accepts semantic table blocks',()=>{content.exhibits[0].body.push({kind:'table',headers:['項目','内容'],rows:[['A','B']]});expect(validatePublicManifest(approved(content),root)).toEqual(content);});
+  it('rejects uneven table rows',()=>{content.exhibits[0].body.push({kind:'table',headers:['項目','内容'],rows:[['A']]});expect(()=>validatePublicManifest(approved(content),root)).toThrow('column count');});
+  it('rejects placeholder table cells',()=>{content.exhibits[0].body.push({kind:'table',headers:['項目','内容'],rows:[['A','【記入】']]});expect(()=>validatePublicManifest(approved(content),root)).toThrow();});
   it('rejects empty body',()=>{content.exhibits[0].body=[];expect(()=>validatePublicManifest(approved(content),root)).toThrow();});
 });
 describe('static metadata',()=>{

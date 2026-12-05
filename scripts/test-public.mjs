@@ -1,0 +1,85 @@
+import {readFileSync,existsSync,readdirSync,mkdirSync,writeFileSync} from 'node:fs';
+import {resolve,join,sep,extname} from 'node:path';
+import {createServer} from 'node:http';
+import {chromium} from '@playwright/test';
+import {loadPublicContent,SITE_URL,sha256,OGP_SHA256} from './content-validation.mjs';
+
+// 実原稿を含む完全なRepositoryのdistを検証する。外部サイトへは遷移しない。
+const content=loadPublicContent(process.cwd()),dist=resolve('dist'),out=resolve('public-qa');
+mkdirSync(out,{recursive:true});
+const check=(v,msg)=>{if(!v)throw Error(msg);};
+const html=readFileSync(join(dist,'index.html'),'utf8');
+for(const token of ['name="description"','rel="canonical"','property="og:title"','property="og:description"','property="og:image"','name="twitter:card"','summary_large_image',SITE_URL+'assets/ogp.jpg'])check(html.includes(token),'Missing metadata '+token);
+check(!html.includes('noindex'),'Production noindex');
+check(sha256(readFileSync(join(dist,'assets/ogp.jpg')))===OGP_SHA256,'OGP bytes mismatch');
+const files=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(join(dir,e.name)):[join(dir,e.name)]);
+const all=files(dist);
+const js=all.filter(n=>n.endsWith('.js')).map(n=>readFileSync(n,'utf8')).join('\n');
+check(!/DESIGN PROTOTYPE|fixture-stress|仮展示|Synthetic exhibit|example\.com|example\.org/.test(js),'Fixture text in production bundle');
+check(!all.some(n=>/fixture|artwork-alt|\/docs\/|\/tests\/|\/prototypes\//.test(n)),'Fixture files in production');
+for(const e of content.exhibits)check(sha256(readFileSync(join(dist,e.artwork.src)))===e.artwork.sha256,'Artwork bytes mismatch '+e.id);
+const base=new URL(SITE_URL).pathname;
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png'};
+const server=createServer((req,res)=>{
+  try{
+    const path=new URL(req.url,'http://localhost').pathname;
+    if(!path.startsWith(base)){res.writeHead(404).end();return;}
+    const file=resolve(dist,path.slice(base.length)||'index.html');
+    if(!file.startsWith(dist+sep)||!existsSync(file)){res.writeHead(404).end();return;}
+    res.writeHead(200,{'Content-Type':mime[extname(file)]??'application/octet-stream'}).end(readFileSync(file));
+  }catch{res.writeHead(404).end();}
+});
+await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok);});
+const report=[];let browser;
+const inlineText=items=>items.map(x=>typeof x==='string'?x:x.text).join('');
+const blockTexts=blocks=>blocks.flatMap(b=>b.kind==='list'?b.items.map(inlineText):b.kind==='table'?[...b.headers,...b.rows.flat()]:[inlineText(b.content)]);
+const sizes=[[1440,900],[1024,768],[768,1024],[844,390],[390,844],[320,568]];
+try{
+  browser=await chromium.launch();
+  for(const [width,height] of sizes){
+    const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce',deviceScaleFactor:1});const page=await context.newPage();const errors=[];
+    page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
+    const address='http://127.0.0.1:'+server.address().port+base;
+    await page.goto(address);await page.locator('#welcome').waitFor({state:'visible'});
+    for(const text of content.welcomeSteps){check(await page.locator('#speech').innerText()===text,'Welcome text mismatch');await page.locator('#advance').click();}
+    check(await page.locator('#welcome').isHidden(),'Welcome not dismissed');
+    for(const [i,e] of content.exhibits.entries()){
+      check(await page.locator('#title').innerText()===e.title,'Title mismatch '+e.id);
+      check(await page.locator('#tagline').innerText()===e.lead,'Lead mismatch '+e.id);
+      check(await page.locator('#index').innerText()===String(i+1).padStart(2,'0')+' / '+String(content.exhibits.length).padStart(2,'0'),'Number mismatch');
+      await page.locator('#artwork').evaluate(img=>img.decode());
+      check(await page.locator('#artwork').getAttribute('alt')===e.artwork.alt,'Alt mismatch');
+      check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Room overflow');
+      if(width===1440||width===390)await page.screenshot({path:join(out,width+'-'+e.id+'-room.png'),fullPage:true});
+      await page.locator('#detail').click();const layer=page.locator('#detailLayer');await layer.waitFor({state:'visible'});
+      check(await page.locator('#detailTitle').innerText()===e.title,'Detail title mismatch');
+      const body=layer.locator('.paper-body');
+      const bodyText=await body.innerText();
+      for(const text of blockTexts(e.body))check(bodyText.includes(text),'Missing body '+e.id);
+      const sections=layer.locator('details');
+      check(await sections.count()===(e.sections?.length??0),'Section count mismatch');
+      for(const [j,s] of (e.sections??[]).entries()){
+        const el=sections.nth(j);check(await el.locator('summary').innerText()===s.title,'Section title mismatch');
+        check(await el.getAttribute('open')===null,'Section initially open');
+        await el.locator('summary').click();const actual=await el.innerText();
+        for(const text of blockTexts(s.body))check(actual.includes(text),'Missing section content '+e.id);
+        if(e.id==='exhibit-01')check(await el.locator('tbody tr').count()===7,'Profile table row count');
+      }
+      const box=await layer.locator('.paper').boundingBox();
+      check(box&&box.x>=-0.5&&box.y>=-0.5&&box.x+box.width<=width+.5&&box.y+box.height<=height+.5,'Dialog out of viewport '+e.id);
+      check(await body.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Body horizontal overflow '+e.id);
+      if(width===1440||width===390){await body.evaluate(el=>{el.scrollTop=0;});await page.screenshot({path:join(out,width+'-'+e.id+'-detail.png')});}
+      const expected=[...(e.links??[]).map(l=>l.url),...(e.sections??[]).flatMap(s=>s.body.flatMap(b=>b.kind==='list'?b.items.flatMap(line=>line.filter(v=>typeof v==='object'&&v.kind==='link').map(v=>v.url)):[]))].map(u=>new URL(u).href).sort();
+      const actual=(await layer.locator('a[href]').evaluateAll(els=>els.map(a=>a.href))).sort();
+      check(JSON.stringify(actual)===JSON.stringify(expected),'Related link mismatch '+e.id);
+      await page.keyboard.press('Escape');check(await layer.isHidden(),'Detail still open');
+      if(i<content.exhibits.length-1)await page.locator('#next').click();else check(await page.locator('#next').isDisabled(),'Last next enabled');
+      report.push({width,height,id:e.id,status:'PASS'});
+    }
+    await page.locator('#connect').click();const urls=await page.locator('#linkLayer a').evaluateAll(els=>els.map(a=>a.href));
+    check(JSON.stringify(urls)===JSON.stringify(content.links.map(l=>new URL(l.url).href)),'LINK mismatch');
+    await page.keyboard.press('Escape');await page.reload();await page.locator('#entrance').waitFor({state:'hidden'});check(await page.locator('#welcome').isHidden(),'Return visit guide repeated');
+    check(!errors.length,'Browser errors: '+errors.join(', '));await context.close();
+  }
+  console.log('Actual production: '+report.length+'/'+(sizes.length*content.exhibits.length)+' exhibit/viewport checks PASS; metadata, assets, welcome, table, links, fixture exclusion');
+}finally{writeFileSync(join(out,'report.json'),JSON.stringify(report,null,2));await browser?.close();await new Promise(ok=>server.close(ok));}

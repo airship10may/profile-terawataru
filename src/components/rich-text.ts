@@ -24,6 +24,19 @@ export function renderBlocks(parent:HTMLElement,blocks:readonly TextBlock[]){
       const list=element(block.ordered?'ol':'ul');
       for(const item of block.items){const li=element('li');appendInline(li,item);list.append(li);}
       parent.append(list);
+    }else if(block.kind==='table'){
+      // 意味構造を維持した表。セルをテキストとして描画し、狭い画面でも折り返す。
+      const table=element('table','content-table');const thead=element('thead');const row=element('tr');
+      for(const value of block.headers){const cell=element('th','',value);cell.scope='col';row.append(cell);}
+      thead.append(row);const tbody=element('tbody');
+      for(const values of block.rows){
+        const tr=element('tr');for(const [index,value] of values.entries()){
+          if(index===0){const cell=element('th','',value);cell.scope='row';tr.append(cell);}
+          else tr.append(element('td','',value));
+        }
+        tbody.append(tr);
+      }
+      table.append(thead,tbody);parent.append(table);
     }else{
       const node=element(block.kind==='heading'?'h3':'p');appendInline(node,block.content);parent.append(node);
     }
