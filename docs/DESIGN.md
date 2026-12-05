@@ -1,10 +1,10 @@
 # Atelier — アートディレクション・UI設計
 - Phase: 04
-- Status: Draft / 04c.3 refinement ready for review
-- Version: 0.5
+- Status: Draft / 04c.4 refinement ready for review
+- Version: 0.6
 - Date: 2026-12-05
 - Inputs: [CONCEPT.md](CONCEPT.md), [REQUIREMENTS.md](REQUIREMENTS.md), [UX_DESIGN.md](UX_DESIGN.md)
-- Prototype: [atelier-04c3.html](../prototypes/atelier-04c3.html)（現行）、[atelier-04c2.html](../prototypes/atelier-04c2.html)（履歴）、[atelier-04c.html](../prototypes/atelier-04c.html)（履歴）、[atelier-04b.html](../prototypes/atelier-04b.html)（比較履歴）
+- Prototype: [atelier-04c4.html](../prototypes/atelier-04c4.html)（現行）、[atelier-04c3.html](../prototypes/atelier-04c3.html)（履歴）、[atelier-04c2.html](../prototypes/atelier-04c2.html)（履歴）、[atelier-04c.html](../prototypes/atelier-04c.html)（履歴）、[atelier-04b.html](../prototypes/atelier-04b.html)（比較履歴）
 - Evaluation: Web Design Foundation v0.2.0, sections 11, 12, 13 (original consulted)
 
 ## 1. Design brief
@@ -93,3 +93,12 @@ V2以上を受入目標、V3を表現目標とするが、実コンテンツ、�
 - 展示詳細モーダルの外側をタップ/クリックすると閉じる。外側でpointerdownし外側でclickした場合のみ閉じるため、カード内から外へのドラッグやカード内の折りたたみ操作では閉じない。×・Escape・フォーカス復帰・展示位置維持は継承する。
 - 5画面サイズ（390×844、1440×900、320×568、844×390、768×1024）のChromium実レンダーでヘッダー、展示、横方向の溢れなし、詳細外側クリック、折りたたみ、Escape、展示位置保持、画像ロード、JSエラーなしを確認。停止中/再開時の足跡表示を実測。ブラウザのローカルURL遷移制限によりHTML直接レンダーとlocalStorageスタブで確認し、本番オリジン、実機、最終素材・原稿の検証は未実施。小型・横向き画面は縦スクロールあり。
 - OGP/Xサムネイルは引き続き後続対応。展示テーマ・絵画・リンク先も仮設定。
+
+## 11. Phase 04c.4 — 自然な直進・展示間隔・原稿受入（現行）
+本節が第10節以前の相違する記述に優先する。額縁、漆喰壁、紙面、本人アイコン、LINK、折りたたみ詳細、モーダル外側での閉じる操作は保持する。
+- Entranceの停止・右寄り・方向転換を廃止し、左右交互にほぼ直進する10歩へ戻す。左足の内側（親指側）が右、右足はその反転になるように足跡形状と向きを修正。歩幅は44〜53 SVG座標単位、歩行間隔は約0.46〜0.57秒で変化。全歩表示後に下から消え、通常アクセスでは約6.75秒後に入室、手動プレビュー時約6.9秒で反復。スキップと動きの軽減は保持。
+- ヘッダー表記はAtelierのみ、右端は鎖アイコン付きLINK。本人の活動名は案内・展示・ページタイトル等で伝える。名称は暫定採用。
+- 展示のDOM順・視覚順を額縁→ナビ→解説ボードに統一。幅1000px以上は横3列、未満は縦3段を基本とする。ナビは44pxの左右ボタンと現在位置を維持。縦配置は各24pxの余白、横配置は最低26pxのグリッド間隔を確保。短い画面は縦スクロールを許容。額縁や文字を無理に縮めない。
+- 詳細・LINKモーダルをビューポートに固定し、展示がスクロールする場合でも画面内で閲覧・閉じる操作を可能にする。カード外側クリック、×、Escape、フォーカス復帰、現在展示位置維持を継承する。
+- 本番コンテンツの受入フォーマットを [ATELIER_CONTENT_TEMPLATE.md](ATELIER_CONTENT_TEMPLATE.md) に定義。展示数と順序、タイトル、紹介、絵画ファイル名・代替テキスト・クレジット、詳細本文、任意の折りたたみ項目、展示固有リンク、共通LINK、任意の初回案内、SNS共有サムネイルを受け付ける。原稿と画像の対応、公開可否を確認してから構造化データへ変換する。正方形の絵画単体、OGP 1200×630pxを推奨（必須ではない）。仮内容・未入力URLは本番へ掲載しない。
+- Chromiumで390×844、1440×900、320×568、844×390、768×1024、1024×768の6条件を検証。横溢れなし、ナビ前後の実測間隔は縦24px、横約33〜88px。モーダルの画面内収まり、折りたたみ、外側クリック、Escape、展示位置とフォーカス復帰、LINK、額縁画像ロード、JSエラーなしを確認。通常モーションで10歩の順次表示、左右交互の反転、下からの消失を確認した。ローカルHTTP遷移が利用できずHTML直接レンダーとlocalStorageスタブで検証。実機・本番オリジン・最終原稿/画像・V2/V3判定・Lighthouse・独立レビューは未実施。
