@@ -20,3 +20,8 @@
 - 先行CI run 20も合格。候補の実装・テストはrun 21で確定。結果記録の追記は文書のみ。
 - Pages設定・公開変数の読取りは接続権限で不可。変更・実デプロイ未実施。mainはPhase 06時点の6ef844ca43a444c710df0dae308070c236af3c9bのまま。
 - Phase 08の独立レビュー引継ぎ: [REVIEW_HANDOFF_08.md](REVIEW_HANDOFF_08.md)。
+
+## 07f後のリード文・カード修正（完了）
+- 詳細: [CAPTION_REFINEMENT.md](CAPTION_REFINEMENT.md)。旧候補5dfbb701255bb7dddaafd99a0e7aa09ff9c7b90dを以下の候補で置換する。
+- 現行候補: be6fc9d60c55496340e247add87b0e837ad6ac7e、[CI](https://github.com/airship10may/profile-terawataru/actions/runs/47530186568) 全ステップ成功。単体78/78、E2E24/24、視覚27/27、実原稿91/91（全リード3行、同一画面でカード高差0px）、互換性6/6、配信物17/17ハッシュ照合済み。既存閾値維持。
+- release-candidate 15936708624 / qa-evidence 15937640448。17ファイル、1,909,549 bytes。最終承認・独立レビューは現行候補を対象とし、旧候補の証跡は履歴として保持する。
