@@ -1,0 +1,42 @@
+name: Atelier CI (no deploy)
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      # 初回だけlockfile候補を生成する。未コミットの場合は最後に必ず失敗させる。
+      - name: Resolve lockfile candidate
+        run: |
+          if ! test -f package-lock.json; then
+            npm install --package-lock-only --ignore-scripts
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lockfile-candidate
+          path: package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: node --version && npm --version && npm ls --depth=0 && npx playwright --version
+      - run: npm run qa
+      - name: Check committed lockfile
+        if: always()
+        run: git ls-files --error-unmatch package-lock.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-evidence
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
