@@ -1,5 +1,5 @@
 # Phase 07e — 本番コンテンツ・OGP
-- Status: IN PROGRESS / intake foundation; actual content pending
+- Status: 07e.1 COMPLETE / 07e.2 BLOCKED — actual content pending
 - Date: 2026-12-05
 - Branch: feature/atelier-implementation
 
@@ -11,4 +11,4 @@
 - 受入手順をCONTENT_INTAKE.mdに定義。実原稿のMarkdown変換・対照査読、F01–F07、画像最適化/公開承認、実データを用いたビルド・表示検証は07e.2。
 
 ## 判定
-CI未実行。07eは原稿・絵画・LINK受領まで完了扱いにしない。実機、独立レビュー、性能・アクセシビリティ最終検証、公開SHAとデプロイは後続。公開workflowなし。
+[CI run 15](https://github.com/airship10may/profile-terawataru/actions/runs/47504811890) 全ステップ成功。検証済みcommit a9875008eb4a8c38ef6ec24e075050ceaf8f0d02。型検査、素材5/5、部品境界13/13、単体56/56（うち受入・メタ情報21）、HTTP E2E23/23、視覚27/27（既存33比較状態・最大寸法差0px、画像差分率最大0.243%）、隔離した本番ビルドとHTTPブラウザ主要操作、npm/direct Vite本番ビルドのpending拒否が成功。証跡artifact 15926019267。Run 14ではVitestがVite本番設定を読んでpending拒否に該当したため失敗。単体テスト設定を独立させ、拒否条件を維持して再検証。隔離試験では一時ディレクトリに合成データとOGPをコピーし、fixtureソースを含めず本番ビルドが成立することと配信物にfixtureがないことを確認。実データを含む完全なリポジトリの公開用ビルド・配信物検査は07e.2で行う。07eは原稿・絵画・LINK受領まで完了扱いにしない。実機、独立レビュー、性能・アクセシビリティ最終検証、公開SHAとデプロイは後続。公開workflowなし。
