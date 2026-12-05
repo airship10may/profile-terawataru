@@ -30,11 +30,12 @@ const server=createServer((req,res)=>{
   }catch{res.writeHead(404).end();}
 });
 await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok);});
-const report=[];let browser;
+const report=[],captionReport=[];let browser;
 const inlineText=items=>items.map(x=>typeof x==='string'?x:x.text).join('');
 const blockTexts=blocks=>blocks.flatMap(b=>b.kind==='list'?b.items.map(inlineText):b.kind==='table'?[...b.headers,...b.rows.flat()]:[inlineText(b.content)]);
 const urlsIn=blocks=>blocks.flatMap(b=>b.kind==='table'?[]:(b.kind==='list'?b.items:[b.content]).flatMap(items=>items.filter(v=>typeof v==='object'&&v.kind==='link').map(v=>v.url)));
-const sizes=[[1440,900],[1024,768],[768,1024],[844,390],[390,844],[320,568]];
+// 既存6条件に加え、カード幅・文字サイズの切替境界と代表小画面を確認する。
+const sizes=[[1440,900],[1024,768],[768,1024],[844,390],[390,844],[320,568],[360,740],[480,800],[481,800],[780,900],[999,900],[1000,900],[1001,900]];
 try{
   browser=await chromium.launch();
   for(const [width,height] of sizes){
@@ -44,9 +45,21 @@ try{
     await page.goto(address);await page.locator('#welcome').waitFor({state:'visible'});
     for(const text of content.welcomeSteps){check(await page.locator('#speech').innerText()===text,'Welcome text mismatch');await page.locator('#advance').click();}
     check(await page.locator('#welcome').isHidden(),'Welcome not dismissed');
+    await page.evaluate(()=>document.fonts.ready);
+    let referenceHeight;
     for(const [i,e] of content.exhibits.entries()){
       check(await page.locator('#title').innerText()===e.title,'Title mismatch '+e.id);
       check(await page.locator('#tagline').innerText()===e.lead,'Lead mismatch '+e.id);
+      // 文字を切り捨てず、全展示で自然な3行と同一カード高を検証する。
+      const caption=await page.locator('#tagline').evaluate(el=>{
+        const style=getComputedStyle(el),box=el.getBoundingClientRect();
+        const height=box.height-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom);
+        return {lines:Math.round(height/parseFloat(style.lineHeight)),cardHeight:el.closest('.caption-panel').getBoundingClientRect().height,leadWidth:box.width};
+      });
+      captionReport.push({width,height,id:e.id,...caption});
+      check(caption.lines===3,'Lead must wrap naturally to 3 lines: '+e.id+' '+width+'px: '+caption.lines);
+      referenceHeight??=caption.cardHeight;
+      check(Math.abs(caption.cardHeight-referenceHeight)<=1,'Caption height differs: '+e.id+' '+width+'px');
       check(await page.locator('#index').innerText()===String(i+1).padStart(2,'0')+' / '+String(content.exhibits.length).padStart(2,'0'),'Number mismatch');
       await page.locator('#artwork').evaluate(img=>img.decode());
       check(await page.locator('#artwork').getAttribute('alt')===e.artwork.alt,'Alt mismatch');
@@ -83,4 +96,4 @@ try{
     check(!errors.length,'Browser errors: '+errors.join(', '));await context.close();
   }
   console.log('Actual production: '+report.length+'/'+(sizes.length*content.exhibits.length)+' exhibit/viewport checks PASS; metadata, assets, welcome, table, links, fixture exclusion');
-}finally{writeFileSync(join(out,'report.json'),JSON.stringify(report,null,2));await browser?.close();await new Promise(ok=>server.close(ok));}
+}finally{writeFileSync(join(out,'report.json'),JSON.stringify(report,null,2));writeFileSync(join(out,'caption-layout.json'),JSON.stringify(captionReport,null,2));await browser?.close();await new Promise(ok=>server.close(ok));}
