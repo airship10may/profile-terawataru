@@ -1,11 +1,12 @@
 # Atelier — Phase 08 独立レビュー引継ぎ
 - Date: 2026-12-05
-- Status: READY FOR INDEPENDENT REVIEW / NOT RELEASE APPROVED
-- Candidate SHA: be6fc9d60c55496340e247add87b0e837ad6ac7e
-- CI: https://github.com/airship10may/profile-terawataru/actions/runs/47530186568
+- Status: TECHNICAL REVIEW COMPLETE / INDEPENDENT REVIEW PENDING / NOT RELEASE APPROVED
+- Candidate SHA: 023d12876f54de7ab8621b827930aa0d2ee4afab
+- CI: https://github.com/airship10may/profile-terawataru/actions/runs/47532579178
+- Phase 08 audit: https://github.com/airship10may/profile-terawataru/actions/runs/47532579233
 - Branch: feature/atelier-implementation
-- Candidate artifact: 15936708624 (release-candidate)
-- QA artifact: 15937640448 (qa-evidence)
+- Candidate artifact: 15938226683 (release-candidate)
+- QA artifact: 15937458354 (qa-evidence)
 
 ## レビュー対象・原則
 実装役とは別のセッションまたは担当者が、上記の固定候補SHAからソースとCI証跡を取得する。結果記録の文書追記だけが候補後の差分であることを照合する。設計正本は REQUIREMENTS.md / UX_DESIGN.md / DESIGN.md v1.1 / ARCHITECTURE.md / COMPONENTS.md / IMPLEMENTATION.md / QA.md、外観の基準は04c.6。本人の提出原稿、変換・補完は CONTENT_REVIEW_07E2.md。元ZIPは公開リポジトリに置かず、本人提供分を別途照合する。07f後の本人指示によるリード文7件と狭小画面の題名組版の変更は CAPTION_REFINEMENT.md を参照し、元原稿との差分を意図した変更として査読する。旧候補5dfbb701255bb7dddaafd99a0e7aa09ff9c7b90dは本候補で置換済み。
@@ -28,9 +29,12 @@
 
 ## 現行候補の証跡
 - 原稿SHA-256: cf286eb7f1315d47b1c680004bb27e8898172aea2039a213ef8652fad05056e4。
-- 配信物17ファイル、1,909,549 bytes。取得済みZIPの17/17ハッシュ照合合格。ZIP SHA-256: 114b51c2f46a06b14895703957a609fe4e9c428e4f4bf3b1c47011b4c6f30467。
-- 単体78/78、E2E24/24、視覚27/27（最大差分0.244%、旧閾値0.5%）、実原稿91/91、互換性6/6。
+- 配信物17ファイル、1,910,446 bytes。取得済みZIPの17/17ハッシュ照合合格。ZIP SHA-256: 5cee9ab4bdf3d78c4acf863ffd4406226bf3d69e8297c5ff1fadcc75bef3470e。
+- 単体78/78、E2E24/24、視覚27/27（最大差分0.243%、旧閾値0.5%）、実原稿91/91、互換性6/6。
 
 ## 出力
 REVIEW.mdに候補SHA、実施環境、ケースID、観測、証跡、PASS/FAIL/NOT RUN/N/A/BLOCKED、P0〜P3、修正・再検証の要否を記録。P0/P1未解消では公開不可。P2/P3および未実施は本人判断を明記。V2以上を受入目標、V3は表現目標とする。Lighthouse 90以上が目標で、未達時の免除は本人承認が必要。
 独立レビュー後に変更した場合、再CIと差分レビューを行い、最終main SHAを明示承認する。Phase 09の公開は [RELEASE_RUNBOOK.md](RELEASE_RUNBOOK.md) に従う。
+
+## Phase 08 技術査読の実績
+[REVIEW.md](REVIEW.md) を参照。旧候補 be6fc9d60c55496340e247add87b0e837ad6ac7e を修正済み候補 023d12876f54de7ab8621b827930aa0d2ee4afab に置換。R08-01/02修正、R08-03代表コントラスト補正、通常CI、axe 12状態0違反、拡大30条件、Lighthouse mobile/desktop中央値100/100、配信物17/17照合済み。自己査読としてV2相当・V3の表現要素を確認。独立レビュー、実機・支援技術、全コントラスト、外部リンク疎通の残課題は未完了。公開は別途承認が必要。
