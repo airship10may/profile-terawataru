@@ -11,7 +11,7 @@ export const fixtureExhibits: readonly Exhibit[] = [
   ['私について','一人の人間をかたちづくるもの。'],
   ['文章','言葉を通じて知る。'], ['制作','つくることの記録。'],
   ['偏愛','関心をたどる。'], ['近況','最近の活動。'],
-].map(([title, lead], index) => ({ id: `fixture-${index + 1}`, title: title!, lead: lead!, artwork: { src: index%2?artworkAlt:artwork, alt: index%2?'円と青い平面の試作用の絵':'青い地平と白い扉を描いた試作用の絵' }, body:[{kind:'paragraph',content:[lead!+' 本文・活動へのリンクを掲載する展示です。']}], sections:index===0?[{title:'職歴',body:[{kind:'paragraph',content:['公開承認済みの職歴を記載する予定です。']}]},{title:'趣味・関心',body:[{kind:'paragraph',content:['公開承認済みの趣味や関心領域を記載する予定です。']}]}]:[{title:'検証用の詳細',body:[{kind:'paragraph',content:['架空の補足説明。']}]}],links:index===1?[{label:'検証用リンク',url:'https://example.org/'}]:[] }));
+].map<Exhibit>(([title, lead], index) => ({ id: `fixture-${index + 1}`, title: title!, lead: lead!, artwork: { src: index%2?artworkAlt:artwork, alt: index%2?'円と青い平面の試作用の絵':'青い地平と白い扉を描いた試作用の絵' }, body:[{kind:'paragraph',content:[lead!+' 本文・活動へのリンクを掲載する展示です。']}], sections:index===0?[{title:'職歴',body:[{kind:'paragraph',content:['公開承認済みの職歴を記載する予定です。']}]},{title:'趣味・関心',body:[{kind:'paragraph',content:['公開承認済みの趣味や関心領域を記載する予定です。']}]}]:[{title:'検証用の詳細',body:[{kind:'paragraph',content:['架空の補足説明。']}]}],links:index===1?[{label:'検証用リンク',url:'https://example.org/'}]:[] }));
 
 // 基準モックの仮案内。本人の確定原稿ではない。
 export const fixtureWelcome = ['ようこそ、Atelierへ。ここは、てらわたるという人を知っていただくための場所です。','額縁の絵には、それぞれ異なるテーマがあります。展示の解説ボードから、詳しい紹介を読めます。','どうぞ、ご自由にご覧ください。左右の矢印で展示を切り替えられます。'] as const;

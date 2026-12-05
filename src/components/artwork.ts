@@ -7,13 +7,15 @@ export function createFramedArtwork(frameUrl: string, initial: Artwork) {
   const image = element('img', 'artwork-image'); image.id = 'artwork';
   const frame = element('img', 'frame-asset'); frame.src = frameUrl; frame.alt = ''; frame.setAttribute('aria-hidden','true');
   const fallback = element('span', 'artwork-fallback', '絵画を表示できません'); fallback.hidden = true;
+  image.addEventListener('load', () => { image.hidden = false; fallback.hidden = true; });
   image.addEventListener('error', () => { image.hidden = true; fallback.hidden = false; });
   frame.addEventListener('error', () => { frame.hidden = true; node.classList.add('frame-unavailable'); });
   const update = (artwork: Artwork) => {
-    if (image.getAttribute('src') === artwork.src && image.alt === artwork.alt) return;
-    image.hidden = false; fallback.hidden = true;
+    // 同じ画像を再利用する場合は取得状態を保持し、代替文だけ同期する。
     fallback.textContent = artwork.alt + '（絵画を表示できません）';
-    image.alt = artwork.alt; image.src = artwork.src;
+    image.alt = artwork.alt;
+    if (image.getAttribute('src') === artwork.src) return;
+    image.hidden = false; fallback.hidden = true; image.src = artwork.src;
   };
   node.append(image, fallback, frame); update(initial);
   return { node, update };
