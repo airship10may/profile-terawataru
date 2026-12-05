@@ -20,7 +20,11 @@
     "check:assets": "node scripts/check-assets.mjs",
     "check:architecture": "node scripts/check-architecture.mjs",
     "test:release-build": "node scripts/test-release-build.mjs",
-    "test:public": "node scripts/test-public.mjs"
+    "test:public": "node scripts/test-public.mjs",
+    "preview:public": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "test:compat": "node scripts/test-compat.mjs",
+    "check:dist": "node scripts/dist-manifest.mjs",
+    "qa:release": "npm run qa && npm run build && npm run test:public && npm run test:compat && npm run check:dist"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.0",

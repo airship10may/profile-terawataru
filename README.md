@@ -1,19 +1,17 @@
 # Atelier | てらわたる
 
-Phase 07e.2: 本番原稿・絵画を統合。公開前の検証段階。
+Phase 07f: 実原稿入りの公開候補を統合検証中。未公開。
 
 Node.jsは `.nvmrc`、依存は `package-lock.json` で固定。
 
 ```sh
 npm ci
-npx playwright install chromium
-npm run qa
-npm run build
-npm run test:public
-npm run dev
+npx playwright install --with-deps chromium firefox webkit
+npm run qa:release
+npm run preview:public
 ```
 
-`npm run build:fixture` は検証専用。`npm run build` は承認済み本番原稿と画像を検査してビルドする。Pagesのデプロイworkflowは存在しない。公開しないこと。
+`npm run dev` は検証用fixture。 `npm run build` は承認済み本番原稿・画像を検査してビルドする。公開は [リリース手順](docs/RELEASE_RUNBOOK.md) に従い、Phase 08/09の承認後のみ手動実行する。通常CIでは公開しない。
 
 設計正本: [DESIGN](docs/DESIGN.md) / [ARCHITECTURE](docs/ARCHITECTURE.md) / [IMPLEMENTATION](docs/IMPLEMENTATION.md) / [QA](docs/QA.md)。
-進捗: [Phase 07e](docs/PROGRESS_07E.md)。原稿提出: [テンプレート](docs/ATELIER_CONTENT_TEMPLATE.md) / [受入手順](docs/CONTENT_INTAKE.md)。
+進捗: [Phase 07f](docs/PROGRESS_07F.md)。原稿: [テンプレート](docs/ATELIER_CONTENT_TEMPLATE.md) / [受入手順](docs/CONTENT_INTAKE.md)。
