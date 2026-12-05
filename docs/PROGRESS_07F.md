@@ -1,5 +1,5 @@
 # Phase 07f — 統合・CI/CD・引継ぎ
-- Status: IN PROGRESS / integration CI pending
+- Status: COMPLETE / integrated release candidate verified
 - Date: 2026-12-05
 - Branch: feature/atelier-implementation
 
@@ -11,4 +11,12 @@
 - RELEASE_RUNBOOK.mdに更新・公開・復旧・引継ぎ手順を定義。
 
 ## 未実施
-独立レビュー、axe/WCAGの最終検査、Lighthouse、実機、V2/V3認定、外部リンクの未確認分、Pages設定・公開操作・本番URL疎通はPhase 08/09。CI結果確認前に07f完了とはしない。
+独立レビュー、axe/WCAGの最終検査、Lighthouse、実機、V2/V3認定、外部リンクの未確認分、Pages設定・公開操作・本番URL疎通はPhase 08/09。
+
+## 統合検証結果
+- [CI run 21](https://github.com/airship10may/profile-terawataru/actions/runs/47526208296) 全ステップ成功。検証済み候補commit: 5dfbb701255bb7dddaafd99a0e7aa09ff9c7b90d。
+- 共通画像5/5、部品境界13/13、単体78/78、E2E23/23、視覚27/27、隔離本番ビルド、実原稿42/42、3ブラウザ×2画面=6/6、配信物棚卸し合格。単体の増分は公開ゲート13件、配信物検査6件。画像取得遅延、再訪の操作可能状態まで確認。
+- 配信物17ファイル、1,909,194 bytes。release-candidate artifact 15935581114、qa-evidence artifact 15935376501。取得した候補ZIPを再検査し17/17ファイルのサイズ・SHA-256が一致。ZIP SHA-256: 72567c6ffe3b049e548b95342839b5138eea34e133ce647985f306ad63f8bccf。
+- 先行CI run 20も合格。候補の実装・テストはrun 21で確定。結果記録の追記は文書のみ。
+- Pages設定・公開変数の読取りは接続権限で不可。変更・実デプロイ未実施。mainはPhase 06時点の6ef844ca43a444c710df0dae308070c236af3c9bのまま。
+- Phase 08の独立レビュー引継ぎ: [REVIEW_HANDOFF_08.md](REVIEW_HANDOFF_08.md)。

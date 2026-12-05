@@ -1,6 +1,6 @@
 # Atelier | てらわたる
 
-Phase 07f: 実原稿入りの公開候補を統合検証中。未公開。
+Phase 07f完了: 実原稿入りの公開候補の統合検証済み。Phase 08の独立レビュー待ち、未公開。
 
 Node.jsは `.nvmrc`、依存は `package-lock.json` で固定。
 
