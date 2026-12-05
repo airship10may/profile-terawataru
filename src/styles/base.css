@@ -14,3 +14,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid var(--color-focus); o
 button:disabled { opacity: .35; cursor: default; }
 #app, .room-base { display: contents; }
 [hidden] { display: none !important; }
+
+/* 明暗の異なる実背景で操作位置を識別できるようにする。 */
+.room-base button:focus-visible {outline-color:#d6ecfc;}
+.entrance button:focus-visible,.welcome button:focus-visible,.modal-layer button:focus-visible,.modal-layer a:focus-visible {outline-color:#15384f;}

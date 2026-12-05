@@ -28,7 +28,7 @@
 .caption-panel .pin { position: absolute; top: 8px; width: 4px; height: 4px; background: #837760; box-shadow: 1px 1px 1px #443b29; border-radius: 50%; }
 .caption-panel .pin-l { left: 8px; }
 .caption-panel .pin-r { right: 8px; }
-.caption-panel .num { grid-area: number; font: 12px Georgia,serif; color: #52606a; letter-spacing: .17em; }
+.caption-panel .num { grid-area: number; font: 12px Georgia,serif; color: #45545e; letter-spacing: .17em; }
 .caption-panel h1 {
   grid-area: title;
   width: 100%;
@@ -68,7 +68,7 @@
 }
 .caption-panel .detailbtn::before { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
 .caption-panel .detailbtn:focus-visible { outline: none; }
-.caption-panel .detailbtn:focus-visible::before { outline: 3px solid var(--color-focus); outline-offset: 4px; }
+.caption-panel .detailbtn:focus-visible::before { outline: 3px solid #d6ecfc; outline-offset: 4px; }
 .caption-panel .click-icon { width: 18px; height: 18px; flex: none; display: block; }
 @media (hover:hover) {
   .caption-panel:hover { transform: translateY(-2px); background-color: #efebe1; box-shadow: 5px 15px 28px #080f19d9,0 0 0 1px #e5d7bb70; }

@@ -2,7 +2,7 @@ name: Atelier Phase 08 audit (no deploy)
 on:
   push:
     branches: ['feature/atelier-implementation']
-    paths: ['.github/workflows/review-08.yml','scripts/review-08.mjs']
+    paths: ['.github/workflows/review-08.yml','scripts/review-08.mjs','src/**','public/**','index.html','package-lock.json']
   workflow_dispatch:
 permissions:
   contents: read
