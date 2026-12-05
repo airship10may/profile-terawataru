@@ -1,10 +1,10 @@
 # Atelier — アートディレクション・UI設計
 - Phase: 04
-- Status: Draft / 04c.5 refinement ready for review
-- Version: 0.7
+- Status: Draft / 04c.6 refinement ready for review
+- Version: 0.8
 - Date: 2026-12-05
 - Inputs: [CONCEPT.md](CONCEPT.md), [REQUIREMENTS.md](REQUIREMENTS.md), [UX_DESIGN.md](UX_DESIGN.md)
-- Prototype: [atelier-04c5.html](../prototypes/atelier-04c5.html)（現行）、[atelier-04c4.html](../prototypes/atelier-04c4.html)（履歴）、[atelier-04c3.html](../prototypes/atelier-04c3.html)（履歴）、[atelier-04c2.html](../prototypes/atelier-04c2.html)（履歴）、[atelier-04c.html](../prototypes/atelier-04c.html)（履歴）、[atelier-04b.html](../prototypes/atelier-04b.html)（比較履歴）
+- Prototype: [atelier-04c6.html](../prototypes/atelier-04c6.html)（現行）、[atelier-04c5.html](../prototypes/atelier-04c5.html)（履歴）、[atelier-04c4.html](../prototypes/atelier-04c4.html)（履歴）、[atelier-04c3.html](../prototypes/atelier-04c3.html)（履歴）、[atelier-04c2.html](../prototypes/atelier-04c2.html)（履歴）、[atelier-04c.html](../prototypes/atelier-04c.html)（履歴）、[atelier-04b.html](../prototypes/atelier-04b.html)（比較履歴）
 - Evaluation: Web Design Foundation v0.2.0, sections 11, 12, 13 (original consulted)
 
 ## 1. Design brief
@@ -110,3 +110,11 @@ V2以上を受入目標、V3を表現目標とするが、実コンテンツ、�
 - スマートフォンでは詳細導線をカード右上に移動し「詳細を見る →」と明記。PCでは従来の下部の文言を維持。カードに控えめなhover・押下時の陰影・位置変化を追加。動き軽減設定ではトランジションを無効化。短い縦画面は余白と額縁サイズを調整し、操作を見つけやすくする。横向きなど画面高不足時は縦スクロールを許容。
 - 6画面サイズ（1440×900、1024×768、390×844、320×568、768×1024、844×390）でChromium実レンダーを確認。横溢れ・JSエラーなし、PCのナビ中央配置、縦配置の順序と余白、カード本文からのクリック、Enter、フォーカス復帰、折りたたみ、Escape、外側クリック、展示切替と詳細内容の一致を検証。390×844と320×568は確認用メニューを非表示にした本番相当の表示でも詳細ボタンが初期ビューポートに収まり、カードのタッチで開閉できることを確認した。実機・本番オリジン・最終コンテンツ・V2/V3判定は未実施。
 - 入口、素材、ヘッダー、初回案内、LINK、コンテンツ提出フォーマットは04c.4から変更なし。
+
+## 13. Phase 04c.6 — ヘッダー・展示解説板の最終調整（現行）
+本節が先行記述の相違する部分に優先する。
+- ヘッダーのAtelierの左に、初回案内で使用している円形アイコンと同一の画像を配置。PCは36px、480px以下は34px。中央揃え、細い縁、既存のLINKは維持する。
+- EXHIBITカードは全画面幅で「展示番号／右上の詳細導線」「タイトル」「区切り線」「リード文」の順に統一する。タイトル下の1pxの罫線を追加し、右上の操作ラベルを指でクリックするSVGアイコン＋「詳細を見る」に統一する。操作面は既存の単一buttonと疑似要素でカード全体を維持する。
+- ホバー時は陰影を濃く広くし、紙面をわずかに明るく、2px浮上させる。押下時は逆に2px沈め、陰影を浅くする。フォーカス時も陰影と既存のフォーカス輪郭を表示。動き軽減時は移動とトランジションを無効化する。
+- Chromiumで1440×900、1024×768、390×844、320×568、768×1024、844×390の6条件を実レンダー。ヘッダー画像が案内と同一であること、画像のロード、中央揃え、罫線、詳細導線の右上配置、展示移動ボタンの位置、横溢れなし、JSエラーなしを確認。PCでホバー時の影の変化、全条件でカード本文からの詳細表示、Enter、折りたたみ、閉じる・Escape・外側クリック、フォーカス復帰、展示切替後の詳細内容を検証。320/390pxの縦画面では詳細導線が初期表示に収まる。横向き画面では縦スクロールを許容する。
+- ブラウザのローカルURL制限によりHTML直接レンダーで検証。本番環境・スマートフォン実機・最終原稿/絵画・OGP・V2/V3判定は未実施。素材や歩行、展示順、LINK、原稿提出フォーマットは04c.5から変更なし。
