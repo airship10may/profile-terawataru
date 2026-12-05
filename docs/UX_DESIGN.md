@@ -1,10 +1,10 @@
 # 情報設計・UX設計
 - Phase: 03
-- Status: Draft / Review required
-- Version: 0.2
+- Status: Approved (UX direction; detailed proposals remain open)
+- Version: 1.0
 - Date: 2026-12-05
 - Inputs: [CONCEPT.md](CONCEPT.md), [REQUIREMENTS.md](REQUIREMENTS.md)
-- Change: v0.1の縦スクロール5セクション案を、本人指定のAtelier型体験へ変更。
+- Change: v0.2のAtelier型体験の方針を承認。展示数・順序・追加操作・素材・台詞等の詳細は後続で決定する。
 
 ## 1. コンセプト
 訪問者をてらわたるのAtelierへ招く。入室・初回の挨拶・展示鑑賞という流れを通じて、人となりや活動を知ってもらう。通常のポートフォリオやリンク集を主画面にしない。既存の要件F01〜F07は維持する。
