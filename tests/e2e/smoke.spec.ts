@@ -25,7 +25,8 @@ test('展示切替・端点・カード全面・モーダルの連携',async({pa
   await expect(page.locator('#index')).toHaveText('05 / 05');
 });
 test('絵画のHTTP取得失敗でも解説と操作は残る',async({page})=>{
-  await page.route('**/artwork-*.svg',r=>r.abort());await enter(page);
+  // 最初の作品だけ取得失敗させ、次の正常な作品への復帰を検証する。
+  await page.route(url=>/\/artwork-.*\.svg$/.test(url.pathname)&&!url.pathname.includes('/artwork-alt-'),r=>r.abort());await enter(page);
   await expect(page.locator('.artwork-fallback')).toBeVisible();await expect(page.locator('.artwork-fallback')).toContainText('絵画を表示できません');
   await expect(page.locator('#title')).toHaveText('私について');
   await page.locator('#detail').focus();await page.keyboard.press('Enter');await expect(page.locator('#detailLayer')).toBeVisible();await page.keyboard.press('Escape');
