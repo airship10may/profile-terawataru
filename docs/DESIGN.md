@@ -1,10 +1,10 @@
 # Atelier — アートディレクション・UI設計
 - Phase: 04
-- Status: Draft / 04c.4 refinement ready for review
-- Version: 0.6
+- Status: Draft / 04c.5 refinement ready for review
+- Version: 0.7
 - Date: 2026-12-05
 - Inputs: [CONCEPT.md](CONCEPT.md), [REQUIREMENTS.md](REQUIREMENTS.md), [UX_DESIGN.md](UX_DESIGN.md)
-- Prototype: [atelier-04c4.html](../prototypes/atelier-04c4.html)（現行）、[atelier-04c3.html](../prototypes/atelier-04c3.html)（履歴）、[atelier-04c2.html](../prototypes/atelier-04c2.html)（履歴）、[atelier-04c.html](../prototypes/atelier-04c.html)（履歴）、[atelier-04b.html](../prototypes/atelier-04b.html)（比較履歴）
+- Prototype: [atelier-04c5.html](../prototypes/atelier-04c5.html)（現行）、[atelier-04c4.html](../prototypes/atelier-04c4.html)（履歴）、[atelier-04c3.html](../prototypes/atelier-04c3.html)（履歴）、[atelier-04c2.html](../prototypes/atelier-04c2.html)（履歴）、[atelier-04c.html](../prototypes/atelier-04c.html)（履歴）、[atelier-04b.html](../prototypes/atelier-04b.html)（比較履歴）
 - Evaluation: Web Design Foundation v0.2.0, sections 11, 12, 13 (original consulted)
 
 ## 1. Design brief
@@ -102,3 +102,11 @@ V2以上を受入目標、V3を表現目標とするが、実コンテンツ、�
 - 詳細・LINKモーダルをビューポートに固定し、展示がスクロールする場合でも画面内で閲覧・閉じる操作を可能にする。カード外側クリック、×、Escape、フォーカス復帰、現在展示位置維持を継承する。
 - 本番コンテンツの受入フォーマットを [ATELIER_CONTENT_TEMPLATE.md](ATELIER_CONTENT_TEMPLATE.md) に定義。展示数と順序、タイトル、紹介、絵画ファイル名・代替テキスト・クレジット、詳細本文、任意の折りたたみ項目、展示固有リンク、共通LINK、任意の初回案内、SNS共有サムネイルを受け付ける。原稿と画像の対応、公開可否を確認してから構造化データへ変換する。正方形の絵画単体、OGP 1200×630pxを推奨（必須ではない）。仮内容・未入力URLは本番へ掲載しない。
 - Chromiumで390×844、1440×900、320×568、844×390、768×1024、1024×768の6条件を検証。横溢れなし、ナビ前後の実測間隔は縦24px、横約33〜88px。モーダルの画面内収まり、折りたたみ、外側クリック、Escape、展示位置とフォーカス復帰、LINK、額縁画像ロード、JSエラーなしを確認。通常モーションで10歩の順次表示、左右交互の反転、下からの消失を確認した。ローカルHTTP遷移が利用できずHTML直接レンダーとlocalStorageスタブで検証。実機・本番オリジン・最終原稿/画像・V2/V3判定・Lighthouse・独立レビューは未実施。
+
+## 12. Phase 04c.5 — 展示ナビゲーション・詳細導線（現行）
+本節が先行記述の相違する部分に優先する。
+- 幅1000px以上のPC表示は額縁と解説板を横2列に配置し、前後ボタンと現在位置を展示全体の下部中央（04c.3相当）に戻す。額縁・解説板間の十分な余白を維持する。幅1000px未満は額縁→ナビ→解説板の縦配置を保持。
+- 展示解説板の全域を詳細ボタンの操作範囲にする。単一のネイティブbuttonを使用し、疑似要素で操作面をカード全体へ拡張。見出し・本文の意味構造とキーボード操作、フォーカス表示、閉じた後のフォーカス復帰を維持する。カード内に別の操作を追加しない。
+- スマートフォンでは詳細導線をカード右上に移動し「詳細を見る →」と明記。PCでは従来の下部の文言を維持。カードに控えめなhover・押下時の陰影・位置変化を追加。動き軽減設定ではトランジションを無効化。短い縦画面は余白と額縁サイズを調整し、操作を見つけやすくする。横向きなど画面高不足時は縦スクロールを許容。
+- 6画面サイズ（1440×900、1024×768、390×844、320×568、768×1024、844×390）でChromium実レンダーを確認。横溢れ・JSエラーなし、PCのナビ中央配置、縦配置の順序と余白、カード本文からのクリック、Enter、フォーカス復帰、折りたたみ、Escape、外側クリック、展示切替と詳細内容の一致を検証。390×844と320×568は確認用メニューを非表示にした本番相当の表示でも詳細ボタンが初期ビューポートに収まり、カードのタッチで開閉できることを確認した。実機・本番オリジン・最終コンテンツ・V2/V3判定は未実施。
+- 入口、素材、ヘッダー、初回案内、LINK、コンテンツ提出フォーマットは04c.4から変更なし。
