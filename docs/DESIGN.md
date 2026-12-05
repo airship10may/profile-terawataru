@@ -1,10 +1,10 @@
 # Atelier — アートディレクション・UI設計
 - Phase: 04
-- Status: Draft / 04c B refinement ready for review
-- Version: 0.3
+- Status: Draft / 04c.2 refinement ready for review
+- Version: 0.4
 - Date: 2026-12-05
 - Inputs: [CONCEPT.md](CONCEPT.md), [REQUIREMENTS.md](REQUIREMENTS.md), [UX_DESIGN.md](UX_DESIGN.md)
-- Prototype: [atelier-04c.html](../prototypes/atelier-04c.html)（現行）、[atelier-04b.html](../prototypes/atelier-04b.html)（比較履歴）
+- Prototype: [atelier-04c2.html](../prototypes/atelier-04c2.html)（現行）、[atelier-04c.html](../prototypes/atelier-04c.html)（履歴）、[atelier-04b.html](../prototypes/atelier-04b.html)（比較履歴）
 - Evaluation: Web Design Foundation v0.2.0, sections 11, 12, 13 (original consulted)
 
 ## 1. Design brief
@@ -73,3 +73,14 @@ V2以上を受入目標、V3を表現目標とするが、実コンテンツ、�
 - Welcome・Detailにも生成素材由来の紙面と影を適用。本人アイコン、文章、絵画は引き続き仮素材（絵は元の試作SVGに質感を重ねたもの）。本番作品と原稿の公開承認を経て差し替える。
 - 04cの検証: Chromiumの5画面サイズで表示・基本操作、画像読み込み、足跡の出現・消去・反復、reduced-motion、フォーカス復帰を確認。実機・公開環境・最終アクセシビリティ・Lighthouse・独立レビューは未実施。V2/V3評価は保留。
 - モックの素材は比較・検討用の生成素材であり最終採用は未決定。実装設計では素材の独立管理・ライセンス記録・性能最適化を行う。
+
+## 9. Phase 04c.2 — 本人レビュー反映（現行）
+本節が第8節以前の相違する記述に優先する。
+- EntranceはC案の淡い青灰の抽象的な空間に戻す。硬い石・大理石の物理的な床面表現と靴底の細かな溝を廃止。簡素な足跡を交互に配置し、歩幅・角度・時間間隔を変える。大きな蛇行は避け、途中で約1.19秒間立ち止まる。最後の足跡表示後に下から消去。自動入室約7.35秒、スキップあり。時間は暫定。
+- Atelierの壁面は生成した青灰の漆喰素材を使用。一枚の連続面（cover、no-repeat）とし、小さなタイルの反復模様を廃止。照明と陰影は引き続き分離制御。
+- 先に生成された、本人指定の円形アイコンを初回案内に使用。画像は縮小WebP化しHTML内に埋め込む。
+- 展示移動はSVG矢印を44pxの円の中心に配置。ホバーと押下時の縮小・色・影・短い状態変化を設け、フォーカスと動き軽減を維持する。
+- 重複する「つながる」展示を削除し、F07をヘッダーの鎖アイコン付きLINKへ集約。リンク一覧を開閉しても現在展示を変えない。URLは未確定のため未設定。展示テーマ・件数は依然仮であり、後続で差し替える。
+- 展示詳細は任意の折りたたみ項目をデータとして定義し、標準のdetails/summaryで初期閉状態から展開可能にする。職歴・趣味等は未承認の情報を登録せず仮ラベルのみ。キーボードとフォーカス復帰に対応。
+- OGP/Xサムネイルは本人の指示により後続対応。現在のHTMLに追加しない。
+- Chromium 390×844、1440×900、320×568、844×390、768×1024で画像ロード、矢印の中心差0.5px未満、押下時変化、5展示の移動、案内、詳細展開とEnter操作、LINK開閉と位置保持、Escapeとフォーカス復帰、横方向の溢れなし、JSエラーなしを確認。途中停止・順次消失、reduced-motionも別試験で確認。実機・公開環境・最終素材/内容での品質判定は未実施。
