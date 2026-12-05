@@ -1,10 +1,10 @@
 # Atelier — アートディレクション・UI設計
 - Phase: 04
-- Status: Draft / 04c.2 refinement ready for review
-- Version: 0.4
+- Status: Draft / 04c.3 refinement ready for review
+- Version: 0.5
 - Date: 2026-12-05
 - Inputs: [CONCEPT.md](CONCEPT.md), [REQUIREMENTS.md](REQUIREMENTS.md), [UX_DESIGN.md](UX_DESIGN.md)
-- Prototype: [atelier-04c2.html](../prototypes/atelier-04c2.html)（現行）、[atelier-04c.html](../prototypes/atelier-04c.html)（履歴）、[atelier-04b.html](../prototypes/atelier-04b.html)（比較履歴）
+- Prototype: [atelier-04c3.html](../prototypes/atelier-04c3.html)（現行）、[atelier-04c2.html](../prototypes/atelier-04c2.html)（履歴）、[atelier-04c.html](../prototypes/atelier-04c.html)（履歴）、[atelier-04b.html](../prototypes/atelier-04b.html)（比較履歴）
 - Evaluation: Web Design Foundation v0.2.0, sections 11, 12, 13 (original consulted)
 
 ## 1. Design brief
@@ -84,3 +84,12 @@ V2以上を受入目標、V3を表現目標とするが、実コンテンツ、�
 - 展示詳細は任意の折りたたみ項目をデータとして定義し、標準のdetails/summaryで初期閉状態から展開可能にする。職歴・趣味等は未承認の情報を登録せず仮ラベルのみ。キーボードとフォーカス復帰に対応。
 - OGP/Xサムネイルは本人の指示により後続対応。現在のHTMLに追加しない。
 - Chromium 390×844、1440×900、320×568、844×390、768×1024で画像ロード、矢印の中心差0.5px未満、押下時変化、5展示の移動、案内、詳細展開とEnter操作、LINK開閉と位置保持、Escapeとフォーカス復帰、横方向の溢れなし、JSエラーなしを確認。途中停止・順次消失、reduced-motionも別試験で確認。実機・公開環境・最終素材/内容での品質判定は未実施。
+
+## 10. Phase 04c.3 — 歩行・ヘッダー・モーダル操作（現行）
+本節が先行記述の相違する部分に優先する。04c.2の額縁・壁面・紙面・アイコン等の素材は保持する。
+- Entranceは右側へ一歩寄り、斜め右を向いた位置で約1.19秒間停止し、左足を進行方向へ戻してから上方への歩行を再開する。足跡座標・角度を変更し、間隔・歩数・自動入室時間・スキップ・動きの軽減は04c.2を保持する。
+- 本番用ヘッダーを展示空間の上部に独立配置する。左に「てらわたる Atelier」、右に鎖アイコンとLINK。濃い青灰の背景・細い境界線で空間と操作部を区別する。モック確認用の最上部メニューは本番から除去する。初回案内・入室・詳細表示中は背景と同様に操作不可。
+- 展示領域を拡大する。1440×900のモックにおいて額縁520px、解説ボード400px、本文16px、タイトル最大32px。390×844では額縁約304px、解説ボード350px、本文15px。短い画面では無理に全内容を収めず縦スクロールを許容する。これらはモック時点の暫定値。
+- 展示詳細モーダルの外側をタップ/クリックすると閉じる。外側でpointerdownし外側でclickした場合のみ閉じるため、カード内から外へのドラッグやカード内の折りたたみ操作では閉じない。×・Escape・フォーカス復帰・展示位置維持は継承する。
+- 5画面サイズ（390×844、1440×900、320×568、844×390、768×1024）のChromium実レンダーでヘッダー、展示、横方向の溢れなし、詳細外側クリック、折りたたみ、Escape、展示位置保持、画像ロード、JSエラーなしを確認。停止中/再開時の足跡表示を実測。ブラウザのローカルURL遷移制限によりHTML直接レンダーとlocalStorageスタブで確認し、本番オリジン、実機、最終素材・原稿の検証は未実施。小型・横向き画面は縦スクロールあり。
+- OGP/Xサムネイルは引き続き後続対応。展示テーマ・絵画・リンク先も仮設定。
