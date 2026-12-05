@@ -13,12 +13,12 @@ export interface RoomView {
   exhibit: ExhibitSummary; number: string; position: string; canPrev: boolean; canNext: boolean;
 }
 // 組み立てと描画の同期のみ。各子部品は他部品のDOMや状態を参照しない。
-export function createRoom(appearance: RoomAppearance, initial: RoomView, events: RoomEvents, fixtureLabel = '') {
+export function createRoom(appearance: RoomAppearance, initial: RoomView, events: RoomEvents, fixtureLabel = '', titles: readonly string[] = [initial.exhibit.title]) {
   const node = element('main', 'room'); node.id = 'room';
   const base = element('div', 'room-base'); base.id = 'base';
   const display = element('section', 'display'); display.setAttribute('aria-label','展示');
   const artwork = createFramedArtwork(appearance.frame, initial.exhibit.artwork);
-  const caption = createCaption(events.onDetail);
+  const caption = createCaption(events.onDetail, titles);
   const navigation = createNavigation(events.onPrev, events.onNext);
   display.append(artwork.node, navigation.node, caption.node);
   const footer = createFooter(events.onGuide, fixtureLabel);

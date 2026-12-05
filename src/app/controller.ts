@@ -35,7 +35,7 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
     onDetail:()=>dispatch({type:'open-detail'}),
     onLinks:()=>dispatch({type:'open-links'}),
     onGuide:()=>dispatch({type:'replay-guide'}),
-  },input.fixtureLabel);
+  },input.fixtureLabel,input.exhibits.map(exhibit=>exhibit.title));
   room.node.append(entrance.node,welcome.node,detail.node,links.node);root.replaceChildren(room.node);
   const focus=createLayerFocus(room.base);
   let restore:HTMLElement=room.detailTrigger;

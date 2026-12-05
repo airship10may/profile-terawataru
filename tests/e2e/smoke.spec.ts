@@ -33,3 +33,14 @@ test('絵画のHTTP取得失敗でも解説と操作は残る',async({page})=>{
   await page.locator('#next').click();await expect(page.locator('#title')).toHaveText('文章');
   await expect(page.locator('#artwork')).toBeVisible();await expect.poll(()=>page.locator('#artwork').evaluate((i:HTMLImageElement)=>i.naturalWidth)).toBeGreaterThan(0);
 });
+
+// 短い題名のみの展示集合と、長い題名を含む集合で狭小画面の適応を確認する。
+test('caption title layout adapts to the exhibit collection without truncation',async({page})=>{
+  await page.setViewportSize({width:320,height:568});
+  await enter(page);await expect(page.locator('.caption-panel')).not.toHaveClass(/caption-panel--compact-titles/);
+  await page.goto('./?fixture=single');await page.locator('#enter').click();
+  await expect(page.locator('.caption-panel')).toHaveClass(/caption-panel--compact-titles/);
+  await expect(page.locator('#title')).toHaveClass(/long-title/);
+  await expect(page.locator('#title')).toHaveText('長い展示タイトルの検証用テキスト'.repeat(2));
+  expect(await page.locator('#title').evaluate(el=>el.scrollHeight<=el.clientHeight+1)).toBe(true);
+});
