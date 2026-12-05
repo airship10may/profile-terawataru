@@ -1,5 +1,5 @@
 # Phase 07b — 素材・CSS・共通表示部品
-- Status: IN PROGRESS / CI verification required
+- Status: COMPLETE / fixture QA passed
 - Date: 2026-12-05
 - Branch: feature/atelier-implementation
 - Baseline: 04c.6 blob a5b21b4bff3f110016295de6e5852dea30a98a98
@@ -15,7 +15,7 @@
 - TypeScriptグローバルコンパイラで型検査（Viteの型は局所代替宣言を使用、正式なnpm環境とは区別）。
 - Chromium（直接HTMLレンダー、DPR1）で6代表条件＋999/1000/1001pxの9条件を比較。9主要領域の位置・寸法の最大差0px。16/255を超えるRGB差の画素率0.040〜0.243%。外部SVG化による微小な描画差を許容し、比較ゲートを0.5%以内・寸法差1px以内に設定。基準と候補は同じfixture、ブラウザ、サイズで比較。
 - 画像ハッシュ5/5、部品境界7/7、展示切替・キーボードからの詳細イベント、ページエラーなしを確認。
-- 正式なビルド済みHTTP配信、ブラウザ比較、CI結果は本コミット後に確認する。
+- [CI run 4](https://github.com/airship10may/profile-terawataru/actions/runs/47501819896) 全ステップ成功。検証済みcommit e3321ed4cdf97c98b4c9d9933fa13f3dd48a9e0b。npm ci、型検査、素材5/5、依存方向7/7、単体8/8、Vite build、HTTP E2E 3/3（画像取得失敗含む）、視覚15/15（基準6＋比較9）、公開拒否が成功。比較9条件で寸法差0px、RGB差画素率0.065〜0.244%、閾値0.5%以内。手元差分の変化画素は全9条件で額縁矩形内のみ。CI証跡 artifact 15924639400。
 
 ## 残作業
 07c：状態、非反復Entrance、案内、localStorage。07d：実展示ナビ・詳細/LINKモーダル。07e：本番原稿・絵画・OGP。07f以降：統合・独立レビュー・公開。V2/V3、WebKit/Firefox、実機、アクセシビリティと性能の最終評価は未実施。
