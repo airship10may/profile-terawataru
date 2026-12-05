@@ -1,0 +1,32 @@
+/* 04c.6の紙面を共通化。詳細・LINKとも画面内に固定し本文のみスクロールする。 */
+.modal-layer {z-index:10;min-height:0;}
+.paper {width:min(100%,560px);max-height:min(calc(100dvh - 40px),620px);display:flex;flex-direction:column;padding:24px clamp(18px,4vw,36px);overflow:hidden;position:relative;isolation:isolate;background:#eeeae0;color:#26303b;border:1px solid #bdb6a6;border-radius:1px;box-shadow:6px 15px 40px #10141a91;}
+.paper::before {content:"";position:absolute;inset:0;background-image:url("../assets/paper.webp");background-size:215px;opacity:.23;mix-blend-mode:multiply;pointer-events:none;z-index:-1;}
+.paper-head {display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #a7a69c;padding-bottom:10px;flex:none;}
+.paper-head h2 {font-family:"Yu Mincho","Noto Serif CJK JP",Georgia,serif;font-size:23px;font-weight:500;margin:0;min-width:0;overflow-wrap:anywhere;}
+.paper .close {border:0;background:none;color:#2e567a;min-height:44px;min-width:44px;padding:8px;font-size:23px;flex:none;}
+.paper-body {overflow:auto;min-height:0;line-height:1.9;font-size:14px;padding:14px 3px 10px;overscroll-behavior:contain;overflow-wrap:anywhere;}
+.paper-body:focus-visible {outline:2px solid var(--color-focus);outline-offset:-2px;}
+.paper-body p {margin:0 0 15px;}
+.paper-body h3 {font-size:15px;margin:12px 0 8px;}
+.paper-body ul,.paper-body ol {margin:0 0 15px;padding-inline-start:1.5em;}
+.paper-body a {color:#234f72;}
+.paper-note {border-top:1px solid #c4cbd1;padding-top:14px;font-size:12px;color:#566775;}
+.detail-sections {margin:14px 0 20px;border-top:1px solid #a6a6a0;}
+.detail-sections details {border-bottom:1px solid #a6a6a0;}
+.detail-sections summary {display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:9px 4px;cursor:pointer;list-style:none;font-weight:500;color:#273f52;}
+.detail-sections summary::-webkit-details-marker {display:none;}
+.detail-sections summary::after {content:'';width:9px;height:9px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-right:5px;flex:none;transition:transform .15s;}
+.detail-sections details[open]>summary::after {transform:rotate(225deg);}
+.detail-sections summary:focus-visible {outline:2px solid #285c81;outline-offset:2px;}
+.detail-sections .section-content {padding:0 4px 10px;color:#37424c;}
+.detail-sections .section-content p {margin:0 0 8px;}
+.link-paper {max-width:420px;}
+.link-row {display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid #b9b8b0;color:#273f52;padding:8px 4px;}
+.link-name {min-width:0;}
+.link-name small {display:block;color:#5a626a;}
+.link-mark {display:inline-flex;vertical-align:middle;margin-right:6px;}
+.link-row a {flex:none;color:#234f72;}
+@media(max-width:360px){.paper{padding:14px;}}
+@media(max-height:280px){.modal-layer{padding:8px;}.paper{max-height:calc(100dvh - 16px);padding-block:8px;}}
+@media(prefers-reduced-motion:reduce){.detail-sections summary::after{transition:none;}}

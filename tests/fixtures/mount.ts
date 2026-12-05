@@ -1,13 +1,14 @@
 import { mountAtelier } from '../../src/app/controller';
 import { createWelcomeStorage } from '../../src/app/storage';
-import { fixtureAppearance,fixtureExhibits,fixtureWelcome } from './site';
+import { fixtureAppearance,fixtureExhibits,fixtureWelcome,fixtureLinks,stressExhibit } from './site';
 
-// fixtureの入力だけを渡す。本番相当の状態・入室・案内処理はsrc側で実行する。
+// 検証用の条件切替はfixtureのみ。本番の入口やデータには混入させない。
 export function mountFixture(root:HTMLElement){
-  const record=(action:string)=>{root.dataset.lastAction=action;};
+  const mode=new URLSearchParams(location.search).get('fixture');
+  const exhibits=mode==='single'?[stressExhibit]:fixtureExhibits;
   return mountAtelier(root,{
-    appearance:fixtureAppearance,exhibits:fixtureExhibits,welcomeName:'てらわたる',welcomeSteps:fixtureWelcome,
+    appearance:fixtureAppearance,exhibits,welcomeName:'てらわたる',welcomeSteps:fixtureWelcome,
     storage:createWelcomeStorage(()=>window.localStorage),fixtureLabel:'DESIGN PROTOTYPE / 仮展示',
-    onDetail:()=>record('detail'),onLinks:()=>record('links'),onGuide:()=>record('guide'),
+    links:mode==='single'?[]:fixtureLinks,
   });
 }

@@ -15,3 +15,15 @@ describe('state',()=>{
   it('replays guide without losing exhibit',()=>{let s=transition(room,{type:'move',delta:1},limits);s=transition(s,{type:'replay-guide'},limits);expect(s).toMatchObject({screen:'welcome',index:1,step:0});expect(transition(s,{type:'finish-guide'},limits).index).toBe(1);});
   it('supports empty guide and one exhibit',()=>{const l={exhibits:1,welcomeSteps:0};const s=transition(initialState,{type:'enter',seen:false},l);expect(s.screen).toBe('room');expect(transition(s,{type:'move',delta:1},l)).toBe(s);expect(transition(s,{type:'replay-guide'},l)).toBe(s);});
 });
+
+it('detail and links are exclusive and retain index',()=>{
+  const s=transition(room,{type:'move',delta:1},limits);
+  for(const action of [{type:'open-detail'},{type:'open-links'}] as const){
+    const modal=transition(s,action,limits);
+    expect(modal.screen).toBe(action.type==='open-detail'?'detail':'links');
+    for(const rejected of [{type:'open-detail'},{type:'open-links'},{type:'move',delta:1},{type:'replay-guide'}] as const)expect(transition(modal,rejected,limits)).toBe(modal);
+    expect(transition(modal,{type:'close-dialog'},limits)).toEqual(s);
+  }
+  expect(transition(enter,{type:'open-detail'},limits)).toBe(enter);
+  expect(transition(s,{type:'close-dialog'},limits)).toBe(s);
+});

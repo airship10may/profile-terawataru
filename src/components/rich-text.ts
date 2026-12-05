@@ -1,0 +1,45 @@
+import type { TextBlock,Inline,ExternalLink } from '../content/types';
+import { safeExternalUrl } from '../content/links';
+import { element,icon } from './dom';
+
+// 原稿は構造化されたブロックだけを受け取る。文字列をHTMLとして解釈しない。
+function appendInline(parent:HTMLElement,items:readonly Inline[]){
+  for(const item of items){
+    if(typeof item==='string'){parent.append(document.createTextNode(item));continue;}
+    if(item.kind==='link'){
+      const url=safeExternalUrl(item.url);
+      if(!url){parent.append(document.createTextNode(item.text));continue;}
+      parent.append(externalAnchor(url,item.text));continue;
+    }
+    parent.append(element(item.kind==='strong'?'strong':'em','',item.text));
+  }
+}
+function externalAnchor(url:string,label:string){
+  const a=element('a','',label);a.href=url;a.target='_blank';a.rel='noopener noreferrer';
+  a.setAttribute('aria-label',label+'（新しいタブで開く）');return a;
+}
+export function renderBlocks(parent:HTMLElement,blocks:readonly TextBlock[]){
+  for(const block of blocks){
+    if(block.kind==='list'){
+      const list=element(block.ordered?'ol':'ul');
+      for(const item of block.items){const li=element('li');appendInline(li,item);list.append(li);}
+      parent.append(list);
+    }else{
+      const node=element(block.kind==='heading'?'h3':'p');appendInline(node,block.content);parent.append(node);
+    }
+  }
+}
+// 共通LINKと展示固有リンクは同じレンダラー。無効なURLは行ごと非表示。
+export function renderLinkRows(parent:HTMLElement,links:readonly ExternalLink[]){
+  let count=0;
+  for(const item of links){
+    const url=safeExternalUrl(item.url);if(!url||!item.label.trim())continue;
+    const row=element('div','link-row');const name=element('div','link-name');
+    const label=element('span','',item.label);
+    if(item.icon){const mark=element('span','link-mark');mark.setAttribute('aria-hidden','true');mark.append(icon('link'));name.append(mark);}
+    name.append(label);if(item.note)name.append(element('small','',item.note));
+    const anchor=externalAnchor(url,'開く ↗');anchor.setAttribute('aria-label',item.label+'を開く（新しいタブ）');
+    row.append(name,anchor);parent.append(row);count++;
+  }
+  return count;
+}

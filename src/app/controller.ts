@@ -1,18 +1,20 @@
-import type { ExhibitSummary,RoomAppearance } from '../content/types';
+import type { Exhibit,ExternalLink,RoomAppearance } from '../content/types';
 import { createRoom,type RoomView } from '../components/room';
 import { createEntrance } from '../components/entrance';
 import { createWelcome } from '../components/welcome';
+import { createExhibitDetail } from '../components/exhibit-detail';
+import { createExternalLinks } from '../components/external-links';
 import { displayNumber } from './display-number';
 import { initialState,transition,type Action } from './state';
 import { createLayerFocus } from './layer-focus';
 import type { WelcomeStorage } from './storage';
 
 export interface AtelierInput {
-  appearance:RoomAppearance; exhibits:readonly ExhibitSummary[];
+  appearance:RoomAppearance; exhibits:readonly Exhibit[]; links:readonly ExternalLink[];
   welcomeName:string; welcomeSteps:readonly string[]; storage:WelcomeStorage;
-  fixtureLabel?:string; onDetail?(exhibit:ExhibitSummary):void; onLinks?():void; onGuide?():void;
+  fixtureLabel?:string;
 }
-// 状態変更と画面更新を統括する。詳細・LINKは07dまで入力イベントの通知に留める。
+// 状態変更と画面更新を統括する。各レイヤーの表示と操作復帰はここで統括する。
 export function mountAtelier(root:HTMLElement,input:AtelierInput){
   if(!input.exhibits.length)throw new Error('Atelier requires at least one exhibit');
   let state=initialState;
@@ -25,13 +27,16 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
   const finish=()=>dispatch({type:'finish-guide'});
   const entrance=createEntrance(enter);
   const welcome=createWelcome(input.appearance.portrait,input.welcomeName,()=>dispatch({type:'next-guide'}),finish);
+  const close=()=>dispatch({type:'close-dialog'});
+  const detail=createExhibitDetail(close);
+  const links=createExternalLinks(close);
   const room=createRoom(input.appearance,view(),{
     onPrev:()=>dispatch({type:'move',delta:-1}),onNext:()=>dispatch({type:'move',delta:1}),
-    onDetail:()=>{if(state.screen==='room')input.onDetail?.(view().exhibit);},
-    onLinks:()=>{if(state.screen==='room')input.onLinks?.();},
-    onGuide:()=>{if(state.screen==='room'){input.onGuide?.();dispatch({type:'replay-guide'});}},
+    onDetail:()=>dispatch({type:'open-detail'}),
+    onLinks:()=>dispatch({type:'open-links'}),
+    onGuide:()=>dispatch({type:'replay-guide'}),
   },input.fixtureLabel);
-  room.node.append(entrance.node,welcome.node);root.replaceChildren(room.node);
+  room.node.append(entrance.node,welcome.node,detail.node,links.node);root.replaceChildren(room.node);
   const focus=createLayerFocus(room.base);
   let restore:HTMLElement=room.detailTrigger;
   function dispatch(action:Action){
@@ -41,10 +46,17 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
     if(previous.screen==='welcome'&&next.screen==='room')input.storage.save();
     if(previous.index!==next.index)room.update(view());
     if(action.type==='replay-guide')restore=room.guideTrigger;
+    if(action.type==='open-detail')restore=room.detailTrigger;
+    if(action.type==='open-links')restore=room.linkTrigger;
     if(previous.screen==='entrance')entrance.stop();
     entrance.node.hidden=next.screen!=='entrance';
     welcome.node.hidden=next.screen!=='welcome';
-    if(next.screen==='welcome'){
+    detail.node.hidden=next.screen!=='detail';links.node.hidden=next.screen!=='links';
+    if(next.screen==='detail'){
+      detail.update(input.exhibits[next.index]!);focus.open(detail.node,detail.close,close);
+    }else if(next.screen==='links'){
+      links.update(input.links);focus.open(links.node,links.close,close);
+    }else if(next.screen==='welcome'){
       welcome.update(input.welcomeSteps[next.step]!,next.step===limits.welcomeSteps-1);
       if(previous.screen!=='welcome')focus.open(welcome.node,welcome.advance,finish);
     }else if(next.screen==='room'&&previous.screen!=='room')focus.close(restore);
