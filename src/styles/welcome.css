@@ -10,3 +10,7 @@
 .welcome .dialog-actions button {border:0;background:none;color:#2e567a;min-height:44px;padding:8px;font-size:13px;}
 .welcome .dialog-actions .next {background:#244761;color:#fff;padding:8px 16px;border-radius:2px;}
 @media(max-width:360px){.welcome{gap:8px;padding:10px 12px max(22px,env(safe-area-inset-bottom));}.welcome .portrait{width:44px;height:44px;}.welcome .dialogue{padding:12px;}}
+
+/* 拡大文字でも案内の次へ・スキップを欠落させない。 */
+.welcome .dialog-actions {flex-wrap:wrap;}
+.welcome .dialog-actions button {max-width:100%;overflow-wrap:anywhere;}

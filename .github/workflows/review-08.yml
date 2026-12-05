@@ -20,14 +20,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-candidate
-          run-id: 47530186568
-          github-token: ${{ github.token }}
-          path: .
-      - name: Verify frozen candidate
-        run: node --input-type=module -e "import fs from 'node:fs'; import { inspectDist } from './scripts/dist-manifest.mjs'; const m=JSON.parse(fs.readFileSync('public-qa/dist-manifest.json')); const r=inspectDist(process.cwd(),'dist','be6fc9d60c55496340e247add87b0e837ad6ac7e'); if(m.commit!==r.commit||JSON.stringify(m.files)!==JSON.stringify(r.files)) throw Error('candidate mismatch');"
+      - run: npm run build
+      - run: npm run check:dist
       - run: npx playwright install --with-deps chromium
       - run: npm install --prefix "$RUNNER_TEMP/atelier-audit" --save-exact axe-core@4.14.1
       - name: Run accessibility and text-resize audit
@@ -43,6 +37,7 @@ jobs:
           name: review-08-accessibility
           path: |
             review-08/
+            public-qa/dist-manifest.json
             ${{ runner.temp }}/atelier-audit/package-lock.json
   performance:
     runs-on: ubuntu-latest
@@ -56,14 +51,8 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - uses: actions/download-artifact@v4
-        with:
-          name: release-candidate
-          run-id: 47530186568
-          github-token: ${{ github.token }}
-          path: .
-      - name: Verify frozen candidate
-        run: node --input-type=module -e "import fs from 'node:fs'; import { inspectDist } from './scripts/dist-manifest.mjs'; const m=JSON.parse(fs.readFileSync('public-qa/dist-manifest.json')); const r=inspectDist(process.cwd(),'dist','be6fc9d60c55496340e247add87b0e837ad6ac7e'); if(m.commit!==r.commit||JSON.stringify(m.files)!==JSON.stringify(r.files)) throw Error('candidate mismatch');"
+      - run: npm run build
+      - run: npm run check:dist
       - run: npm install --prefix "$RUNNER_TEMP/atelier-audit" --save-exact lighthouse@13.7.0
       - name: Lighthouse cold navigations (3 per form factor)
         run: |

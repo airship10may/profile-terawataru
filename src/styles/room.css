@@ -9,6 +9,8 @@
   isolation: isolate;
   display: grid;
   grid-template-rows: auto 1fr auto;
+  /* 拡大文字の最小内容幅で展示室全体が押し広げられないようにする。 */
+  grid-template-columns: minmax(0,1fr);
   background: var(--color-room);
   color: var(--ink);
   overflow: hidden;

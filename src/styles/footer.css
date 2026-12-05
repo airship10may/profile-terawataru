@@ -10,3 +10,6 @@
   gap: 8px;
 }
 .foot button { color: var(--ink); border: 0; background: transparent; min-height: var(--size-control); font-size: 11px; padding: 8px 0; }
+
+.foot {flex-wrap:wrap;min-width:0;}
+.foot button {max-width:100%;margin-left:auto;overflow-wrap:anywhere;}

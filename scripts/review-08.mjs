@@ -43,7 +43,9 @@ try{
    await enlarge();
    const observation=await page.evaluate(selector=>{
     const el=document.querySelector(selector),r=el.getBoundingClientRect();
-    return {documentWidth:document.documentElement.scrollWidth,viewport:innerWidth,elementWidth:el.scrollWidth,clientWidth:el.clientWidth,elementHeight:el.scrollHeight,clientHeight:el.clientHeight,rect:{x:r.x,y:r.y,width:r.width,height:r.height},bodyHeight:innerHeight};
+    const visible=[...document.querySelectorAll('#base .sign, #base .sign .brand, #base #connect,#base .caption-panel,#base #number,#base #detail,#base #title,#base #tagline,#base .foot,#base #guide,.layer:not([hidden]) .dialogue,.layer:not([hidden]) button,.layer:not([hidden]) .paper,.layer:not([hidden]) .paper-body')].filter(n=>n.getClientRects().length>0&&!n.closest('[hidden]'));
+    const clipped=visible.filter(n=>{const b=n.getBoundingClientRect();return b.left<-.5||b.right>innerWidth+.5||n.scrollWidth>n.clientWidth+1;}).map(n=>n.id||n.className);
+    return {clipped,documentWidth:document.documentElement.scrollWidth,viewport:innerWidth,elementWidth:el.scrollWidth,clientWidth:el.clientWidth,elementHeight:el.scrollHeight,clientHeight:el.clientHeight,rect:{x:r.x,y:r.y,width:r.width,height:r.height},bodyHeight:innerHeight};
    },selector);
    stress.push({width,height,state,...observation});await page.screenshot({path:join(out,width+'x'+height+'-large-'+state+'.png'),fullPage:true});
   }
@@ -52,8 +54,8 @@ try{
    await measure('room-'+(i+1),'.caption-panel');
    if(i<6)await page.locator('#next').click();
   }
-  await page.locator('#detail').click();await measure('detail','.paper-body');await page.keyboard.press('Escape');
-  await page.locator('#connect').click();await measure('links','.paper-body');await page.close();
+  await page.locator('#detail').click();await measure('detail','#detailLayer .paper-body');await page.keyboard.press('Escape');
+  await page.locator('#connect').click();await measure('links','#linkLayer .paper-body');await page.close();
  }
 }finally{
  writeFileSync(join(out,'axe.json'),JSON.stringify(results,null,2));
@@ -61,4 +63,6 @@ try{
  await browser.close();
 }
 console.log('AXE RESULTS '+JSON.stringify(results.flatMap(r=>r.violations.map(v=>({state:r.state,width:r.width,id:v.id,impact:v.impact,nodes:v.nodes.length})))));
-console.log('TEXT RESIZE RESULTS '+JSON.stringify(stress.filter(r=>r.documentWidth>r.viewport+1||r.elementWidth>r.clientWidth+1||r.clientHeight===0)));
+console.log('TEXT RESIZE RESULTS '+JSON.stringify(stress.filter(r=>r.documentWidth>r.viewport+1||r.elementWidth>r.clientWidth+1||r.clientHeight===0||r.clipped.length)));
+const violations=results.flatMap(r=>r.violations);
+if(violations.length||stress.some(r=>r.documentWidth>r.viewport+1||r.elementWidth>r.clientWidth+1||r.clientHeight===0||r.clipped.length))process.exitCode=1;

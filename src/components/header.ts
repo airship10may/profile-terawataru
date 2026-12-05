@@ -8,7 +8,7 @@ export function createHeader(appearance: RoomAppearance, onLinks: () => void) {
   const portrait = element('img', 'brand-avatar');
   portrait.src = appearance.portrait.src;
   portrait.alt = appearance.portrait.alt;
-  const links = button('quiet', '外部リンクを開く', onLinks);
+  const links = button('quiet', 'LINK（外部リンクを開く）', onLinks);
   links.id = 'connect'; links.append(icon('link'), 'LINK');
   brand.append(portrait, element('span', 'mark', appearance.brand));
   header.append(brand, links);

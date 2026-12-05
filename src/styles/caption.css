@@ -3,7 +3,7 @@
   grid-area: caption;
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-columns: minmax(0,1fr) minmax(0,auto);
   grid-template-areas: "number action" "title title" "summary summary";
   align-items: center;
   justify-items: start;
@@ -101,3 +101,8 @@
   .caption-panel h1.long-title { min-block-size: calc(1lh + 10px); display: grid; align-content: center; }
   .caption-panel h1.long-title > span { font-size: .833333em; line-height: 1.2; }
 }
+
+/* 拡大時は操作ラベルと番号も自然に折り返し、紙面の外へはみ出させない。 */
+.caption-panel .num {min-width:0;overflow-wrap:anywhere;}
+.caption-panel .detailbtn {min-width:0;max-width:100%;white-space:normal;}
+.caption-panel .detailbtn span {min-width:0;overflow-wrap:anywhere;}
