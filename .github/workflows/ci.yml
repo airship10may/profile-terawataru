@@ -15,23 +15,23 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
-      # 初回だけlockfile候補を生成する。未コミットの場合は最後に必ず失敗させる。
-      - name: Resolve lockfile candidate
-        run: |
-          if ! test -f package-lock.json; then
-            npm install --package-lock-only --ignore-scripts
-          fi
-      - uses: actions/upload-artifact@v4
-        with:
-          name: lockfile-candidate
-          path: package-lock.json
+          cache: npm
+      - name: Require committed lockfile
+        run: git ls-files --error-unmatch package-lock.json
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: node --version && npm --version && npm ls --depth=0 && npx playwright --version
       - run: npm run qa
-      - name: Check committed lockfile
-        if: always()
-        run: git ls-files --error-unmatch package-lock.json
+      # 開発fixtureを誤って公開用ビルドできないことを検証する。
+      - name: Verify production build remains blocked
+        run: |
+          if npm run build > release-check.log 2>&1; then
+            cat release-check.log
+            exit 1
+          fi
+          cat release-check.log
+          grep -F 'RELEASE BLOCKED: Phase 07a' release-check.log
+          test ! -d dist
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -39,4 +39,5 @@ jobs:
           path: |
             playwright-report/
             test-results/
+            release-check.log
           if-no-files-found: ignore
