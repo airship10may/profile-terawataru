@@ -1,5 +1,5 @@
 # Phase 07a — 開発基盤・基準モック
-- Status: Baseline QA executed / strict lockfile CI verification required
+- Status: COMPLETE / fixture QA passed
 - Branch: feature/atelier-implementation
 - Date: 2026-12-05
 
@@ -14,6 +14,6 @@
 
 ## 制約・後続
 - 手元のnpm registry DNSとブラウザlocalhost遷移は制限。通常HTTP検証はGitHub Actions側で実施。
-- lockfile固定後のCI合格が07a完了条件。初回runの失敗を正式な合格とみなさない。
+- lockfile固定後の [CI run 2](https://github.com/airship10may/profile-terawataru/actions/runs/47500557061) は全ステップ成功。検証済みcommit: ea8b47ce8b44e5227909c81327bcbde33c607ff0。初回runの意図的失敗は履歴に保持。
 - 07aは基盤用fixture。製品UI、実原稿・絵画、コンテンツ検証、依存方向検査、製品視覚差分、axe、Lighthouse、WebKit/Firefox、独立レビュー、公開ゲートの最終実装は後続工程。未承認コンテンツは登録しない。
 - 参考: https://vite.dev/guide/ , https://vitest.dev/guide/ , https://playwright.dev/docs/intro
