@@ -92,3 +92,10 @@
   .caption-panel { transition: none; }
   .caption-panel:hover, .caption-panel:active { transform: none; }
 }
+
+/* 320px級の画面で長い題名が折り返す場合を抑え、通常の1行分の高さは保持する。
+   極端な文字拡大や長文では自然に伸び、内容を切り捨てない。 */
+@media (max-width:340px) {
+  .caption-panel h1.long-title { min-block-size: calc(1lh + 10px); display: grid; align-content: center; }
+  .caption-panel h1.long-title > span { font-size: .833333em; line-height: 1.2; }
+}

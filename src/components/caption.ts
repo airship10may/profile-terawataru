@@ -7,6 +7,7 @@ export function createCaption(onDetail: () => void) {
   const pins = ['pin pin-l','pin pin-r'].map(name => { const p = element('span', name); p.setAttribute('aria-hidden','true'); return p; });
   const number = element('div', 'num'); number.id = 'number';
   const title = element('h1'); title.id = 'title';
+  const titleText = element('span'); title.append(titleText);
   const lead = element('p', 'tagline'); lead.id = 'tagline';
   const detail = button('detailbtn', '詳細を見る', onDetail); detail.id = 'detail';
   const label = element('span', '', '詳細を見る'); label.id = 'detail-label';
@@ -14,7 +15,10 @@ export function createCaption(onDetail: () => void) {
   node.append(...pins, number, title, lead, detail);
   function update(exhibit: ExhibitSummary, displayNumber: string) {
     number.textContent = 'EXHIBIT ' + displayNumber;
-    title.textContent = exhibit.title; lead.textContent = exhibit.lead;
+    titleText.textContent = exhibit.title;
+    // 狭小画面では長い題名だけ字組みを調整する。省略や強制改行はしない。
+    title.classList.toggle('long-title', [...exhibit.title].length >= 9);
+    lead.textContent = exhibit.lead;
   }
   return { node, update, detail };
 }
