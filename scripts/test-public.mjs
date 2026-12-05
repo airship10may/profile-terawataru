@@ -33,6 +33,7 @@ await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0
 const report=[];let browser;
 const inlineText=items=>items.map(x=>typeof x==='string'?x:x.text).join('');
 const blockTexts=blocks=>blocks.flatMap(b=>b.kind==='list'?b.items.map(inlineText):b.kind==='table'?[...b.headers,...b.rows.flat()]:[inlineText(b.content)]);
+const urlsIn=blocks=>blocks.flatMap(b=>b.kind==='table'?[]:(b.kind==='list'?b.items:[b.content]).flatMap(items=>items.filter(v=>typeof v==='object'&&v.kind==='link').map(v=>v.url)));
 const sizes=[[1440,900],[1024,768],[768,1024],[844,390],[390,844],[320,568]];
 try{
   browser=await chromium.launch();
@@ -69,7 +70,7 @@ try{
       check(box&&box.x>=-0.5&&box.y>=-0.5&&box.x+box.width<=width+.5&&box.y+box.height<=height+.5,'Dialog out of viewport '+e.id);
       check(await body.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Body horizontal overflow '+e.id);
       if(width===1440||width===390){await body.evaluate(el=>{el.scrollTop=0;});await page.screenshot({path:join(out,width+'-'+e.id+'-detail.png')});}
-      const expected=[...(e.links??[]).map(l=>l.url),...(e.sections??[]).flatMap(s=>s.body.flatMap(b=>b.kind==='list'?b.items.flatMap(line=>line.filter(v=>typeof v==='object'&&v.kind==='link').map(v=>v.url)):[]))].map(u=>new URL(u).href).sort();
+      const expected=[...(e.links??[]).map(l=>l.url),...urlsIn(e.body),...(e.sections??[]).flatMap(s=>urlsIn(s.body))].map(u=>new URL(u).href).sort();
       const actual=(await layer.locator('a[href]').evaluateAll(els=>els.map(a=>a.href))).sort();
       check(JSON.stringify(actual)===JSON.stringify(expected),'Related link mismatch '+e.id);
       await page.keyboard.press('Escape');check(await layer.isHidden(),'Detail still open');
@@ -78,7 +79,7 @@ try{
     }
     await page.locator('#connect').click();const urls=await page.locator('#linkLayer a').evaluateAll(els=>els.map(a=>a.href));
     check(JSON.stringify(urls)===JSON.stringify(content.links.map(l=>new URL(l.url).href)),'LINK mismatch');
-    await page.keyboard.press('Escape');await page.reload();await page.locator('#entrance').waitFor({state:'hidden'});check(await page.locator('#welcome').isHidden(),'Return visit guide repeated');
+    await page.keyboard.press('Escape');await page.reload();await page.waitForFunction(()=>document.querySelector('#base')?.inert===false&&document.querySelector('#entrance')?.hidden===true);check(await page.locator('#welcome').isHidden(),'Return visit guide repeated');
     check(!errors.length,'Browser errors: '+errors.join(', '));await context.close();
   }
   console.log('Actual production: '+report.length+'/'+(sizes.length*content.exhibits.length)+' exhibit/viewport checks PASS; metadata, assets, welcome, table, links, fixture exclusion');

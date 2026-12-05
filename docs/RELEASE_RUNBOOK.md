@@ -19,11 +19,11 @@ feature branchのPRとCI成功commit SHAをレビュー対象に固定。独立�
 ## Phase 09：初回公開（今は実行しない）
 1. 本人が公開許可。Phase 08の結果と未実施・例外を確認。PRをmainへ統合し、mainのCIが成功することを確認。マージでSHAが変わる場合は差分・tree一致を照合し、最終main SHAについて明示承認を得る。
 2. Repository Settings → Pages → Build and deployment → Source を GitHub Actions に設定。Environment github-pages を作成/確認し、対象ブランチをmainに制限。利用可能なら承認保護を設定。設定状態は07fでは変更しない。
-3. Settings → Secrets and variables → Actions → Variables (Repository variables) に ATELIER_APPROVED_SHA = 承認済みmainの40桁SHA、ATELIER_RELEASE_ENABLED = true を本人または権限者が設定。初期値は未設定を前提とし、07fでは設定しない。これらは秘密ではないが変更権限を管理する。
+3. Settings → Secrets and variables → Actions → Variables (Repository variables) に ATELIER_APPROVED_SHA = 承認済みmainの40桁SHA、ATELIER_RELEASE_ENABLED = true を本人または権限者が設定。初期値は未設定/falseを前提とし、07fでは設定しない。接続権限の制約で現在値の読取りはできていないため、初回設定時に確認する。これらは秘密ではないが変更権限を管理する。
 4. Actions → Atelier Pages (manual release) → Run workflow → main を選び、approved_shaに同じSHAを入力。自動公開トリガーなし。main、手動イベント、enabled、入力・承認SHA・実行SHA・現在mainの一致を必須とする。ビルドジョブで全QAを実行し、そのdistをPages artifactへ渡す。deployはbuild成功時のみ、github-pages環境で実行。deploy直前もmainのSHAを確認する。
 5. 成功後URL、HTTPS、HTTP status、画像/OGP、初回と再訪、全展示、LINK、スマートフォン実機、SNS共有を確認しRELEASE.mdへ承認SHA・実行ID・日時・結果・未実施を記録。ATELIER_RELEASE_ENABLEDをfalseに戻し、不要な承認SHAも消去する。失敗時も無効化。
 
 ## 障害・復旧
 公開前: CI失敗ならマージ・デプロイを行わず、修正して再検査。
-公開後: ATELIER_RELEASE_ENABLED=falseにして追加公開を停止（既存サイトは停止しない）。前の合格済み資材へ戻すrevertをmainに適用し、CI/必要レビュー・新しいmain SHA承認を経て同じ手順で再公開。古いSHAの強制push・承認ゲートの迂回はしない。初回公開で戻す版がなければ本人判断でSettings→PagesからUnpublish。既存公開の停止は別途承認。
+公開後: ATELIER_RELEASE_ENABLED=falseにして追加公開を停止（既存サイトや既に進行中のrunは自動停止しないため、必要時はActionsでrunをキャンセルする）。前の合格済み資材へ戻すrevertをmainに適用し、CI/必要レビュー・新しいmain SHA承認を経て同じ手順で再公開。古いSHAの強制push・承認ゲートの迂回はしない。初回公開で戻す版がなければ本人判断でSettings→PagesからUnpublish。既存公開の停止は別途承認。
 参考: https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages

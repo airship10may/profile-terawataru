@@ -65,7 +65,7 @@ try{
         await page.locator('#linkLayer').waitFor({state:'hidden'});
         await page.reload({waitUntil:'domcontentloaded'});
         if(!mobile){await page.locator('#enter').waitFor({state:'visible'});await page.locator('#enter').click();}
-        await page.locator('#entrance').waitFor({state:'hidden'});await page.locator('#title').waitFor({state:'visible'});
+        await page.waitForFunction(()=>document.querySelector('#base')?.inert===false&&document.querySelector('#entrance')?.hidden===true);await page.locator('#title').waitFor({state:'visible'});
         check(await page.locator('#welcome').isHidden(),'Guide repeated after reload');
         check(!errors.length,'Browser errors '+errors.join(', '));
         check(requests.every(u=>u.startsWith(address)||u.startsWith('data:')),'Unexpected external request');
