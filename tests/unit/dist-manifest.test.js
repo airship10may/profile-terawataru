@@ -1,0 +1,30 @@
+import {beforeEach,afterEach,it,expect} from 'vitest';
+import {mkdtempSync,mkdirSync,writeFileSync,readFileSync,cpSync,rmSync,copyFileSync,symlinkSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,basename} from 'node:path';
+import {inspectDist} from '../../scripts/dist-manifest.mjs';
+import {loadPublicContent,sha256} from '../../scripts/content-validation.mjs';
+let root,dist;
+beforeEach(()=>{
+  root=mkdtempSync(join(tmpdir(),'atelier-dist-test-'));dist=join(root,'dist');
+  mkdirSync(join(root,'src/content'),{recursive:true});mkdirSync(join(root,'docs'));
+  copyFileSync('src/content/public-site.json',join(root,'src/content/public-site.json'));
+  copyFileSync('docs/ASSET_MANIFEST.json',join(root,'docs/ASSET_MANIFEST.json'));
+  cpSync('public',join(root,'public'),{recursive:true});
+  cpSync('public',dist,{recursive:true});
+  const common=JSON.parse(readFileSync('docs/ASSET_MANIFEST.json','utf8'));
+  for(const image of common)copyFileSync(image.path,join(dist,'assets',basename(image.path,'.webp')+'-TEST.webp'));
+  for(const name of ['index-TEST.js','public-entry-TEST.js','index-TEST.css'])writeFileSync(join(dist,'assets',name),'test output');
+  writeFileSync(join(dist,'index.html'),'<html lang="ja"></html>');
+});
+afterEach(()=>rmSync(root,{recursive:true,force:true}));
+it('inventories every allowed output and hashes bytes',()=>{
+  const result=inspectDist(root,dist,'a'.repeat(40));
+  expect(result.fileCount).toBe(loadPublicContent(root).exhibits.length+10);
+  expect(result.files.find(f=>f.path==='index.html').sha256).toBe(sha256(readFileSync(join(dist,'index.html'))));
+});
+it('rejects unapproved files',()=>{writeFileSync(join(dist,'private.txt'),'test');expect(()=>inspectDist(root,dist,'local')).toThrow('unlisted file');});
+it('rejects fixture chunks even under an expected filename',()=>{writeFileSync(join(dist,'assets/index-TEST.js'),'DESIGN PROTOTYPE');expect(()=>inspectDist(root,dist,'local')).toThrow('fixture content');});
+it('rejects altered approved artwork',()=>{const path=loadPublicContent(root).exhibits[0].artwork.src;writeFileSync(join(dist,path),'bad');expect(()=>inspectDist(root,dist,'local')).toThrow('image hash');});
+it('rejects missing common asset',()=>{rmSync(join(dist,'assets/frame-TEST.webp'));expect(()=>inspectDist(root,dist,'local')).toThrow('missing common');});
+it('rejects symbolic links',()=>{symlinkSync(join(dist,'index.html'),join(dist,'alias.html'));expect(()=>inspectDist(root,dist,'local')).toThrow('symlink');});

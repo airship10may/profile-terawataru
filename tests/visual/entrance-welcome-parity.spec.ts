@@ -1,0 +1,63 @@
+import { test,expect,type Page } from '@playwright/test';
+
+// 演出時点・原稿・表示環境を揃え、入口と案内の移植差を測る。モックのみの反復は比較しない。
+const sizes=[[1440,900],[1024,768],[768,1024],[844,390],[390,844],[320,568]] as const;
+async function freezeEntrance(page:Page){
+  await page.evaluate(()=>{
+    for(const el of document.querySelectorAll('#steps .step')){
+      getComputedStyle(el).opacity;
+      for(const animation of el.getAnimations()){animation.pause();animation.currentTime=3000;}
+    }
+    (document.activeElement as HTMLElement|null)?.blur();
+  });
+}
+async function settle(page:Page){
+  await page.evaluate(()=>document.fonts.ready);
+  await expect.poll(()=>page.evaluate(()=>[...document.images].every(i=>i.complete&&i.naturalWidth>0))).toBe(true);
+  await page.evaluate(()=>(document.activeElement as HTMLElement|null)?.blur());
+  await page.mouse.move(0,0);
+}
+async function rects(page:Page,selectors:string[]){
+  return page.evaluate(ss=>ss.map(s=>{const r=document.querySelector(s)!.getBoundingClientRect();return [r.x,r.y,r.width,r.height];}),selectors);
+}
+async function pixelRatio(page:Page,a:string,b:string){
+  return page.evaluate(async([a,b])=>{
+    const pixels=async(png:string)=>{const img=new Image();img.src='data:image/png;base64,'+png;await img.decode();const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;const ctx=canvas.getContext('2d')!;ctx.drawImage(img,0,0);return ctx.getImageData(0,0,canvas.width,canvas.height).data;};
+    const pa=await pixels(a),pb=await pixels(b);if(pa.length!==pb.length)throw Error('dimensions differ');let changed=0;
+    for(let i=0;i<pa.length;i+=4)if(Math.max(Math.abs(pa[i]-pb[i]),Math.abs(pa[i+1]-pb[i+1]),Math.abs(pa[i+2]-pb[i+2]))>16)changed++;
+    return changed/(pa.length/4);
+  },[a,b]);
+}
+for(const [width,height] of sizes){
+  test(`entrance/welcome parity ${width}x${height}`,async({page,context},info)=>{
+    const baseline=await context.newPage();await baseline.setViewportSize({width,height});await page.setViewportSize({width,height});
+    const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
+    await baseline.goto('http://127.0.0.1:4174/baseline/atelier-04c6.html');
+    await baseline.addStyleTag({content:'.lab{display:none!important}:root{--lab-height:0px!important}'});
+    await baseline.evaluate(()=>(window as unknown as {show:(s:string)=>void}).show('entrance'));
+    await page.goto('./');await expect(page.locator('#enter')).toBeVisible();
+    await Promise.all([freezeEntrance(baseline),freezeEntrance(page)]);
+    for(const state of ['entrance','welcome'] as const){
+      if(state==='welcome'){
+        await baseline.evaluate(()=>(window as unknown as {show:(s:string)=>void}).show('welcome'));
+        if(await page.locator('#entrance').isVisible())await page.locator('#enter').click();
+        await expect(page.locator('#welcome')).toBeVisible();
+      }
+      await Promise.all([settle(baseline),settle(page)]);
+      const selectors=state==='entrance'?['#entrance','.trail','.enter','.entrance-label']:['#welcome','.portrait','.dialogue','#speech','.dialog-actions'];
+      const [ar,br]=await Promise.all([rects(baseline,selectors),rects(page,selectors)]);
+      const delta=Math.max(...ar.flatMap((r,i)=>r.map((v,j)=>Math.abs(v-br[i][j]))));
+      const a=await baseline.screenshot({animations:'allow'}),b=await page.screenshot({animations:'allow'});
+      const ratio=await pixelRatio(page,a.toString('base64'),b.toString('base64'));
+      console.log(`${state} ${width}x${height} max delta=${delta.toFixed(3)}px changed=${(ratio*100).toFixed(3)}%`);
+      await info.attach(state+'-comparison',{body:JSON.stringify({state,width,height,delta,ratio},null,2),contentType:'application/json'});
+      if(width===1440||width===390||delta>1||ratio>.005){
+        await info.attach(state+'-baseline',{body:a,contentType:'image/png'});
+        await info.attach(state+'-candidate',{body:b,contentType:'image/png'});
+      }
+      expect(delta).toBeLessThanOrEqual(1);expect(ratio).toBeLessThanOrEqual(.005);
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    }
+    expect(errors).toEqual([]);await baseline.close();
+  });
+}

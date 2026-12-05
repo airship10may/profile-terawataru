@@ -1,0 +1,43 @@
+name: Atelier CI (no deploy)
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Require committed lockfile
+        run: git ls-files --error-unmatch package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: node --version && npm --version && npm ls --depth=0 && npx playwright --version
+      - run: npm run qa:release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-evidence
+          path: |
+            playwright-report/
+            test-results/
+            public-qa/
+          if-no-files-found: ignore
+      # 合格した配信物だけをレビュー用に保存。Pagesのdeploy権限は与えない。
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-candidate
+          path: |
+            dist/
+            public-qa/dist-manifest.json
+          if-no-files-found: error

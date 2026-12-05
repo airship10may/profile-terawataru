@@ -1,0 +1,52 @@
+[
+  {
+    "path": "src/assets/wall.webp",
+    "width": 1200,
+    "height": 1200,
+    "bytes": 31476,
+    "sha256": "0ff1279e11b0fad59359f02b1fc8330ec55d858e97703a37764f058574b77e32",
+    "source": "prototypes/atelier-04c6.html",
+    "sourceBlob": "a5b21b4bff3f110016295de6e5852dea30a98a98",
+    "transformation": "base64 decode only"
+  },
+  {
+    "path": "src/assets/canvas-grain.webp",
+    "width": 210,
+    "height": 218,
+    "bytes": 4544,
+    "sha256": "16beb777525d204f488a4bc2f10c5706580fbe91741289513b6635a132864a8e",
+    "source": "prototypes/atelier-04c6.html",
+    "sourceBlob": "a5b21b4bff3f110016295de6e5852dea30a98a98",
+    "transformation": "base64 decode only"
+  },
+  {
+    "path": "src/assets/paper.webp",
+    "width": 210,
+    "height": 222,
+    "bytes": 10274,
+    "sha256": "59ddea1c76ba602154036c9131a68526daacd53b37190af3c2873a456e7a0a78",
+    "source": "prototypes/atelier-04c6.html",
+    "sourceBlob": "a5b21b4bff3f110016295de6e5852dea30a98a98",
+    "transformation": "base64 decode only"
+  },
+  {
+    "path": "src/assets/portrait.webp",
+    "width": 256,
+    "height": 256,
+    "bytes": 12866,
+    "sha256": "a6ecf3fb8a7af1eb2eb49cba14f90250744588223ffc90233fc2a7c63fd1148f",
+    "source": "prototypes/atelier-04c6.html",
+    "sourceBlob": "a5b21b4bff3f110016295de6e5852dea30a98a98",
+    "transformation": "base64 decode only"
+  },
+  {
+    "path": "src/assets/frame.webp",
+    "width": 847,
+    "height": 850,
+    "bytes": 124468,
+    "sha256": "d1f43a12db0528563cd532655cdcbf6bd7f5239cdb0f4093d55c6ec787195e20",
+    "source": "prototypes/atelier-04c6.html",
+    "sourceBlob": "a5b21b4bff3f110016295de6e5852dea30a98a98",
+    "transformation": "base64 decode only"
+  }
+]

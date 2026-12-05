@@ -1,0 +1,108 @@
+/* 展示解説板。作品番号と詳細操作、タイトル、罫線、リード文を固定の階層で構成する。 */
+.caption-panel {
+  grid-area: caption;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,auto);
+  grid-template-areas: "number action" "title title" "summary summary";
+  align-items: center;
+  justify-items: start;
+  justify-self: center;
+  align-self: center;
+  min-width: 0;
+  width: min(100%,380px);
+  padding: 22px 24px 16px;
+  column-gap: 12px;
+  row-gap: 8px;
+  text-align: left;
+  background: var(--color-paper);
+  color: #252c31;
+  box-shadow: 3px 6px 13px #1018227a,0 1px 1px #0006;
+  border: 1px solid #cdc6b8;
+  border-radius: 1px;
+  isolation: isolate;
+  transition: box-shadow .18s ease,transform .18s ease,background-color .18s ease;
+  cursor: pointer;
+}
+.caption-panel::before { content: ""; position: absolute; inset: 0; background-image: url("../assets/paper.webp"); background-size: 215px; opacity: .23; mix-blend-mode: multiply; pointer-events: none; z-index: -1; }
+.caption-panel .pin { position: absolute; top: 8px; width: 4px; height: 4px; background: #837760; box-shadow: 1px 1px 1px #443b29; border-radius: 50%; }
+.caption-panel .pin-l { left: 8px; }
+.caption-panel .pin-r { right: 8px; }
+.caption-panel .num { grid-area: number; font: 12px Georgia,serif; color: #45545e; letter-spacing: .17em; }
+.caption-panel h1 {
+  grid-area: title;
+  width: 100%;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(24px,2.5vw,32px);
+  margin: 0;
+  letter-spacing: .08em;
+  color: var(--color-paper-ink);
+  padding-bottom: 12px;
+  border-bottom: 1px solid #aaa396;
+  overflow-wrap: anywhere;
+}
+.caption-panel .tagline { grid-area: summary; width: 100%; padding-top: 2px; margin: 0; font-size: 15px; line-height: 1.75; color: #3e4850; overflow-wrap: anywhere; }
+/* ボタンは一つだけ。疑似要素で操作面を拡張し、フォーカスはカード全体に示す。 */
+.caption-panel .detailbtn {
+  grid-area: action;
+  position: static;
+  justify-self: end;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--size-control);
+  width: auto;
+  padding: 0 0 0 4px;
+  background: none;
+  border: 0;
+  text-align: left;
+  font-size: 14px;
+  white-space: nowrap;
+  letter-spacing: .04em;
+  color: #234f72;
+  line-height: 1.25;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.caption-panel .detailbtn::before { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
+.caption-panel .detailbtn:focus-visible { outline: none; }
+.caption-panel .detailbtn:focus-visible::before { outline: 3px solid #d6ecfc; outline-offset: 4px; }
+.caption-panel .click-icon { width: 18px; height: 18px; flex: none; display: block; }
+@media (hover:hover) {
+  .caption-panel:hover { transform: translateY(-2px); background-color: #efebe1; box-shadow: 5px 15px 28px #080f19d9,0 0 0 1px #e5d7bb70; }
+  .caption-panel:hover .detailbtn { color: #173c59; text-decoration: underline; text-underline-offset: 3px; }
+}
+.caption-panel:focus-within { box-shadow: 5px 12px 25px #080f19cc,0 0 0 1px #e5d7bb70; }
+.caption-panel:active { transform: translateY(2px); background-color: #dad5c9; box-shadow: 1px 3px 7px #080f19bb; }
+@media (min-width:780px) {
+  .caption-panel { padding: 30px 32px 24px; }
+  .caption-panel .tagline { font-size: 16px; }
+}
+@media (max-height:520px) and (min-width:481px) { .caption-panel { padding: 16px 20px 12px; } }
+@media (min-width:1000px) { .caption-panel { width: min(100%,400px); padding: 30px 32px 24px; justify-self: start; } }
+@media (max-width:480px) {
+  .caption-panel { width: min(100%,350px); padding: 20px 20px 13px; row-gap: 6px; }
+  .caption-panel h1 { padding-bottom: 9px; }
+  .caption-panel .tagline { padding-top: 1px; }
+}
+@media (max-width:480px) and (max-height:720px) { .caption-panel { padding-top: 12px; padding-bottom: 16px; } }
+@media (prefers-reduced-motion:reduce) {
+  .caption-panel { transition: none; }
+  .caption-panel:hover, .caption-panel:active { transform: none; }
+}
+
+/* 320px級の画面で長い題名が折り返す場合を抑え、通常の1行分の高さは保持する。
+   極端な文字拡大や長文では自然に伸び、内容を切り捨てない。 */
+@media (max-width:340px) {
+  /* フォールバック書体のnormal行高とlh単位の差を排除する。文字拡大には追従する。 */
+  .caption-panel--compact-titles h1 { line-height: 1.3333333333; }
+  .caption-panel h1.long-title { min-block-size: calc(1lh + 10px); display: grid; align-content: center; }
+  .caption-panel h1.long-title > span { font-size: .833333em; line-height: 1.2; }
+}
+
+/* 拡大時は操作ラベルと番号も自然に折り返し、紙面の外へはみ出させない。 */
+.caption-panel .num {min-width:0;overflow-wrap:anywhere;}
+.caption-panel .detailbtn {min-width:0;max-width:100%;white-space:normal;}
+.caption-panel .detailbtn span {min-width:0;overflow-wrap:anywhere;}

@@ -1,0 +1,53 @@
+/* 独立ヘッダー。サイト名と本人アイコン、共通LINK導線を配置。 */
+.sign {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px clamp(16px,4vw,56px);
+  background: var(--color-header);
+  border-bottom: 1px solid #c4d4df33;
+  box-shadow: 0 2px 8px #111b2533;
+  z-index: 1;
+}
+.sign .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.sign .mark { font: 400 26px/1.2 Georgia,serif; letter-spacing: .12em; white-space: nowrap; }
+.sign .brand-avatar {
+  width: 36px;
+  height: 36px;
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #f2e4b8;
+  box-shadow: 0 2px 5px #0a101b55;
+}
+.sign .quiet {
+  border: 0;
+  background: none;
+  color: var(--ink);
+  min-height: var(--size-control);
+  padding: 8px 10px;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  font-size: 12px;
+  letter-spacing: .14em;
+  gap: 7px;
+  border-radius: 2px;
+}
+.sign .quiet svg { flex: none; }
+@media (hover:hover) { .sign .quiet:hover { background: #ffffff12; } }
+@media (max-width:480px) {
+  .sign { min-height: 56px; padding: 6px 16px; }
+  .sign .brand { gap: 9px; }
+  .sign .mark { font-size: 23px; }
+  .sign .brand-avatar { width: 34px; height: 34px; }
+}
+@media (max-height:520px) and (min-width:481px) { .sign { min-height: 54px; } }
+
+/* 文字拡大時はヘッダーを折り返す。通常サイズでは従来の横配置を保つ。 */
+.sign {flex-wrap:wrap;min-width:0;}
+.sign .mark {white-space:normal;overflow-wrap:anywhere;min-width:0;}
+.sign .quiet {max-width:100%;overflow-wrap:anywhere;margin-left:auto;}

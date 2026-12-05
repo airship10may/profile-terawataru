@@ -1,0 +1,67 @@
+import type { Exhibit,ExternalLink,RoomAppearance } from '../content/types';
+import { createRoom,type RoomView } from '../components/room';
+import { createEntrance } from '../components/entrance';
+import { createWelcome } from '../components/welcome';
+import { createExhibitDetail } from '../components/exhibit-detail';
+import { createExternalLinks } from '../components/external-links';
+import { displayNumber } from './display-number';
+import { initialState,transition,type Action } from './state';
+import { createLayerFocus } from './layer-focus';
+import type { WelcomeStorage } from './storage';
+
+export interface AtelierInput {
+  appearance:RoomAppearance; exhibits:readonly Exhibit[]; links:readonly ExternalLink[];
+  welcomeName:string; welcomeSteps:readonly string[]; storage:WelcomeStorage;
+  fixtureLabel?:string;
+}
+// 状態変更と画面更新を統括する。各レイヤーの表示と操作復帰はここで統括する。
+export function mountAtelier(root:HTMLElement,input:AtelierInput){
+  if(!input.exhibits.length)throw new Error('Atelier requires at least one exhibit');
+  let state=initialState;
+  const limits={exhibits:input.exhibits.length,welcomeSteps:input.welcomeSteps.length};
+  function view():RoomView{
+    const index=state.index;
+    return {exhibit:input.exhibits[index]!,number:displayNumber(index),position:`${displayNumber(index)} / ${String(limits.exhibits).padStart(2,'0')}`,canPrev:index>0,canNext:index<limits.exhibits-1};
+  }
+  const enter=()=>dispatch({type:'enter',seen:input.storage.seen()});
+  const finish=()=>dispatch({type:'finish-guide'});
+  const entrance=createEntrance(enter);
+  const welcome=createWelcome(input.appearance.portrait,input.welcomeName,()=>dispatch({type:'next-guide'}),finish);
+  const close=()=>dispatch({type:'close-dialog'});
+  const detail=createExhibitDetail(close);
+  const links=createExternalLinks(close);
+  const room=createRoom(input.appearance,view(),{
+    onPrev:()=>dispatch({type:'move',delta:-1}),onNext:()=>dispatch({type:'move',delta:1}),
+    onDetail:()=>dispatch({type:'open-detail'}),
+    onLinks:()=>dispatch({type:'open-links'}),
+    onGuide:()=>dispatch({type:'replay-guide'}),
+  },input.fixtureLabel,input.exhibits.map(exhibit=>exhibit.title));
+  room.node.append(entrance.node,welcome.node,detail.node,links.node);root.replaceChildren(room.node);
+  const focus=createLayerFocus(room.base);
+  let restore:HTMLElement=room.detailTrigger;
+  function dispatch(action:Action){
+    const previous=state;const next=transition(previous,action,limits);if(next===previous)return;
+    state=next;
+    // 案内が終了した時だけ保存。途中離脱や入口スキップでは保存しない。
+    if(previous.screen==='welcome'&&next.screen==='room')input.storage.save();
+    if(previous.index!==next.index)room.update(view());
+    if(action.type==='replay-guide')restore=room.guideTrigger;
+    if(action.type==='open-detail')restore=room.detailTrigger;
+    if(action.type==='open-links')restore=room.linkTrigger;
+    if(previous.screen==='entrance')entrance.stop();
+    entrance.node.hidden=next.screen!=='entrance';
+    welcome.node.hidden=next.screen!=='welcome';
+    detail.node.hidden=next.screen!=='detail';links.node.hidden=next.screen!=='links';
+    if(next.screen==='detail'){
+      detail.update(input.exhibits[next.index]!);focus.open(detail.node,detail.close,close);
+    }else if(next.screen==='links'){
+      links.update(input.links);focus.open(links.node,links.close,close);
+    }else if(next.screen==='welcome'){
+      welcome.update(input.welcomeSteps[next.step]!,next.step===limits.welcomeSteps-1);
+      if(previous.screen!=='welcome')focus.open(welcome.node,welcome.advance,finish);
+    }else if(next.screen==='room'&&previous.screen!=='room')focus.close(restore);
+  }
+  // 初期DOMを配置してから演出を開始し、表示される前に背景を非活性にする。
+  entrance.start();focus.open(entrance.node,entrance.enter,enter);
+  return {destroy(){entrance.stop();focus.close();room.destroy();root.replaceChildren();}};
+}

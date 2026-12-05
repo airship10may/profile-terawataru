@@ -1,0 +1,81 @@
+name: Atelier Pages (manual release)
+on:
+  workflow_dispatch:
+    inputs:
+      approved_sha:
+        description: 'Phase 09で承認したmainの40桁SHA'
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: atelier-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ATELIER_RELEASE_ENABLED: ${{ vars.ATELIER_RELEASE_ENABLED }}
+      ATELIER_APPROVED_SHA: ${{ vars.ATELIER_APPROVED_SHA }}
+      REQUESTED_SHA: ${{ inputs.approved_sha }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # 変数を設定しない限り、checkout・Pages APIへの操作前に拒否する。
+      - name: Check manual release authorization
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = airship10may/profile-terawataru
+          test "$GITHUB_REF" = refs/heads/main
+          test "$ATELIER_RELEASE_ENABLED" = true
+          test "$REQUESTED_SHA" = "$GITHUB_SHA"
+          test "$ATELIER_APPROVED_SHA" = "$GITHUB_SHA"
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify exact current main
+        run: |
+          export MAIN_HEAD_SHA="$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq .object.sha)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          node scripts/deploy-gate.mjs
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run qa:release
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-evidence
+          path: |
+            playwright-report/
+            test-results/
+            public-qa/
+          if-no-files-found: ignore
+      # 検査したdistをそのままアップロード。deploy jobでは再ビルドしない。
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: ${{ github.ref == 'refs/heads/main' && vars.ATELIER_RELEASE_ENABLED == 'true' && vars.ATELIER_APPROVED_SHA == github.sha && inputs.approved_sha == github.sha }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Recheck main before deployment
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: test "$(gh api repos/$GITHUB_REPOSITORY/git/ref/heads/main --jq .object.sha)" = "$GITHUB_SHA"
+      - uses: actions/deploy-pages@v4
+        id: deployment

@@ -1,0 +1,79 @@
+name: Atelier Phase 08 audit (no deploy)
+on:
+  push:
+    branches: ['feature/atelier-implementation']
+    paths: ['.github/workflows/review-08.yml','scripts/review-08.mjs','src/**','public/**','index.html','package-lock.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check:dist
+      - run: npx playwright install --with-deps chromium
+      - run: npm install --prefix "$RUNNER_TEMP/atelier-audit" --save-exact axe-core@4.14.1
+      - name: Run accessibility and text-resize audit
+        env:
+          AXE_PATH: ${{ runner.temp }}/atelier-audit/node_modules/axe-core/axe.min.js
+        run: |
+          npm run preview:public > "$RUNNER_TEMP/atelier-server.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/profile-terawataru/ >/dev/null && break; sleep 1; done
+          node scripts/review-08.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review-08-accessibility
+          path: |
+            review-08/
+            public-qa/dist-manifest.json
+            ${{ runner.temp }}/atelier-audit/package-lock.json
+  performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run check:dist
+      - run: npm install --prefix "$RUNNER_TEMP/atelier-audit" --save-exact lighthouse@13.7.0
+      - name: Lighthouse cold navigations (3 per form factor)
+        run: |
+          set -euo pipefail
+          mkdir -p review-08
+          npm run preview:public > "$RUNNER_TEMP/atelier-server.log" 2>&1 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:4173/profile-terawataru/ >/dev/null && break; sleep 1; done
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          "$CHROME_PATH" --version
+          for mode in mobile desktop; do
+            extra=()
+            if [ "$mode" = desktop ]; then extra+=(--preset=desktop); fi
+            for i in 1 2 3; do
+              "$RUNNER_TEMP/atelier-audit/node_modules/.bin/lighthouse" http://127.0.0.1:4173/profile-terawataru/ --only-categories=performance --output=json --output-path="review-08/$mode-$i.json" --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" --quiet "${extra[@]}"
+            done
+          done
+          node --input-type=module -e "import fs from 'node:fs'; for(const mode of ['mobile','desktop']) { const runs=[1,2,3].map(i=>{const x=JSON.parse(fs.readFileSync('review-08/'+mode+'-'+i+'.json'));return {score:x.categories.performance.score*100,lcp:x.audits['largest-contentful-paint'].numericValue,cls:x.audits['cumulative-layout-shift'].numericValue,tbt:x.audits['total-blocking-time'].numericValue,version:x.lighthouseVersion};});console.log(mode,JSON.stringify(runs),'median',runs.map(r=>r.score).sort((a,b)=>a-b)[1]); }"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: review-08-performance
+          path: |
+            review-08/
+            ${{ runner.temp }}/atelier-audit/package-lock.json

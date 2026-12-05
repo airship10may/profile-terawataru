@@ -1,7 +1,7 @@
 # Atelier — 実装計画
 - Phase: 06
-- Version: 0.1
-- Status: Draft / review required
+- Version: 1.0
+- Status: Approved / implementation underway
 - Date: 2026-12-05
 - Inputs: [REQUIREMENTS](REQUIREMENTS.md), [UX_DESIGN](UX_DESIGN.md), [DESIGN v1.0](DESIGN.md), [ARCHITECTURE v1.0](ARCHITECTURE.md), [COMPONENTS v1.0](COMPONENTS.md)
 - Baseline: [04c.6](../prototypes/atelier-04c6.html), blob a5b21b4bff3f110016295de6e5852dea30a98a98
@@ -43,3 +43,6 @@
 
 ## 6. 完了判定
 Phase 06は計画とQA設計の合意をもって完了。Phase 07のコード・ハーネス実装・実行・CI設定・デプロイは本書作成時点で未実施。Phase 08独立レビュー、Phase 09公開確認を別ゲートとして残す。
+
+## 承認・変更記録
+本人から07a着手の承認を得た。入口の変更はDESIGN.md v1.1を優先し07cで実装・検証する。07aの実績・未実施は [PROGRESS_07A.md](PROGRESS_07A.md) に記録。
