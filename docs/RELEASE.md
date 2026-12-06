@@ -25,3 +25,9 @@ GitHub接続はPages設定・Actions変数の編集・workflow_dispatchを提供
 - 本人より「一旦リリースしましょうか。承認します。」を受領。06の未検証事項を報告した状態で公開準備を承認。実機/支援技術/独立査読/外部リンクの実疎通は未実施のままであり、合格と扱わない。
 - [06統合査読](MAINTENANCE_06.md) / 候補 fadc086fcd111bfdcd8a4cf9848b1f6864b98b24。package.jsonとlockfileの製品版を1.1.0に統一（依存更新なし）。製品ソース・公開ゲートは変更しない。
 - PR統合前のCIと最終main CIを確認する。最終main SHAの承認は既存の管理変数・手動入力で行う。GitHub接続には変数変更/手動workflow起動の機能がないため本人操作が必要。公開後の結果・時刻・run IDは別途実績として記録する。
+
+## v1.1.0 公開結果（v2.0.0 SET00で記録）
+- main SHA c5b5ed1410c82ceca4e81a45822999c582022f91 / tree 0d5151af579b503d4a33fe57004a4af78897027e。PR #3 merged、main CI 47610264676 success。
+- [公開run 47611101889](https://github.com/airship10may/profile-terawataru/actions/runs/47611101889) build/deploy success、2026-12-06 14:07 JST頃完了。本人より修正全箇所の反映確認・公開成功の報告を受領。
+- 公開artifact 15971327542とmain CI候補15971261425の実ファイル17件、全SHA-256・バイト長を照合し完全一致、総1,919,207 bytes。原稿digest 30bb259426dcd6cee3c765fce916c7cf37e0fde4941d8b26818b74425be47bf2。
+- 既存公開URL変更なし。公開変数の無効化・独立査読・支援技術・外部リンク全件疎通・全実機は別途未確認。v2.0.0移行前基準をMIGRATION_00.mdに固定。
