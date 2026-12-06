@@ -12,7 +12,8 @@ try{
   const db=await mf.getD1Database('DB');
   await db.batch(ddl.map(s=>db.prepare(s)));
   const bind=(sql,args)=>db.prepare(sql).bind(...args.slice(0,Math.max(0,...[...sql.matchAll(/\?(\d+)/g)].map(x=>Number(x[1])))));
-  const key=hash(uid()),rid=uid(),now=10000000;
+  const day=86400000,start=1000*day-32400000,end=start+day,cutoff=end+2*day;
+  const key=hash(uid()),rid=uid(),now=start+1000;
   const open=async(k,r,t)=>db.batch(session.map(s=>bind(s,[k,r,t,uidCandidate,hash(k+r)])));
   let uidCandidate=uid();
   const reg=await open(key,rid,now);
@@ -35,4 +36,28 @@ try{
   const sum=xs=>({queries:xs.length,rows_read:xs.reduce((n,x)=>n+(x.meta?.rows_read??0),0),rows_written:xs.reduce((n,x)=>n+(x.meta?.rows_written??0),0)});
   console.log('D1_LOCAL_META '+JSON.stringify({register:sum(reg),new20:sum(many),duplicateTrial:sum(result)}));
   console.log('D1 local binding batch/RETURNING/alias/rollback/20 events PASS');
+  const analytics=readFileSync(new URL('docs/design/analytics.sql',root),'utf8');
+  const registry=readFileSync(new URL('docs/design/telemetry-registry.json',root),'utf8');
+  const ops=JSON.parse(readFileSync(new URL('docs/design/retention-batch.json',root)));
+  const archive=(dayStart,reg)=>db.batch([
+    db.prepare(ops.finalizeMarker).bind(dayStart,dayStart+3*day,dayStart+3*day,hash(reg)),
+    db.prepare(ops.archiveInsertPrefix+analytics).bind(dayStart,dayStart+day,dayStart+3*day,reg)
+  ]);
+  // Retention cannot delete unarchived raw events.
+  await db.prepare(ops.steps[1].sql).bind(end,100).run();
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM visitor_events').first()).n,21);
+  await assert.rejects(archive(start,'{invalid'));
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM daily_metric_days').first()).n,0);
+  const snap=await archive(start,registry);
+  assert.equal((await db.prepare("SELECT value FROM daily_metrics WHERE metric='sessions'").first()).value,1);
+  assert.equal((await db.prepare("SELECT value FROM daily_metrics WHERE metric='activity_events' AND dimension_id='enter'").first()).value,21);
+  await assert.rejects(archive(start,registry));
+  const removed=await db.batch(ops.steps.map(s=>db.prepare(s.sql).bind(end,100)));
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM visitor_events').first()).n,0);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM event_aliases').first()).n,0);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM visitors').first()).n,0);
+  assert.equal((await db.prepare('SELECT total_registrations FROM visitor_counter').first()).total_registrations,1);
+  assert.equal((await db.prepare("SELECT value FROM daily_metrics WHERE metric='sessions'").first()).value,1);
+  console.log('D1_ANALYTICS_META '+JSON.stringify({archive:sum(snap),sweep:sum(removed)}));
+  console.log('D1 local analytics/atomic archive/retention guard/cascade PASS');
 }finally{await mf.dispose();}

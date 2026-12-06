@@ -30,4 +30,18 @@ with tempfile.TemporaryDirectory() as td:
     slope=(samples[1]["bytes"]-samples[0]["bytes"])/3000
     print("CAPACITY "+json.dumps({"samples":samples,"bytesPerAdditionalSession":round(slope),"projected100PerDay365Bytes":round(slope*36500),"projected500PerDay365Bytes":round(slope*182500),"dbstat":sizes}))
     assert db.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
+    # Estimate archive overhead using the actual empty-day report shape plus
+    # sparse diagnostic rows; values/registry turnover can change real size.
+    from test_analytics import DDL,SQL,REG,OPS,START,DAY
+    db.executescript(DDL)
+    base_pages=db.execute("PRAGMA page_count").fetchone()[0]
+    for i in range(365):
+        start=START+i*DAY
+        with db:
+            db.execute(OPS["finalizeMarker"],(start,start+3*DAY,start+3*DAY,"a"*64))
+            db.execute(OPS["archiveInsertPrefix"]+SQL,(start,start+DAY,start+3*DAY,REG))
+    archive_bytes=(db.execute("PRAGMA page_count").fetchone()[0]-base_pages)*page_size
+    archive_rows=db.execute("SELECT count(*) FROM daily_metrics").fetchone()[0]
+    print("CAPACITY_ARCHIVE "+json.dumps({"days":365,"rows":archive_rows,"additionalBytes":archive_bytes,"projected50PerDay365RawBytes":round(slope*18250),"projected50WithArchiveBytes":round(slope*18250)+archive_bytes,"note":"mostly empty days, active-day diagnostics and aliases excluded"}))
+    assert db.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
     db.close()
