@@ -30,3 +30,10 @@
   .welcome .portrait {width:44px;height:44px;}
   .welcome .dialogue {padding:12px;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
 }
+
+/* 横向きは紙面の上下を詰め、実原稿の解説板全体が見える高さを確保する。 */
+@media(max-height:520px) and (orientation:landscape){
+  .welcome {padding:8px 16px;}
+  .welcome .dialogue {padding:8px 16px;max-height:calc(100dvh - 16px);}
+  .welcome .speech-stack p {margin:4px 0 6px;line-height:1.65;}
+}

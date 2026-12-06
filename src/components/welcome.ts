@@ -30,8 +30,12 @@ export function createWelcome(portrait:Artwork,name:string,steps:readonly Welcom
     if(!target||node.hidden)return;
     const box=target.getBoundingClientRect(),card=dialogue.getBoundingClientRect(),view=node.getBoundingClientRect();
     // 横向き・低い画面では必要な分だけ背面を移動。案内終了後は元のスクロール位置へ復帰。
-    if(box.bottom>view.bottom-7)window.scrollTo(0,window.scrollY+box.bottom-view.bottom+7);
-    else if(box.top<card.bottom+7&&box.left<card.right&&box.right>card.left)window.scrollTo(0,Math.max(0,window.scrollY+box.top-card.bottom-7));
+    const topLimit=box.left<card.right&&box.right>card.left?card.bottom+7:view.top+7;
+    const minimum=window.scrollY+box.bottom-view.bottom+7;
+    const maximum=window.scrollY+box.top-topLimit;
+    // 通常時は対象全体が収まる範囲内で最小限移動。極端な文字拡大では下端を優先し往復を防ぐ。
+    const desired=Math.max(0,minimum<=maximum?Math.min(maximum,Math.max(minimum,window.scrollY)):minimum);
+    if(Math.abs(desired-window.scrollY)>1)window.scrollTo(0,desired);
     draw();
   }
   function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);}

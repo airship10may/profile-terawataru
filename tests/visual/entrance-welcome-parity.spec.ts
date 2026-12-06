@@ -63,6 +63,11 @@ for(const [width,height] of sizes){
             #welcome .portrait{width:44px;height:44px;}
             #welcome .dialogue{padding:12px;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
           }
+@media(max-height:520px) and (orientation:landscape){
+  .welcome {padding:8px 16px;}
+  .welcome .dialogue {padding:8px 16px;max-height:calc(100dvh - 16px);}
+  .welcome .speech-stack p {margin:4px 0 6px;line-height:1.65;}
+}
         `});
         if(await page.locator('#entrance').isVisible())await page.locator('#enter').click();
         await expect(page.locator('#welcome')).toBeVisible();
