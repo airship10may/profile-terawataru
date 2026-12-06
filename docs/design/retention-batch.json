@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "parameters": {
+    "?1": "cutoff UTC ms; receipt: now-300000; other: now-365d (approved only)",
+    "?2": "bounded limit, integer 1..100"
+  },
+  "finalizeMarker": "INSERT INTO daily_metric_days(day_start_ms,observation_end_ms,finalized_at_ms,registry_sha256) VALUES(?1,?2,?3,?4)",
+  "archiveInsertPrefix": "INSERT INTO daily_metrics(day_start_ms,metric,dimension_id,subdimension_id,value,denominator) ",
+  "steps": [
+    {
+      "name": "receipts",
+      "sql": "DELETE FROM session_open_receipts WHERE request_id IN (SELECT request_id FROM session_open_receipts WHERE received_at_ms<?1 ORDER BY received_at_ms,request_id LIMIT ?2)"
+    },
+    {
+      "name": "events",
+      "sql": "DELETE FROM visitor_events WHERE event_id IN (SELECT e.event_id FROM visitor_events e JOIN sessions s USING(session_id) WHERE e.received_at_ms<?1 AND EXISTS(SELECT 1 FROM daily_metric_days d WHERE d.day_start_ms=e.received_at_ms-(e.received_at_ms+32400000)%86400000) AND EXISTS(SELECT 1 FROM daily_metric_days d WHERE d.day_start_ms=s.started_at_ms-(s.started_at_ms+32400000)%86400000) ORDER BY e.received_at_ms,e.event_id LIMIT ?2)"
+    },
+    {
+      "name": "sessions",
+      "sql": "DELETE FROM sessions WHERE session_id IN (SELECT s.session_id FROM sessions s WHERE s.started_at_ms<?1 AND s.last_activity_at_ms<?1 AND NOT EXISTS(SELECT 1 FROM visitor_events e WHERE e.session_id=s.session_id) AND NOT EXISTS(SELECT 1 FROM session_open_receipts r WHERE r.session_id=s.session_id AND r.visitor_key=s.visitor_key) AND EXISTS(SELECT 1 FROM daily_metric_days d WHERE d.day_start_ms=s.started_at_ms-(s.started_at_ms+32400000)%86400000) ORDER BY s.started_at_ms,s.session_id LIMIT ?2)"
+    },
+    {
+      "name": "visitors",
+      "sql": "DELETE FROM visitors WHERE visitor_key IN (SELECT v.visitor_key FROM visitors v WHERE v.last_seen_at_ms<?1 AND NOT EXISTS(SELECT 1 FROM sessions s WHERE s.visitor_key=v.visitor_key) ORDER BY v.last_seen_at_ms,v.visitor_key LIMIT ?2)"
+    }
+  ]
+}
