@@ -19,8 +19,13 @@ jobs:
       - run: npm ci
       - run: npm run test:unit
       - run: npm run check:release
+      - run: npm run build
       - run: npx --no-install vite build --mode cloudflare-static --outDir dist-cloudflare
       - run: node scripts/check-cloudflare-static.mjs
+      - run: node scripts/check-static-parity.mjs
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: node scripts/test-public.mjs --cloudflare-static
+      - run: node scripts/test-compat.mjs --cloudflare-static
       - uses: actions/upload-artifact@v4
         with:
           name: cloudflare-static-candidate
@@ -28,3 +33,10 @@ jobs:
             dist-cloudflare/
             public-qa/cloudflare-static-manifest.json
           retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: cloudflare-static-qa
+          path: public-qa-cloudflare/
+          retention-days: 3
+          if-no-files-found: warn

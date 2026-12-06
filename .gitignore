@@ -7,3 +7,4 @@ coverage/
 *.local
 public-qa/
 dist-cloudflare/
+public-qa-cloudflare/

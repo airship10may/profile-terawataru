@@ -2,14 +2,18 @@ import {readFileSync,existsSync,readdirSync,mkdirSync,writeFileSync} from 'node:
 import {resolve,join,sep,extname} from 'node:path';
 import {createServer} from 'node:http';
 import {chromium} from '@playwright/test';
-import {loadPublicContent,SITE_URL,sha256,OGP_SHA256} from './content-validation.mjs';
+import {loadPublicContent,sha256,OGP_SHA256} from './content-validation.mjs';
 
 // 実原稿を含む完全なRepositoryのdistを検証する。外部サイトへは遷移しない。
-const content=loadPublicContent(process.cwd()),dist=resolve('dist'),out=resolve('public-qa');
+import {publicQaTarget} from './public-qa-target.mjs';
+const target=publicQaTarget(process.argv.slice(2));
+const content=loadPublicContent(process.cwd()),dist=resolve(target.dist),out=resolve(target.out);
 mkdirSync(out,{recursive:true});
 const check=(v,msg)=>{if(!v)throw Error(msg);};
 const html=readFileSync(join(dist,'index.html'),'utf8');
-for(const token of ['name="description"','rel="canonical"','property="og:title"','property="og:description"','property="og:image"','name="twitter:card"','summary_large_image',SITE_URL+'assets/ogp.jpg'])check(html.includes(token),'Missing metadata '+token);
+for(const token of ['name="description"','rel="canonical"','property="og:title"','property="og:description"','property="og:image"','name="twitter:card"','summary_large_image',target.siteUrl+'assets/ogp.jpg'])check(html.includes(token),'Missing metadata '+token);
+check(html.includes('rel="canonical" href="'+target.siteUrl+'"'),'Canonical mismatch');
+check(html.includes('property="og:url" content="'+target.siteUrl+'"'),'OG URL mismatch');
 check(!html.includes('noindex'),'Production noindex');
 check(sha256(readFileSync(join(dist,'assets/ogp.jpg')))===OGP_SHA256,'OGP bytes mismatch');
 const files=dir=>readdirSync(dir,{withFileTypes:true}).flatMap(e=>e.isDirectory()?files(join(dir,e.name)):[join(dir,e.name)]);
@@ -18,7 +22,7 @@ const js=all.filter(n=>n.endsWith('.js')).map(n=>readFileSync(n,'utf8')).join('\
 check(!/DESIGN PROTOTYPE|fixture-stress|仮展示|Synthetic exhibit|example\.com|example\.org/.test(js),'Fixture text in production bundle');
 check(!all.some(n=>/fixture|artwork-alt|\/docs\/|\/tests\/|\/prototypes\//.test(n)),'Fixture files in production');
 for(const e of content.exhibits)check(sha256(readFileSync(join(dist,e.artwork.src)))===e.artwork.sha256,'Artwork bytes mismatch '+e.id);
-const base=new URL(SITE_URL).pathname;
+const base=target.base;
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png'};
 const server=createServer((req,res)=>{
   try{

@@ -14,10 +14,13 @@ assert.ok(!html.includes('/profile-terawataru/'));
 assert.ok(!html.includes('noindex'));
 assert.match(html,/src="\/assets\/index-[^"]+\.js"/);
 assert.match(html,/href="\/assets\/index-[^"]+\.css"/);
-assert.equal(current.fileCount,17);
+assert.equal(current.fileCount,baseline.fileCount);
+assert.equal(current.contentSha256,baseline.contentSha256,'Approved content digest changed');
 for(const f of current.files.filter(f=>/\.(jpg|webp)$/.test(f.path))){
-  // inspectDist already verifies exact approved image bytes for all 13 image assets.
-  assert.ok(f.sha256.length===64);
+  const old=baseline.files.find(x=>x.path===f.path);
+  assert.ok(old,'Missing baseline image '+f.path);
+  assert.equal(f.sha256,old.sha256,'Baseline image digest changed '+f.path);
+  assert.equal(f.bytes,old.bytes,'Baseline image size changed '+f.path);
 }
 mkdirSync('public-qa',{recursive:true});
 writeFileSync('public-qa/cloudflare-static-manifest.json',JSON.stringify(current,null,2)+'\n');

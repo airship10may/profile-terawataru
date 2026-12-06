@@ -2,12 +2,14 @@ import {readFileSync,existsSync,mkdirSync,writeFileSync} from 'node:fs';
 import {join,resolve,sep,extname} from 'node:path';
 import {createServer} from 'node:http';
 import {chromium,firefox,webkit} from '@playwright/test';
-import {loadPublicContent,SITE_URL} from './content-validation.mjs';
+import {loadPublicContent} from './content-validation.mjs';
 
 // 実ブラウザエンジンで主要操作を比較する。エミュレーションはスマートフォン実機ではない。
-const content=loadPublicContent(process.cwd()),dist=resolve('dist'),out=resolve('public-qa');
+import {publicQaTarget} from './public-qa-target.mjs';
+const target=publicQaTarget(process.argv.slice(2));
+const content=loadPublicContent(process.cwd()),dist=resolve(target.dist),out=resolve(target.out);
 mkdirSync(out,{recursive:true});
-const base=new URL(SITE_URL).pathname;
+const base=target.base;
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png'};
 const server=createServer((req,res)=>{
   try{
