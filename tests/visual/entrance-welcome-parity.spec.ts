@@ -45,8 +45,13 @@ for(const [width,height] of sizes){
         // 旧案内の画像を履歴として保全し、変更した案内領域だけを独立した期待仕様に揃える。
         await info.attach('historical-welcome',{body:await baseline.screenshot({animations:'allow'}),contentType:'image/png'});
         await baseline.evaluate(()=>{
+          const welcome=document.querySelector('#welcome')!,group=document.createElement('div');group.className='welcome-group';group.append(welcome.querySelector('.portrait')!,welcome.querySelector('.dialogue')!);welcome.append(group);
+          const compact=innerWidth<=480&&innerHeight>=innerWidth||innerWidth<1000&&innerHeight<=520&&innerWidth>innerHeight;
+          if(compact){welcome.classList.add('compact-guide');(welcome.querySelector('#skip') as HTMLElement).hidden=true;}
           const p=document.querySelector('#speech')!,stack=document.createElement('div');stack.className='speech-stack';p.before(stack);
-          for(const message of ['ようこそ、Atelierへ。ここは、てらわたるという人を知っていただくための場所です。','額縁の絵には、それぞれ異なるテーマがあります。展示の解説ボードから、詳しい紹介を読めます。','どうぞ、ご自由にご覧ください。左右の矢印で展示を切り替えられます。']){
+          const messages=compact?['ようこそ、仮の展示室へ。','額縁の解説ボードから詳しく読めます。','左右の矢印で展示を切り替えられます。']:['ようこそ、Atelierへ。ここは、てらわたるという人を知っていただくための場所です。','額縁の絵には、それぞれ異なるテーマがあります。展示の解説ボードから、詳しい紹介を読めます。','どうぞ、ご自由にご覧ください。左右の矢印で展示を切り替えられます。'];
+          p.textContent=messages[0]!;
+          for(const message of messages){
             const measure=document.createElement('p');measure.textContent=message;measure.style.visibility='hidden';stack.append(measure);
           }
           stack.append(p);
@@ -68,6 +73,19 @@ for(const [width,height] of sizes){
             #welcome .dialogue{padding:8px 16px;max-height:calc(100dvh - 16px);}
             #welcome .speech-stack p{margin:4px 0 6px;line-height:1.65;}
           }
+          #welcome .welcome-group{display:flex;align-items:center;gap:12px;width:100%;min-width:0;max-height:100%;}
+          #welcome .portrait{align-self:center;margin-top:0;}
+          @media(min-width:1000px) and (min-height:521px){#welcome{align-items:flex-end;padding-bottom:max(28px,env(safe-area-inset-bottom));}#welcome .dialogue{width:min(540px,calc(50vw - 205px));}}
+          #welcome.compact-guide .welcome-group{gap:8px;}
+          #welcome.compact-guide .portrait{width:44px;height:44px;}
+          #welcome.compact-guide .dialogue{display:grid;grid-template-rows:auto 1fr auto;min-height:112px;padding:7px 10px;}
+          #welcome.compact-guide .dialogue strong{line-height:1.2;}
+          #welcome.compact-guide .speech-stack p{margin:0;line-height:1.4;}
+          #welcome.compact-guide .dialog-actions{justify-content:flex-end;}
+          #welcome.compact-guide .dialog-actions .next{padding:6px 12px;}
+          #welcome #skip[hidden]{display:none!important;}
+          @media(max-width:480px) and (orientation:portrait){#welcome{align-items:flex-end;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));}}
+          @media(max-width:999px) and (max-height:520px) and (orientation:landscape){#welcome.compact-guide .dialogue{max-height:calc(100dvh - 16px);}}
         `});
         if(await page.locator('#entrance').isVisible())await page.locator('#enter').click();
         await expect(page.locator('#welcome')).toBeVisible();

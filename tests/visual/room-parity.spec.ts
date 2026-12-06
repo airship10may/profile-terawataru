@@ -26,7 +26,7 @@ for (const [width,height] of sizes) {
     await baseline.addStyleTag({ content: '.lab{display:none!important}:root{--lab-height:0px!important}' });
     await baseline.evaluate(() => (window as unknown as {show: (s: string) => void}).show('room'));
     await page.goto('./');
-    await page.locator('#enter').click(); await page.locator('#skip').click();
+    await page.locator('#enter').click(); await page.keyboard.press('Escape');
     await settle(baseline); await settle(page);
     if(width<=480&&height>width){
       await info.attach('historical-04c6',{body:await baseline.screenshot({animations:'disabled',fullPage:true}),contentType:'image/png'});

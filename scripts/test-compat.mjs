@@ -39,8 +39,9 @@ try{
           await page.locator('#welcome').waitFor({state:'visible',timeout:10000});
         }else await page.locator('#welcome').waitFor({state:'visible'});
         check(await page.locator('#base').evaluate(el=>el.inert),'Guide background not inert');
+        check(await page.locator('#skip').isHidden()===mobile,'Guide skip mode mismatch');
         for(const step of content.welcomeSteps){
-          check(await page.locator('#speech').innerText()===step.message,'Guide text mismatch');
+          check(await page.locator('#speech').innerText()===(mobile?(step.mobileMessage??step.message):step.message),'Guide text mismatch');
           check(await page.locator('#welcome').getAttribute('data-spotlight')===(step.spotlight??'none'),'Guide spotlight mismatch');
           if(step.spotlight)check(await page.locator('.welcome-spotlight').isVisible(),'Spotlight missing');
           await page.locator('#advance').click();

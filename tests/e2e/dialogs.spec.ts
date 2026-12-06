@@ -1,5 +1,5 @@
 import { test,expect,type Page } from '@playwright/test';
-async function enter(page:Page,path='./'){await page.goto(path);await page.locator('#enter').click();await page.locator('#skip').click();}
+async function enter(page:Page,path='./'){await page.goto(path);await page.locator('#enter').click();await page.keyboard.press('Escape');}
 test('T08: disclosure, keyboard, outside and drag, restore',async({page})=>{
   await enter(page);await page.locator('#detail').focus();await page.keyboard.press('Space');
   const layer=page.locator('#detailLayer');await expect(layer).toBeVisible();await expect(page.locator('#base')).toHaveJSProperty('inert',true);
@@ -74,7 +74,7 @@ for(const [width,height] of [[1440,900],[1024,768],[768,1024],[844,390],[390,844
 }
 test('T08: touch backdrop dismisses without moving exhibit',async({browser})=>{
   const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
-  const page=await context.newPage();await page.goto('http://127.0.0.1:4173/profile-terawataru/');await page.locator('#enter').tap();await page.locator('#skip').tap();
+  const page=await context.newPage();await page.goto('http://127.0.0.1:4173/profile-terawataru/');await page.locator('#enter').tap();await page.keyboard.press('Escape');
   await page.locator('#next').tap();await page.locator('#detail').tap();await expect(page.locator('#detailLayer')).toBeVisible();
   await page.touchscreen.tap(2,2);await expect(page.locator('#detailLayer')).toBeHidden();await expect(page.locator('#index')).toHaveText('02 / 05');await context.close();
 });

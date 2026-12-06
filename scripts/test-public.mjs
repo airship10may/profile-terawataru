@@ -45,26 +45,35 @@ try{
     await page.goto(address);await page.locator('#welcome').waitFor({state:'visible'});
     await page.evaluate(()=>document.fonts.ready);
     let firstGuide;
+    const compact=width<=480&&height>=width||width<1000&&height<=520&&width>height;
+    const lower=width<=480&&height>=width||width>=1000&&height>=521;
+    const initialScroll=await page.evaluate(()=>scrollY);
     for(const [i,step] of content.welcomeSteps.entries()){
-      check(await page.locator('#speech').innerText()===step.message,'Welcome text mismatch');
+      check(await page.locator('#speech').innerText()===(compact?(step.mobileMessage??step.message):step.message),'Welcome text mismatch');
       check(await page.locator('#welcome').getAttribute('data-spotlight')===(step.spotlight??'none'),'Welcome spotlight mismatch');
       check(await page.locator('#base').evaluate(el=>el.inert),'Welcome background active');
       await page.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));
       const g=await page.evaluate(spot=>{
         const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};
-        const card=rect('.dialogue'),advance=rect('#advance'),skip=rect('#skip'),speech=rect('#speech');
+        const card=rect('.dialogue'),advance=rect('#advance'),skip=rect('#skip'),speech=rect('#speech'),avatar=rect('.portrait'),title=rect('#title');
         const target=spot?rect(spot==='caption'?'.caption-panel':'.nav'):null;
         const hole=spot?rect('.welcome-spotlight'):null;
         const overlaps=target&&!(card.right<=target.x||card.x>=target.right||card.bottom<=target.y||card.y>=target.bottom);
-        return {card,advance,skip,speech,target,hole,overlaps,height:innerHeight,width:innerWidth,scrollY};
+        const visibleRatio=r=>Math.max(0,Math.min(r.bottom,innerHeight,card.y)-Math.max(0,r.y))/r.h;
+        return {card,advance,skip,speech,avatar,title,target,hole,overlaps,visibleTarget:target?visibleRatio(target):null,visibleTitle:visibleRatio(title),height:innerHeight,width:innerWidth,scrollY};
       },step.spotlight);
       const same=(a,b)=>['x','y','w','h'].every(k=>Math.abs(a[k]-b[k])<=1);
       firstGuide??=g;check(same(g.card,firstGuide.card)&&same(g.advance,firstGuide.advance)&&same(g.skip,firstGuide.skip),'Guide geometry shifted '+width+'x'+height+' step '+(i+1)+' '+JSON.stringify(g));
       check(g.card.x>=-.5&&g.card.y>=-.5&&g.card.right<=width+.5&&g.card.bottom<=height+.5,'Guide card outside viewport');
-      check(g.advance.bottom<=g.card.bottom+.5&&g.skip.bottom<=g.card.bottom+.5,'Guide controls clipped');
+      check(g.advance.bottom<=g.card.bottom+.5&&g.advance.h>=44&&g.skip.bottom<=g.card.bottom+.5,'Guide controls clipped');
+      check(await page.locator('#skip').isHidden()===compact,'Guide skip mode mismatch');
+      check(Math.abs(g.avatar.y+g.avatar.h/2-g.card.y-g.card.h/2)<=1,'Guide avatar alignment');
+      if(lower){check(Math.abs(g.scrollY-initialScroll)<=1,'Guide moved the room');check(Math.abs(height-g.card.bottom-(compact?12:28))<=1,'Guide bottom anchor');}
+      if(compact)check(g.card.h>=111&&g.card.h<=136,'Compact guide height '+JSON.stringify(g.card));
       if(step.spotlight){
         check(!await page.locator('.welcome-spotlight').isHidden(),'Spotlight hidden '+step.spotlight+' '+width+'x'+height);
-        check(!g.overlaps&&g.target.y>=-.5&&g.target.bottom<=height+.5&&g.hole.x<=g.target.x+.5&&g.hole.y<=g.target.y+.5&&g.hole.right>=g.target.right-.5&&g.hole.bottom>=g.target.bottom-.5,'Guide target obstructed '+width+'x'+height+' '+step.spotlight+' '+JSON.stringify(g));
+        const partial=compact&&lower&&step.spotlight==='caption';
+        check((partial?g.visibleTarget>=.4&&g.visibleTitle>=.5:!g.overlaps)&&g.target.y>=-.5&&g.target.bottom<=height+.5&&g.hole.x<=g.target.x+.5&&g.hole.y<=g.target.y+.5&&g.hole.right>=g.target.right-.5&&g.hole.bottom>=g.target.bottom-.5,'Guide target obstructed '+width+'x'+height+' '+step.spotlight+' '+JSON.stringify(g));
       }
       guideReport.push({width,height,step:i+1,spotlight:step.spotlight??null,...g});
       if(width===390||width===1440||width===320||height===390)await page.screenshot({path:join(out,width+'x'+height+'-guide-'+(i+1)+'.png')});

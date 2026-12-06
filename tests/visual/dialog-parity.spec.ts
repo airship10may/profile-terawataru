@@ -28,7 +28,7 @@ for(const [width,height] of sizes){
     await baseline.addStyleTag({content:'.lab{display:none!important}:root{--lab-height:0px!important}'});
     await applyMobileReference(baseline);
     await baseline.evaluate(()=>(window as unknown as {show:(s:string)=>void}).show('room'));
-    await page.goto('./');await page.locator('#enter').click();await page.locator('#skip').click();
+    await page.goto('./');await page.locator('#enter').click();await page.keyboard.press('Escape');
     for(const [state,trigger,layer] of [['detail','#detail','#detailLayer'],['links','#connect','#linkLayer']] as const){
       await baseline.evaluate(s=>(window as unknown as {show:(s:string)=>void}).show(s),state);
       await baseline.evaluate(({state,layer})=>{
