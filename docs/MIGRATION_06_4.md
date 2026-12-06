@@ -1,5 +1,5 @@
 # SET06-4 — 承認済みUIの製品統合
-Status: SET06-4c PRIVACY QA PASS / SET06-4d.1 DOM/RUNTIME CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
+Status: SET06-4c PRIVACY QA PASS / SET06-4d.1 DOM/RUNTIME IMPLEMENTED / FINAL QA PENDING / REAL COLLECTION BLOCKED
 ## 06-4a
 06-0改訂3・4の本人受入済み案内を実製品welcome.ts/welcome.css/public-site.jsonに反映。全幅下側固定（通常PC28px・中間/縦12px・低高横8px、safe-area優先）、背面自動scroll退避を廃止、spotlight位置のみ再計算。展示カードとの重複許容。コンパクトの2文は指定通り、既存5step/PC文言/step3〜5不変。SVG塗り三角12px、#244761、3px nudge/1.8s、reduced motion停止。native button全体tap/aria/focus/skip/Escape/最長文高さ維持。原稿の承認参照・content hash更新（30bb259426dcd6cee3c765fce916c7cf37e0fde4941d8b26818b74425be47bf2 → 26b49dbe9dda20b1c21f76fa126c061d47e5edf59b3af767d17a0724fa9b76a0）、registry ID全て不変。公開承認とは区別。
 既存E2E/public/compat/visualの旧上側退避・遮蔽なし・短文高さ上限を新仕様に合わせる。旧原本は変更せずvisual referenceに承認差分を独立指定、入口/その他画面の比較基準は維持。連続resize中のstep/底位置、実animationと軽減を追加。実機未検証。counter/Privacy/runtimeは06-4b/c/d。実環境・収集・main未変更。
@@ -30,3 +30,6 @@ Status: SET06-4c PRIVACY QA PASS / SET06-4d.1 DOM/RUNTIME CANDIDATE / QA PENDING
 初回通常CI run47667500860はPlaywright Node ESMが直接importしたJSONを読めず、E2E収集時点で停止。実装のbrowser buildとは別問題。実backend validationをVite SSR loaderで読み込む試験構成へ修正。失敗した設定保存表示をIDB再読込例外で上書きしない修正、実製品のAPI request zero assertionも追加。
 
 再試験run47667699423: 243 unit、E2E61/62。全6種DOM→backend DTO、eligibility拒否はPASS。詳細の開封直後にEscapeしたケースで、native toggle通知が画面遷移後に届きE05が欠落する可能性を確認。trusted clickに対応する実際のopen状態を遷移確定前（およびlink操作前）にflushし、未確定・期限超過・非接続は捨てる。native toggleとの二重発火はobserver dedupe、pendingを破棄。元の即時閉鎖試験を弱めず再実行する。
+
+## 06-4d.1 検証記録・引渡し
+対象6e9b443。前修正版dfe6eaaのCloudflare static no-deploy [run47667699456](https://github.com/airship10may/profile-terawataru/actions/runs/47667699456) success: 243 unit、112/112製品展示・viewport、3browser×3画面、17file parity、実製品でAPI request 0。通常CI run47667699423は61/62 E2E（全6イベントDTO・eligibility拒否成功、即時閉鎖E05欠落1件）。最新修正のrun: Atelier CI (no deploy) 47668032388 in_progress; Atelier Cloudflare static candidate (no deploy) 47668032390 in_progress。未完了runは合格扱いしない。次の工程前に最新CIの結果/失敗ログを確認し必要な修正を行う。 06-4d.2は実ローカルWorker/D1にブラウザを接続する通し検証、registry/content crosswalk、タブ・pagehide・障害系・停止/再許可・非同期整合の再査読。DOMラベル照合は現在の承認原稿とregistryに依存、短時間の開閉coalesce/離脱で欠測はあり得る。公開版はfalse固定、実計測・main/staging/prod・実D1は未変更。
