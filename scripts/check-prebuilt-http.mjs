@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto';
 import {releaseTarget} from '../infra/release/targets.mjs';
 const mode=process.argv[2];releaseTarget(mode);
 const m=JSON.parse(readFileSync('approved-static/public-qa/cloudflare-static-manifest.json'));
-const origin='http://127.0.0.1:4181';
+const origin='http://127.0.0.1:'+(mode==='staging'?4181:4182);
 for(const f of [{...m.files.find(x=>x.path==='index.html'),path:''},...m.files.filter(f=>f.path!=='index.html')]){
   const r=await fetch(origin+'/'+f.path,{redirect:'manual',signal:AbortSignal.timeout(12000)});
   assert.equal(r.status,200,'HTTP '+f.path);
