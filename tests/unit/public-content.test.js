@@ -17,6 +17,8 @@ afterEach(()=>rmSync(root,{recursive:true,force:true}));
 describe('release manifest',()=>{
   it('accepts complete synthetic input',()=>expect(validatePublicManifest(approved(content),root)).toEqual(content));
   it.each(['caption','navigation'])('accepts welcome spotlight %s',spotlight=>{content.welcomeSteps[0].spotlight=spotlight;expect(validatePublicManifest(approved(content),root)).toEqual(content);});
+  it('accepts mobile-specific welcome text',()=>{content.welcomeSteps[0].mobileMessage='短い案内';expect(validatePublicManifest(approved(content),root)).toEqual(content);});
+  it('rejects empty mobile-specific welcome text',()=>{content.welcomeSteps[0].mobileMessage=' ';expect(()=>validatePublicManifest(approved(content),root)).toThrow('.mobileMessage');});
   it('rejects arbitrary spotlight selector',()=>{content.welcomeSteps[0].spotlight='#secret';expect(()=>validatePublicManifest(approved(content),root)).toThrow('.spotlight');});
   it('rejects unstructured welcome step',()=>{content.welcomeSteps=['old'];expect(()=>validatePublicManifest(approved(content),root)).toThrow('welcomeSteps');});
   it('rejects pending input',()=>expect(()=>validatePublicManifest({status:'pending',approval:null,content:null},root)).toThrow('approval pending'));

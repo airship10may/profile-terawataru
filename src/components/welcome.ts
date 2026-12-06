@@ -10,12 +10,23 @@ export function createWelcome(portrait:Artwork,name:string,steps:readonly Welcom
   const dialogue=element('div','dialogue');const title=element('strong','',name);title.id='welcome-name';
   const stack=element('div','speech-stack');const speech=element('p');speech.id='speech';speech.setAttribute('aria-live','polite');
   // 全文を同一のグリッドセルで測る。最大の自然な行高を全ステップで共有し、拡大文字にも追従する。
-  for(const step of steps){const measure=element('p','speech-measure',step.message);measure.setAttribute('aria-hidden','true');stack.append(measure);}
+  const measures=steps.map(step=>{const measure=element('p','speech-measure',step.message);measure.setAttribute('aria-hidden','true');stack.append(measure);return measure;});
   stack.append(speech);
   const actions=element('div','dialog-actions');
   const skip=button('','案内をスキップ',onSkip);skip.id='skip';skip.textContent='案内をスキップ';
   const advance=button('next','次へ',onNext);advance.id='advance';advance.textContent='次へ →';
-  actions.append(skip,advance);dialogue.append(title,stack,actions);node.append(spotlight,avatar,dialogue);
+  actions.append(skip,advance);dialogue.append(title,stack,actions);const group=element('div','welcome-group');group.append(avatar,dialogue);node.append(spotlight,group);
+  const compact=window.matchMedia('(max-width:480px) and (orientation:portrait), (max-width:999px) and (max-height:520px) and (orientation:landscape)');
+  const bottom=window.matchMedia('(max-width:480px) and (orientation:portrait), (min-width:1000px) and (min-height:521px)');
+  let current:WelcomeStep|undefined;
+  const message=(step:WelcomeStep)=>compact.matches?(step.mobileMessage??step.message):step.message;
+  function syncLayout(){
+    node.classList.toggle('compact-guide',compact.matches);skip.hidden=compact.matches;
+    if(skip.hidden&&document.activeElement===skip)advance.focus({preventScroll:true});
+    steps.forEach((step,i)=>{const value=message(step);if(measures[i]!.textContent!==value)measures[i]!.textContent=value;});
+    if(current){const value=message(current);if(speech.textContent!==value)speech.textContent=value;}
+  }
+  syncLayout();
   let target:HTMLElement|undefined,origin:number|undefined,frame=0;
   function draw(){
     if(!target||node.hidden)return;
@@ -28,6 +39,8 @@ export function createWelcome(portrait:Artwork,name:string,steps:readonly Welcom
   }
   function position(){
     if(!target||node.hidden)return;
+    // 縦スマホと通常PCは展示を動かさない。横向き・中間幅のみ従来の退避を維持。
+    if(bottom.matches){if(origin!==undefined&&Math.abs(window.scrollY-origin)>1)window.scrollTo(0,origin);draw();return;}
     const box=target.getBoundingClientRect(),card=dialogue.getBoundingClientRect(),view=node.getBoundingClientRect();
     // 横向き・低い画面では必要な分だけ背面を移動。案内終了後は元のスクロール位置へ復帰。
     const topLimit=box.left<card.right&&box.right>card.left?card.bottom+7:view.top+7;
@@ -39,20 +52,20 @@ export function createWelcome(portrait:Artwork,name:string,steps:readonly Welcom
     draw();
   }
   function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);}
-  function resize(){cancelAnimationFrame(frame);frame=requestAnimationFrame(position);}
+  function resize(){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{syncLayout();position();});}
   const observer=new ResizeObserver(resize);
   function update(step:WelcomeStep,last:boolean,nextTarget?:HTMLElement){
-    if(origin===undefined){origin=window.scrollY;window.addEventListener('resize',resize);window.addEventListener('scroll',schedule,{passive:true});window.visualViewport?.addEventListener('resize',resize);observer.observe(dialogue);}
+    if(origin===undefined){origin=window.scrollY;window.addEventListener('resize',resize);compact.addEventListener('change',resize);bottom.addEventListener('change',resize);window.addEventListener('scroll',schedule,{passive:true});window.visualViewport?.addEventListener('resize',resize);observer.observe(dialogue);}
     if(target)observer.unobserve(target);
-    speech.textContent=step.message;advance.textContent=last?'展示へ →':'次へ →';advance.setAttribute('aria-label',last?'展示へ':'次へ');dialogue.scrollTop=0;
+    current=step;syncLayout();advance.textContent=last?'展示へ →':'次へ →';advance.setAttribute('aria-label',last?'展示へ':'次へ');dialogue.scrollTop=0;
     node.dataset.spotlight=step.spotlight??'none';target=nextTarget;
     if(target){observer.observe(target);position();}
     else{spotlight.hidden=true;node.classList.remove('has-spotlight');window.scrollTo(0,origin);}
   }
   function stop(){
-    cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('resize',resize);window.removeEventListener('scroll',schedule);window.visualViewport?.removeEventListener('resize',resize);
+    cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('resize',resize);compact.removeEventListener('change',resize);bottom.removeEventListener('change',resize);window.removeEventListener('scroll',schedule);window.visualViewport?.removeEventListener('resize',resize);
     if(origin!==undefined)window.scrollTo(0,origin);
-    origin=undefined;target=undefined;spotlight.hidden=true;node.classList.remove('has-spotlight');delete node.dataset.spotlight;
+    origin=undefined;target=undefined;current=undefined;spotlight.hidden=true;node.classList.remove('has-spotlight');delete node.dataset.spotlight;
   }
   return {node,advance,update,stop};
 }

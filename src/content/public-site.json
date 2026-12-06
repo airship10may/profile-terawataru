@@ -1,8 +1,8 @@
 {
   "status": "approved",
   "approval": {
-    "reference": "v1.1.0 M04/M05/M07: 本人の指定文言・LINKアイコン変更と01着手指示。既存公開原稿の残りは維持。公開承認は別ゲート。 / v1.1.0 M02/M03: 本人指定の案内分割・スポットライト。",
-    "contentSha256": "bbad67e9e6c9704b48b1084cfa9273ecf52d71742bfb576a541a6b28067bc936"
+    "reference": "v1.1.0 M04/M05/M07: 本人の指定文言・LINKアイコン変更と01着手指示。既存公開原稿の残りは維持。公開承認は別ゲート。 / v1.1.0 M02/M03: 本人指定の案内分割・スポットライト。 / 03b: 本人指定のスマホ専用5文・下部案内・スキップ省略。",
+    "contentSha256": "30bb259426dcd6cee3c765fce916c7cf37e0fde4941d8b26818b74425be47bf2"
   },
   "content": {
     "title": "Atelier | てらわたる",
@@ -10,21 +10,26 @@
     "activityName": "てら わたる",
     "welcomeSteps": [
       {
-        "message": "どうも、寺 航(てら わたる)と申します。Atelierへようこそ。"
+        "message": "どうも、寺 航(てら わたる)と申します。Atelierへようこそ。",
+        "mobileMessage": "ようこそ、私のアトリエへ。"
       },
       {
-        "message": "ここでは、私を知ってもらうために、私の構成要素を絵画として紹介しています。"
+        "message": "ここでは、私を知ってもらうために、私の構成要素を絵画として紹介しています。",
+        "mobileMessage": "絵ごとに、異なるテーマを込めています。"
       },
       {
         "message": "額縁の絵には、それぞれ異なるテーマがあります。展示の解説ボードから、詳しい紹介を読めます。",
-        "spotlight": "caption"
+        "spotlight": "caption",
+        "mobileMessage": "気になる展示は、解説ボードから詳しく読めます。"
       },
       {
         "message": "左右の矢印で展示を切り替えられます。ご自由にご覧ください。",
-        "spotlight": "navigation"
+        "spotlight": "navigation",
+        "mobileMessage": "左右の矢印で、展示を切り替えられます。"
       },
       {
-        "message": "それでは、どうぞよしなに。良い時間を。"
+        "message": "それでは、どうぞよしなに。良い時間を。",
+        "mobileMessage": "それでは、どうぞよしなに。"
       }
     ],
     "exhibits": [

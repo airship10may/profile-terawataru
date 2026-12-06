@@ -29,4 +29,4 @@ export interface Exhibit extends ExhibitSummary {
 }
 
 export type WelcomeSpotlight = 'caption' | 'navigation';
-export interface WelcomeStep {readonly message:string;readonly spotlight?:WelcomeSpotlight}
+export interface WelcomeStep {readonly message:string;readonly mobileMessage?:string;readonly spotlight?:WelcomeSpotlight}
