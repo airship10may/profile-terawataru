@@ -17,7 +17,9 @@ try{
   origin=u.origin;
 }catch{console.error('BLOCKED: invalid staging origin');process.exit(2)}
 const preview=new URL(origin);
-preview.hostname='4be141a1-'+preview.hostname;
+const version=process.env.ATELIER_STAGING_VERSION||'4be141a1-d838-47f2-8b7f-674b1f739df1';
+assert.match(version,/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+preview.hostname=version.slice(0,8)+'-'+preview.hostname;
 const index=manifest.files.find(f=>f.path==='index.html');
 const paths=[{path:'/',sha256:index.sha256},...manifest.files.map(f=>({...f,path:'/'+f.path})),{path:'/api/health'},{path:'/missing-static-check.txt'}];
 let failed=false;
@@ -28,7 +30,7 @@ for(const [target,host] of [['primary',origin],['disabled-version',preview.origi
       const res=await fetch(host+path,{redirect:'manual',signal:AbortSignal.timeout(12000),cache:'no-store'});
       const bytes=Buffer.from(await res.arrayBuffer());
       const body=bytes.toString('utf8').slice(0,30000);
-      const exposed=!!item.sha256&&sha(bytes)===item.sha256||/environment["\s:]+staging-static|<div id="app"><\/div>/i.test(body);
+      const exposed=!!item.sha256&&sha(bytes)===item.sha256||/(?:environment["\s:]+staging-static|source["\s:]+atelier-static)|<div id="app"><\/div>/i.test(body);
       let accessRedirect=false;
       const loc=res.headers.get('location');
       if(loc&&[301,302,303,307,308].includes(res.status)){

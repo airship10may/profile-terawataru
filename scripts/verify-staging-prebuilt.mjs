@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import {readFileSync, lstatSync, readdirSync} from 'node:fs';
+import {join,resolve,relative} from 'node:path';
+import {createHash} from 'node:crypto';
+const sha=b=>createHash('sha256').update(b).digest('hex');
+const dir=resolve('prebuilt-release/staging');
+const bytes=readFileSync(join(dir,'manifest.json'));
+assert.equal(sha(bytes),'fc8020d92b13ff50eeb725e310bc6091ccc6b58afc0aac483f7c9b704fb46352','pinned external manifest');
+const m=JSON.parse(bytes);
+assert.equal(m.mode,'staging');
+assert.equal(m.worker,'atelier-staging');
+assert.equal(m.packagingCommit,'451ff100bbf28c8cb094790dd2dd82eb23874042');
+assert.equal(m.sourceCommit,'f3f97a5638e56b7a0feb738892ef09723db2e85f');
+assert.equal(m.sourceRun,47636919978);
+assert.equal(m.sourceArtifact,15982267847);
+assert.equal(m.files.length,22);
+assert.equal(process.version,'v22.23.5');
+assert.equal(sha(readFileSync('infra/poc/package-lock.json')),m.lockSha256);
+const root=join(dir,'.cloudflare/output/v1');
+function walk(d){const s=lstatSync(d);assert.ok(s.isDirectory()&&!s.isSymbolicLink());return readdirSync(d).flatMap(n=>{const f=join(d,n),s=lstatSync(f);assert.ok(!s.isSymbolicLink());if(s.isDirectory())return walk(f);assert.ok(s.isFile()&&s.nlink===1);const b=readFileSync(f);return [{path:relative(root,f),bytes:b.length,sha256:sha(b)}]});}
+assert.deepEqual(walk(root).sort((a,b)=>a.path.localeCompare(b.path,'en')),m.files,'prebuilt bytes');
+assert.deepEqual(readdirSync(dir).sort(),['.cloudflare','manifest.json']);
+assert.deepEqual(readdirSync(join(dir,'.cloudflare')),['output']);
+assert.deepEqual(readdirSync(join(dir,'.cloudflare/output')),['v1']);
+const cfg=JSON.parse(readFileSync(join(root,'workers/default/worker.config.json')));
+assert.deepEqual(cfg,{name:'atelier-staging',compatibilityDate:'2026-11-26',assets:{notFoundHandling:'none',runWorkerFirst:['/api/*']},workersDev:true,previewUrls:false,manifest:{type:'partial',mainModule:'index.js',modules:{}}});
+assert.equal(JSON.parse(readFileSync(join(root,'config.json'))).buildContext.mode,'staging');
+console.log('Pinned staging prebuilt verified: 22 files / exact target / external manifest hash PASS');
