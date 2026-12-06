@@ -1,5 +1,5 @@
 # SET06-0 — カウンター・プライバシー UI/UX設計案
-Status: REVISION MOCK CANDIDATE / USER VISUAL REVIEW PENDING / IMPLEMENTATION BLOCKED
+Status: REVISION 2 MOCK QA PASS / USER VISUAL REVIEW PENDING / IMPLEMENTATION BLOCKED
 Date: 2026-12-06 JST
 Basis: DESIGN.md v1.1, COMPONENTS.md, 01-5/01-6, 05-5. 本人の従前指示: 入口右上カウンター、初回来訪ブラウザのみ+1、足跡上端到達と連動、左側アイコン＋「プライバシー」、任意モーダル・停止/再有効化、強制表示なし。既存の絵・壁・額縁・紙面・足跡・展示原稿を使用する。新規画像生成なし。Mockは公開アプリに入れない。
 ## 1. UI候補
@@ -36,3 +36,5 @@ prototypes/atelier-06-0.html: 既存CSSをコピーして追加差分だけ末�
 - 6画面×4種類=24画像、カード/数字/折りたたみ/案内の操作・動き軽減を既存試験へ追加。方針に対する承認は受領、改訂モックを本人が確認するまでは06-0の実装移行ゲートを開かない。製品src・環境・データ収集変更なし。
 
 改訂2試験初回（run47652135677）ではcompact案内のSVGがhidden属性のままになり失敗。SVGElementのhiddenプロパティではなくtoggleAttributeで切替えるよう修正。三角の実移動量3pxをアニメーション時刻指定で検証する試験へ強化。
+
+改訂2最終結果: [run47652253591](https://github.com/airship10may/profile-terawataru/actions/runs/47652253591) のmock試験成功、対象1e6360c、job146090745659、artifact15988718291（SHA256 381bff784b0ae8b679bf10380bbb7ce67c0916cbd92bb961c0b9d607eae1a65f）。6 viewport×4画面24 screenshots、既存回帰・紙カード・7セグ数字・折りたたみ2項目の開閉・案内5stepと三角の3px実移動/ボタン不動/動き軽減・外部通信なし。ZIP取得/展開/ハッシュ照合、390×844入口・展示室・Privacy・案内の目視確認済み。実機/実製品統合は未実施、他のCIは別途判定。方針承認済み、修正版モックの確認待ち。保持/削除/法適用など05-5の条件を維持。
