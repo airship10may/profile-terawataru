@@ -87,7 +87,8 @@ export function createTelemetryStorage(options:{
          if(epoch!==generation)throw unavailable();
          return {value:undefined,write:allowed?(p.mode==='allowed'?p:{mode:'allowed'}):{mode:'stopped'}};
        });
-       if(epoch===generation){localStop=!allowed;broadcast()}
+       // The committed record is authoritative even after another tab re-enables.
+       if(epoch===generation){localStop=false;broadcast()}
      }catch(e){if(epoch===generation){localStop=true;notify()}throw e}
    },
    subscribe(fn){if(closed)return ()=>{};listeners.add(fn);return ()=>{listeners.delete(fn)}},

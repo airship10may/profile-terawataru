@@ -35,6 +35,20 @@ function wait(ms:number,signal:AbortSignal):Promise<void>{
    const timer=setTimeout(done,ms);signal.addEventListener('abort',abort,{once:true});
  });
 }
+// A stalled/throwing storage gate is a cancellation, not a reason to transmit.
+async function checkGate(opts:AttemptOptions):Promise<void>{
+ if(!opts.beforeAttempt)return;
+ if(opts.signal.aborted)throw err('cancelled');
+ let rejectStop:(e:TransportError)=>void=()=>{};
+ const stop=new Promise<never>((_,reject)=>{rejectStop=reject});
+ const abort=()=>rejectStop(err('cancelled'));
+ const timer=setTimeout(abort,LIMIT.requestTimeoutMs);
+ opts.signal.addEventListener('abort',abort,{once:true});
+ try{
+   if(await Promise.race([Promise.resolve().then(()=>opts.beforeAttempt!()),stop])!==true)throw err('cancelled');
+ }catch{throw err('cancelled')}
+ finally{clearTimeout(timer);opts.signal.removeEventListener('abort',abort)}
+}
 async function decode(response:Response):Promise<unknown>{
  if(!/^application\/json(?:\s*;|$)/i.test(response.headers.get('content-type')??'')||!response.body)throw err('invalid');
  const reader=response.body.getReader(),bytes=new Uint8Array(4096);let total=0,chunks=0;
@@ -80,7 +94,7 @@ export function createTransport(options:{
    busy=true;
    try{
      for(let n=0;;n++){
-       check();if(opts.beforeAttempt&&await opts.beforeAttempt()!==true)throw err('cancelled');check();
+       check();await checkGate(opts);check();
        try{return await attempt(path,body,opts)}catch(e){
          if(opts.signal.aborted)throw err('cancelled');
          if(!(e instanceof TransportError)||opts.keepalive||n>=LIMIT.retryAttempts||!(e.reason==='timeout'||e.status===429||e.status===503))throw e;

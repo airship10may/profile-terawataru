@@ -24,6 +24,12 @@ try{
  assert.deepEqual(await a.evaluate(()=>window.store.read()),{mode:'allowed'});
  const fresh=await Promise.all(pages.map(p=>p.evaluate(()=>window.store.acquire())));
  assert.equal(fresh[0],fresh[1]);assert.notEqual(fresh[0],ids[0]);
+ // The tab that wrote stopped must also observe a later re-enable by another tab, without reload.
+ await b.evaluate(()=>window.store.setPreference(false));assert.deepEqual(await a.evaluate(()=>window.store.read()),{mode:'stopped'});
+ await a.evaluate(()=>window.store.setPreference(true));assert.deepEqual(await b.evaluate(()=>window.store.read()),{mode:'allowed'});
+ const again=await b.evaluate(()=>window.store.acquire());assert.notEqual(again,fresh[0]);
+ assert.equal(await a.evaluate(()=>window.store.acquire()),again);
+ assert.equal(await b.evaluate(async()=>{const s=window.makeStore({channel:()=>{throw Error('blocked')}});try{return await s.acquire()}finally{s.close()}}),again);
  await a.evaluate(()=>window.store.close());await b.evaluate(()=>window.store.close());
  // Corruption fails closed; no automatic ID creation or repair.
  await b.evaluate(async()=>{const req=indexedDB.open(window.dbName,1);const db=await new Promise((res,rej)=>{req.onsuccess=()=>res(req.result);req.onerror=rej});await new Promise((res,rej)=>{const tx=db.transaction('settings','readwrite');tx.objectStore('settings').put({mode:'unknown'},'preference');tx.oncomplete=res;tx.onerror=rej});db.close();window.store=window.makeStore()});
