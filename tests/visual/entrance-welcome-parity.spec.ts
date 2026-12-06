@@ -47,7 +47,7 @@ for(const [width,height] of sizes){
         await baseline.evaluate(()=>{
           const welcome=document.querySelector('#welcome')!,group=document.createElement('div');group.className='welcome-group';group.append(welcome.querySelector('.portrait')!,welcome.querySelector('.dialogue')!);welcome.append(group);
           const compact=innerWidth<=480&&innerHeight>=innerWidth||innerWidth<1000&&innerHeight<=520&&innerWidth>innerHeight;
-          if(compact){welcome.classList.add('compact-guide');(welcome.querySelector('#skip') as HTMLElement).hidden=true;}
+          if(compact){welcome.classList.add('compact-guide');(welcome.querySelector('#skip') as HTMLElement).hidden=true;welcome.querySelector('#advance')!.textContent='▷';}
           const p=document.querySelector('#speech')!,stack=document.createElement('div');stack.className='speech-stack';p.before(stack);
           const messages=compact?['ようこそ、仮の展示室へ。','額縁の解説ボードから詳しく読めます。','左右の矢印で展示を切り替えられます。']:['ようこそ、Atelierへ。ここは、てらわたるという人を知っていただくための場所です。','額縁の絵には、それぞれ異なるテーマがあります。展示の解説ボードから、詳しい紹介を読めます。','どうぞ、ご自由にご覧ください。左右の矢印で展示を切り替えられます。'];
           p.textContent=messages[0]!;
@@ -78,11 +78,11 @@ for(const [width,height] of sizes){
           @media(min-width:1000px) and (min-height:521px){#welcome{align-items:flex-end;padding-bottom:max(28px,env(safe-area-inset-bottom));}#welcome .dialogue{width:min(540px,calc(50vw - 205px));}}
           #welcome.compact-guide .welcome-group{gap:8px;}
           #welcome.compact-guide .portrait{width:44px;height:44px;}
-          #welcome.compact-guide .dialogue{display:grid;grid-template-rows:auto 1fr auto;min-height:112px;padding:7px 10px;}
-          #welcome.compact-guide .dialogue strong{line-height:1.2;}
-          #welcome.compact-guide .speech-stack p{margin:0;line-height:1.4;}
-          #welcome.compact-guide .dialog-actions{justify-content:flex-end;}
-          #welcome.compact-guide .dialog-actions .next{padding:6px 12px;}
+          #welcome.compact-guide .dialogue{display:grid;grid-template-rows:auto 1fr auto;min-height:112px;padding:10px 14px;row-gap:4px;}
+          #welcome.compact-guide .dialogue strong{line-height:1.3;}
+          #welcome.compact-guide .speech-stack p{margin:0;line-height:1.65;}
+          #welcome.compact-guide .dialog-actions{min-height:16px;}
+          #welcome.compact-guide .dialog-actions .next{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:44px;max-width:none;display:flex;align-items:flex-end;justify-content:flex-end;padding:8px 12px;border-radius:2px;background:transparent;color:#244761;font-size:18px;line-height:1;touch-action:manipulation;z-index:1;}
           #welcome #skip[hidden]{display:none!important;}
           @media(max-width:480px) and (orientation:portrait){#welcome{align-items:flex-end;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));}}
           @media(max-width:999px) and (max-height:520px) and (orientation:landscape){#welcome.compact-guide .dialogue{max-height:calc(100dvh - 16px);}}

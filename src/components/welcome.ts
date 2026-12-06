@@ -18,12 +18,17 @@ export function createWelcome(portrait:Artwork,name:string,steps:readonly Welcom
   actions.append(skip,advance);dialogue.append(title,stack,actions);const group=element('div','welcome-group');group.append(avatar,dialogue);node.append(spotlight,group);
   const compact=window.matchMedia('(max-width:480px) and (orientation:portrait), (max-width:999px) and (max-height:520px) and (orientation:landscape)');
   const bottom=window.matchMedia('(max-width:480px) and (orientation:portrait), (min-width:1000px) and (min-height:521px)');
-  let current:WelcomeStep|undefined;
+  let current:WelcomeStep|undefined,lastStep=false;
   const message=(step:WelcomeStep)=>compact.matches?(step.mobileMessage??step.message):step.message;
   function syncLayout(){
     // 非表示化するとブラウザが即座にフォーカスを解除するため、先に次へへ移す。
     if(compact.matches&&document.activeElement===skip)advance.focus({preventScroll:true});
     node.classList.toggle('compact-guide',compact.matches);skip.hidden=compact.matches;
+    // 見た目だけを切り替え、同じネイティブボタンがカード全面の操作・キーボード・読み上げを担う。
+    const label=lastStep?'展示へ':'次へ';
+    const visible=compact.matches?'▷':label+' →';
+    if(advance.textContent!==visible)advance.textContent=visible;
+    advance.setAttribute('aria-label',label);
     steps.forEach((step,i)=>{const value=message(step);if(measures[i]!.textContent!==value)measures[i]!.textContent=value;});
     if(current){const value=message(current);if(speech.textContent!==value)speech.textContent=value;}
   }
@@ -58,7 +63,7 @@ export function createWelcome(portrait:Artwork,name:string,steps:readonly Welcom
   function update(step:WelcomeStep,last:boolean,nextTarget?:HTMLElement){
     if(origin===undefined){origin=window.scrollY;window.addEventListener('resize',resize);compact.addEventListener('change',resize);bottom.addEventListener('change',resize);window.addEventListener('scroll',schedule,{passive:true});window.visualViewport?.addEventListener('resize',resize);observer.observe(dialogue);}
     if(target)observer.unobserve(target);
-    current=step;syncLayout();advance.textContent=last?'展示へ →':'次へ →';advance.setAttribute('aria-label',last?'展示へ':'次へ');dialogue.scrollTop=0;
+    current=step;lastStep=last;syncLayout();dialogue.scrollTop=0;
     node.dataset.spotlight=step.spotlight??'none';target=nextTarget;
     if(target){observer.observe(target);position();}
     else{spotlight.hidden=true;node.classList.remove('has-spotlight');window.scrollTo(0,origin);}
@@ -66,7 +71,7 @@ export function createWelcome(portrait:Artwork,name:string,steps:readonly Welcom
   function stop(){
     cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('resize',resize);compact.removeEventListener('change',resize);bottom.removeEventListener('change',resize);window.removeEventListener('scroll',schedule);window.visualViewport?.removeEventListener('resize',resize);
     if(origin!==undefined)window.scrollTo(0,origin);
-    origin=undefined;target=undefined;current=undefined;spotlight.hidden=true;node.classList.remove('has-spotlight');delete node.dataset.spotlight;
+    origin=undefined;target=undefined;current=undefined;lastStep=false;spotlight.hidden=true;node.classList.remove('has-spotlight');delete node.dataset.spotlight;
   }
   return {node,advance,update,stop};
 }

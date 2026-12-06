@@ -1,6 +1,6 @@
 # Atelier v1.1.0 — 保守開発計画・影響分析
 - Date: 2026-12-06 JST
-- Status: 00/01/02/03 COMPLETE / 03b COMPLETE / 04 READY
+- Status: 00/01/02/03 COMPLETE / 03b COMPLETE / 03c IMPLEMENTED, QA PENDING / 04 HOLD
 - Tracking: [Issue #2](https://github.com/airship10may/profile-terawataru/issues/2)
 - Branch: feature/atelier-v1.1.0
 - 目的: 初回公開後の実機フィードバック9件を反映し、既存の展示体験・品質・静的構成を維持する。
@@ -22,6 +22,7 @@
 | 02 | M01 通常スマホ縦で可視高に収める、M10 モバイルの照明改善。ヘッダー→余白→カード→必要時額縁の順 | room/header/caption/artwork/footer/navigation.css、必要時tokens | T06/07/11/12/13/16 |
 | 03 | M02 5ステップ・案内位置/高さ安定、M03 カードとナビへのスポット | welcome.ts/css、controller、room、content/types、public-site.json、validation、fixture、state/focusは必要な差分だけ | T04/05/07/10/11/12/13 |
 | 03b | PC左下・アイコン中央、縦スマホ下部112px目標、スマホ専用5文・次へのみ。展示構図不変 | welcome.ts/css、原稿、validation、QA | T04/05/07/11/12/13 |
+| 03c | スマホの案内紙面を全面タップで進む方式へ。右下▷、本文余白改善。PC・原稿・展示不変 | welcome.ts/css、QA | T04/05/07/11/12/13 |
 | 04 | M09 入口完了後フェード（400〜700ms初期案）。skip/fallback/reduced-motion、単一遷移 | entrance.ts/css、controller、必要時state/layers.css | T02/03/04/11/12/13/16 |
 | 06 | 統合・技術査読・実機FB、独立レビューの実施可否を記録 | QA追加、review workflowの保守ブランチ対応、差分レビュー、リリース候補固定 | T01〜18 |
 | 07 | 本人の公開承認、main CI、SHA一致、手動Pages公開・疎通・実機 | RELEASE_RUNBOOK継承、更新記録、必要時version統一 | T15/18 |
@@ -50,7 +51,7 @@
 ## 検証・ハーネス改修原則
 - 旧04c.6と初回公開版を歴史基準として保全。比較条件と許容1px/0.5%を維持できる未変更範囲は維持。意図的に変える状態だけ変更理由・旧新レンダー・対象範囲を記録し、新しい受入基準を事前に明示する。旧テストの一括削除、全体閾値の緩和、fixtureだけ旧挙動にして通すことは禁止。
 - test-public.mjs: リード3行/高さ、全展示リンク、折りたたみ数、案内文の検証が影響。tests/e2e/dialogs.spec.ts: 既存リンクUIの期待値。tests/e2e/entrance.spec.ts: 最終消失時の同期hidden期待を遷移開始/完了/一度だけの検証へ変更。3つのvisual parityテストは変更範囲を特定。scripts/review-08.mjs と追加workflowは保守対象・新状態に合わせる。
-- 各セットごとに仕様差分→実装→テスト→証跡→結果記録を完了させる。01→02→03→03b→04→06→07の順で進行。01/02/04は論理的には独立だが、今回は単一ブランチで逐次統合し衝突を避ける。
+- 各セットごとに仕様差分→実装→テスト→証跡→結果記録を完了させる。01→02→03→03b→03c→04→06→07の順で進行。01/02/04は論理的には独立だが、今回は単一ブランチで逐次統合し衝突を避ける。
 - 06は既存qa:release、追加axe（全案内・関連リンク展開・LINK）、文字拡大、ブラウザ互換性、Lighthouse mobile/desktop各3回中央値90以上、配信物照合。既存のP0/P1未解消を公開不可とする。実機/支援技術/別担当レビューが利用不可の場合はNOT RUN/BLOCKEDで明示。
 - 公開環境の変更なし。07までmainへのマージ・公開・承認変数の設定を行わない。リリース番号v1.1.0は今回の製品版呼称。package.jsonの旧0.1.0とlockfileのversion整合は07のリリース準備で検討し、00では変更しない。
 

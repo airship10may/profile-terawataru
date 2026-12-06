@@ -48,11 +48,14 @@
 }
 .welcome.compact-guide .welcome-group {gap:8px;}
 .welcome.compact-guide .portrait {width:44px;height:44px;}
-.welcome.compact-guide .dialogue {display:grid;grid-template-rows:auto 1fr auto;min-height:112px;padding:7px 10px;}
-.welcome.compact-guide .dialogue strong {line-height:1.2;}
-.welcome.compact-guide .speech-stack p {margin:0;line-height:1.4;}
-.welcome.compact-guide .dialog-actions {justify-content:flex-end;}
-.welcome.compact-guide .dialog-actions .next {padding:6px 12px;}
+/* 03c: 通常のボタン行を廃し、紙面全体を一つの操作面にする。右下の▷は操作の手掛かりのみ。 */
+.welcome.compact-guide .dialogue {display:grid;grid-template-rows:auto 1fr auto;min-height:112px;padding:10px 14px;row-gap:4px;}
+.welcome.compact-guide .dialogue strong {line-height:1.3;}
+.welcome.compact-guide .speech-stack p {margin:0;line-height:1.65;}
+.welcome.compact-guide .dialog-actions {min-height:16px;}
+.welcome.compact-guide .dialog-actions .next {position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:44px;max-width:none;display:flex;align-items:flex-end;justify-content:flex-end;padding:8px 12px;border-radius:2px;background:transparent;color:#244761;font-size:18px;line-height:1;touch-action:manipulation;z-index:1;}
+.welcome.compact-guide .dialog-actions .next:focus-visible {outline-offset:-3px;}
+.welcome.compact-guide .dialog-actions .next:active {background:#2447610a;}
 @media(max-width:480px) and (orientation:portrait){
   .welcome {align-items:flex-end;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));}
 }

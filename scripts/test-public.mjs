@@ -67,6 +67,12 @@ try{
       check(g.card.x>=-.5&&g.card.y>=-.5&&g.card.right<=width+.5&&g.card.bottom<=height+.5,'Guide card outside viewport');
       check(g.advance.bottom<=g.card.bottom+.5&&g.advance.h>=44&&g.skip.bottom<=g.card.bottom+.5,'Guide controls clipped');
       check(await page.locator('#skip').isHidden()===compact,'Guide skip mode mismatch');
+      const nextLabel=i===content.welcomeSteps.length-1?'展示へ':'次へ';
+      check(await page.locator('#advance').getAttribute('aria-label')===nextLabel,'Guide action accessible label');
+      if(compact){
+        check(await page.locator('#advance').innerText()==='▷','Guide triangle missing');
+        check(await page.locator('.dialogue').evaluate(el=>{const r=el.getBoundingClientRect(),b=el.querySelector('#advance');return [[8,8],[r.width-8,8],[8,r.height-8],[r.width-8,r.height-8],[r.width/2,r.height/2]].every(([x,y])=>b?.contains(document.elementFromPoint(r.left+x,r.top+y)));}),'Guide full card hit area');
+      }
       check(Math.abs(g.avatar.y+g.avatar.h/2-g.card.y-g.card.h/2)<=1,'Guide avatar alignment');
       if(lower){check(Math.abs(g.scrollY-initialScroll)<=1,'Guide moved the room');check(Math.abs(height-g.card.bottom-(compact?12:28))<=1,'Guide bottom anchor');}
       if(compact)check(g.card.h>=111&&g.card.h<=136,'Compact guide height '+JSON.stringify(g.card));
@@ -77,7 +83,7 @@ try{
       }
       guideReport.push({width,height,step:i+1,spotlight:step.spotlight??null,...g});
       if(width===390||width===1440||width===320||height===390)await page.screenshot({path:join(out,width+'x'+height+'-guide-'+(i+1)+'.png')});
-      await page.locator('#advance').click();
+      if(compact)await page.locator('.dialogue').click({position:{x:8,y:8}});else await page.locator('#advance').click();
     }
     check(await page.locator('#welcome').isHidden(),'Welcome not dismissed');
     await page.evaluate(()=>document.fonts.ready);

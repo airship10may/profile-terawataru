@@ -7,7 +7,7 @@ for(const [width,height] of [[1440,900],[390,844],[390,660],[320,568],[844,390]]
   const compact=width<=480||height<=520;
   const first=await card.boundingBox(),firstNext=await advance.boundingBox(),firstSkip=await skip.boundingBox();
   const initialScroll=await page.evaluate(()=>scrollY);
-  if(compact){await expect(skip).toBeHidden();await page.keyboard.press('Tab');await expect(advance).toBeFocused();}else await expect(skip).toBeVisible();
+  if(compact){await expect(skip).toBeHidden();await expect(advance).toHaveText('▷');await expect(advance).toHaveAccessibleName('次へ');await page.keyboard.press('Tab');await expect(advance).toBeFocused();}else await expect(skip).toBeVisible();
   for(const [i,target] of ['none','caption','navigation'].entries()){
     await expect(guide).toHaveAttribute('data-spotlight',target);
     await expect(page.locator('#base')).toHaveJSProperty('inert',true);
@@ -26,7 +26,7 @@ for(const [width,height] of [[1440,900],[390,844],[390,660],[320,568],[844,390]]
       await expect(guide).toBeVisible();await expect(page.locator('#index')).toHaveText('01 / 05');
       await expect(page.locator('#detailLayer')).toBeHidden();
     }
-    await advance.click();
+    if(compact){await expect(advance).toHaveText('▷');await expect(advance).toHaveAccessibleName(i===2?'展示へ':'次へ');await card.click({position:{x:8,y:8}});}else await advance.click();
   }
   await expect(guide).toBeHidden();await expect(page.locator('#base')).toHaveJSProperty('inert',false);
   await expect(page.locator('#detail')).toBeFocused();
@@ -46,5 +46,15 @@ test('03b switches copy and skip on resize without advancing or allowing outside
  await expect(page.locator('#speech')).toContainText('Atelier');await page.locator('#skip').focus();
  await page.setViewportSize({width:390,height:844});await expect(page.locator('#speech')).toHaveText('ようこそ、仮の展示室へ。');await expect(page.locator('#advance')).toBeFocused();
  await page.mouse.click(100,100);await expect(page.locator('#welcome')).toBeVisible();await expect(page.locator('#speech')).toHaveText('ようこそ、仮の展示室へ。');
- await page.setViewportSize({width:1440,height:900});await expect(page.locator('#speech')).toContainText('Atelier');await expect(page.locator('#skip')).toBeVisible();
+ await page.setViewportSize({width:1440,height:900});await expect(page.locator('#speech')).toContainText('Atelier');await expect(page.locator('#skip')).toBeVisible();await expect(page.locator('#advance')).toHaveText('次へ →');
+});
+
+test('03c the entire compact card advances exactly one step, including keyboard and final action',async({page})=>{
+ await page.setViewportSize({width:390,height:844});await page.goto('./');await page.locator('#enter').click();
+ const card=page.locator('#welcome .dialogue'),advance=page.locator('#advance');
+ const surface=await card.evaluate(el=>{const r=el.getBoundingClientRect(),b=el.querySelector('#advance');return [[8,8],[r.width-8,8],[8,r.height-8],[r.width-8,r.height-8],[r.width/2,r.height/2]].every(([x,y])=>b?.contains(document.elementFromPoint(r.left+x,r.top+y)));});
+ expect(surface).toBe(true);await expect(advance).toHaveText('▷');
+ await card.click({position:{x:8,y:8}});await expect(page.locator('#speech')).toHaveText('額縁の解説ボードから詳しく読めます。');
+ await advance.focus();await page.keyboard.press('Space');await expect(page.locator('#speech')).toHaveText('左右の矢印で展示を切り替えられます。');
+ await expect(advance).toHaveAccessibleName('展示へ');await page.keyboard.press('Enter');await expect(page.locator('#welcome')).toBeHidden();await expect(page.locator('#detail')).toBeFocused();
 });
