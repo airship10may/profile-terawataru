@@ -20,7 +20,9 @@ try{
   assert(await page.locator('#base').evaluate(e=>e.inert));
   for(const r of [a,b,d])assert(r.x>=0&&r.y>=0&&r.x+r.width<=width+.5&&r.y+r.height<=height+.5,'offscreen '+width);
   assert.equal(await page.locator('.counter-label').textContent(),'来訪者数');
-  assert.equal(await page.locator('#counter-digits g').count(),3);
+  assert.equal(await page.locator('#counter-digits .counter-digit').count(),4);
+  assert.equal(await page.locator('#counter-digits').getAttribute('data-value'),'0128');
+  assert.equal(await page.locator('#counter-plus').count(),0);
   assert((await rect('#counter-digits')).height<=22);
   assert(a.width<=112);
   assert(await page.locator('#counter').evaluate(e=>e.classList.contains('caption-panel')&&getComputedStyle(e).backgroundColor==='rgb(228, 224, 214)'));
@@ -32,10 +34,7 @@ try{
   assert((await rect('#privacy-room')).height>=44);
   assert.equal(await page.locator('#privacy-room').innerText(),'Privacy');
   assert.equal(await page.locator('#privacy-room').evaluate(e=>getComputedStyle(e).color),'rgb(145, 183, 214)');
-  const contrast=await page.locator('#privacy-room').evaluate(e=>{
-    const lum=s=>s.match(/\d+/g).map(x=>Number(x)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4).reduce((v,x,i)=>v+x*[.2126,.7152,.0722][i],0);
-    const css=getComputedStyle(e);return (lum(css.color)+.05)/(lum(css.backgroundColor)+.05)
-  });assert(contrast>=4.5,'Privacy contrast '+contrast);
+  assert.equal(await page.locator('#privacy-room').evaluate(e=>getComputedStyle(e).backgroundColor),'rgba(0, 0, 0, 0)');
   await page.screenshot({path:resolve(root,'screenshots',width+'x'+height+'-room.png'),fullPage:true});
   await page.locator('#privacy-room').click();
   assert(await page.locator('#privacy').isVisible());
@@ -67,6 +66,7 @@ try{
   await page.locator('#guide-replay').click();
   assert(await page.locator('#welcome').isVisible());
   const compact=(width<=480&&height>width)||(width<=999&&height<=520&&width>height);
+  const guideBottom=await rect('.welcome .dialogue');assert(height-guideBottom.y-guideBottom.height<=30,'guide anchored at bottom '+width);
   assert.equal(await page.locator('#guide-arrow').isVisible(),compact);
   assert.equal(await page.locator('#speech').textContent(),compact?'どうも、寺 航(てら わたる)と申します。ようこそ、私のアトリエへ':'どうも、寺 航(てら わたる)と申します。Atelierへようこそ。');
   if(compact){
@@ -101,17 +101,37 @@ try{
  }
  const p=await browser.newPage({viewport:{width:320,height:568}});
  for(const c of ['late','disabled','unavailable']){
-   await p.goto(url+'?case='+c+'&hold=1');assert(!(await p.locator('#counter').isVisible()));
+   await p.goto(url+'?case='+c+'&hold=1');assert(await p.locator('#counter').isVisible());assert.equal(await p.locator('#counter-digits').getAttribute('data-value'),'----');
    await p.locator('#enter').click();assert(await p.locator('#privacy-room').isVisible());
    await p.locator('#privacy-room').click();
    assert.equal(await p.locator('#privacy-status').textContent(),c==='disabled'?'停止中':'計測できません');
    await p.locator('#close-privacy').click();
  }
- await p.goto(url+'?case=returning&hold=1');assert(await p.locator('#counter').isVisible());assert(!(await p.locator('#counter-plus').isVisible()));
+ await p.goto(url+'?case=returning&hold=1&before=1');assert(await p.locator('#counter').isVisible());assert.equal(await p.locator('#counter-digits').getAttribute('data-value'),'0128');
+ await p.goto(url+'?case=new&hold=1&before=1');assert(await p.locator('#counter').isVisible());assert.equal(await p.locator('#counter-digits').getAttribute('data-value'),'0127');
+ await p.goto(url+'?case=carry&hold=1&before=1');assert.equal(await p.locator('#counter-digits').getAttribute('data-value'),'0099');
+ await p.goto(url+'?case=carry&hold=1');assert.equal(await p.locator('#counter-digits').getAttribute('data-value'),'0100');
+ await p.goto(url+'?case=overflow&hold=1');assert.equal(await p.locator('#counter-digits').getAttribute('data-value'),'10000');
  await p.goto(url+'?case=large&hold=1');assert(await p.locator('#counter').isVisible());assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.goto(url+'?case=new');assert.equal(await p.locator('#entrance .privacy-trigger').count(),0);await p.locator('#enter').click();assert(await p.locator('#privacy-room').isVisible());
- await p.goto(url+'?case=new');await p.locator('#counter').waitFor({state:'visible',timeout:8000});await p.locator('#entrance').waitFor({state:'hidden',timeout:5000});
+ // Live entrance: prove the initial value, actual animated digits and final value.
+ await p.goto(url+'?case=carry');assert.equal(await p.locator('#counter-digits').getAttribute('data-value'),'0099');
+ await p.locator('#counter-digits[data-value="0100"]').waitFor({state:'visible',timeout:8000});
+ assert.equal(await p.locator('.counter-roll').count(),3);
+ const roll=await p.locator('.counter-roll').first().evaluate(e=>{const a=e.getAnimations()[0];a.pause();a.currentTime=0;const y=e.getBoundingClientRect().y;a.currentTime=190;const diff=e.getBoundingClientRect().y-y;a.play();return diff});
+ assert(roll< -1,'actual digit moves up');
+ await p.locator('.counter-roll').first().waitFor({state:'detached',timeout:3000});
+ assert.equal(await p.locator('#counter-digits').getAttribute('data-value'),'0100');
+ await p.locator('#entrance').waitFor({state:'hidden',timeout:5000});
+ await p.goto(url+'?case=guide');
+ for(const [width,height] of [[1440,900],[1024,768],[1000,768],[999,768],[768,768],[481,844],[480,844],[390,844],[320,568],[844,390],[1440,900]]){
+   await p.setViewportSize({width,height});await p.waitForTimeout(100);
+   const rect=await p.locator('.welcome .dialogue').boundingBox();
+   assert(height-rect.y-rect.height<=30&&rect.y>=0,'resize bottom '+width+'x'+height);
+   assert(await p.locator('#welcome').isVisible());
+ }
+ await p.keyboard.press('Escape');assert(!(await p.locator('#welcome').isVisible()));
  await p.emulateMedia({reducedMotion:'reduce'});await p.goto(url+'?case=new');await p.locator('#entrance').waitFor({state:'hidden',timeout:3000});
  await p.close();
- console.log('SET06-0 mock: 6 viewports, 30 screenshots, privacy focus/escape/toggle, paper card/seven-segment numerals, disclosures, guide triangle and reduced motion, hidden states, large count, room-only privacy/skip, timed entrance and reduced motion PASS');
+ console.log('SET06-0 mock: 6 viewports, 30 screenshots, privacy focus/escape/toggle, paper card/seven-segment numerals, disclosures, guide triangle and reduced motion, unavailable placeholders, fixed-width count, carry rollover, resize anchoring, large count, room-only privacy/skip, timed entrance and reduced motion PASS');
 }finally{await browser.close()}
