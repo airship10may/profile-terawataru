@@ -20,7 +20,7 @@ const integer=(x:unknown):x is number=>typeof x==='number'&&Number.isSafeInteger
 const digest=(x:unknown):x is string=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x)&&x.length===64;
 export function jstDay(at:number){if(!integer(at)||at>Number.MAX_SAFE_INTEGER-JST_MS)fail('CLOCK');return Math.floor((at+JST_MS)/DAY_MS)*DAY_MS-JST_MS}
 const MARKER="SELECT d.day_start_ms,d.observation_end_ms,d.finalized_at_ms,d.registry_sha256,EXISTS(SELECT 1 FROM daily_metrics m WHERE m.day_start_ms=d.day_start_ms AND m.metric='sessions' AND m.dimension_id='' AND m.subdimension_id='') AS complete FROM daily_metric_days d WHERE d.day_start_ms=?1";
-const MISSING="SELECT EXISTS(SELECT 1 FROM visitor_events e JOIN sessions s USING(session_id) WHERE e.received_at_ms<?1 AND (NOT EXISTS(SELECT 1 FROM daily_metric_days d WHERE d.day_start_ms=e.received_at_ms-(e.received_at_ms+32400000)%86400000) OR NOT EXISTS(SELECT 1 FROM daily_metric_days d WHERE d.day_start_ms=s.started_at_ms-(s.started_at_ms+32400000)%86400000))) OR EXISTS(SELECT 1 FROM sessions s WHERE s.started_at_ms<?1 AND s.last_activity_at_ms<?1 AND NOT EXISTS(SELECT 1 FROM daily_metric_days d WHERE d.day_start_ms=s.started_at_ms-(s.started_at_ms+32400000)%86400000)) AS blocked";
+const MISSING="SELECT EXISTS(SELECT 1 FROM visitor_events e JOIN sessions s USING(session_id) WHERE e.received_at_ms<?1 AND (NOT EXISTS(SELECT 1 FROM daily_metric_days d WHERE d.day_start_ms=e.received_at_ms-(e.received_at_ms+32400000)%86400000 AND EXISTS(SELECT 1 FROM daily_metrics m WHERE m.day_start_ms=d.day_start_ms AND m.metric='sessions' AND m.dimension_id='' AND m.subdimension_id='')) OR NOT EXISTS(SELECT 1 FROM daily_metric_days d WHERE d.day_start_ms=s.started_at_ms-(s.started_at_ms+32400000)%86400000 AND EXISTS(SELECT 1 FROM daily_metrics m WHERE m.day_start_ms=d.day_start_ms AND m.metric='sessions' AND m.dimension_id='' AND m.subdimension_id='')))) OR EXISTS(SELECT 1 FROM sessions s WHERE s.started_at_ms<?1 AND s.last_activity_at_ms<?1 AND NOT EXISTS(SELECT 1 FROM daily_metric_days d WHERE d.day_start_ms=s.started_at_ms-(s.started_at_ms+32400000)%86400000 AND EXISTS(SELECT 1 FROM daily_metrics m WHERE m.day_start_ms=d.day_start_ms AND m.metric='sessions' AND m.dimension_id='' AND m.subdimension_id=''))) AS blocked";
 const BACKLOG="SELECT EXISTS(SELECT 1 FROM session_open_receipts WHERE received_at_ms<?1) AS receipts,EXISTS(SELECT 1 FROM visitor_events WHERE received_at_ms<?2) AS events,EXISTS(SELECT 1 FROM sessions WHERE started_at_ms<?2 AND last_activity_at_ms<?2) AS sessions,EXISTS(SELECT 1 FROM visitors WHERE last_seen_at_ms<?2) AS visitors";
 export interface MaintenanceOptions{
  db:D1Binding;analyticsSql:string;now:()=>number;
@@ -42,7 +42,7 @@ export async function createMaintenance(o:MaintenanceOptions){
  async function batch(s:D1Statement[]):Promise<D1Result[]>{
   gate();
   try{const r=await o.db.batch(s);if(r.length!==s.length||r.some(x=>x.success!==true||!Array.isArray(x.results)))fail('DB_UNAVAILABLE');return r}
-  catch{fail('DB_UNAVAILABLE')}
+  catch{return fail('DB_UNAVAILABLE')}
  }
  function row(r:D1Result):Record<string,unknown>{if(r.results.length!==1||!r.results[0]||typeof r.results[0]!=='object')return fail('DB_UNAVAILABLE');return r.results[0] as Record<string,unknown>}
  function boolean(x:unknown){if(x!==0&&x!==1)fail('DB_UNAVAILABLE');return x===1}

@@ -49,15 +49,24 @@ try{
  assert.deepEqual(await m.archive(start+day),{day:start+day,status:'finalized'});
  assert.equal((await q("SELECT value FROM daily_metrics WHERE day_start_ms=? AND metric='activity_events' AND dimension_id='enter'",start+day)).value,1);
  // Missing archive blocks raw sweep; no marker invented from expired data.
+ now=start+5*day;assert.deepEqual(await m.archive(start+2*day),{day:start+2*day,status:'finalized'});
+ const saved=(await db.prepare('SELECT * FROM daily_metrics WHERE day_start_ms=?').bind(start+2*day).all()).results;
+ // Synthetic corruption only: remove a complete marker and its metrics from the test DB.
+ // Never do this to repair an operational archive.
+ await db.batch([db.prepare('DELETE FROM daily_metrics WHERE day_start_ms=?').bind(start+2*day),db.prepare('DELETE FROM daily_metric_days WHERE day_start_ms=?').bind(start+2*day)]);
  now=start+368*day;const blocked=await m.sweep();
  assert.equal(blocked.archiveBlocked,true);assert.equal(blocked.stopRequired,true);assert.equal(await n('visitor_events'),107);
  await reject(m.archive(start+2*day),'RAW_INCOMPLETE');
  assert.deepEqual(await m.sweepReceipts(2),{removed:2});assert.equal(await n('session_open_receipts'),1);
  assert.deepEqual(await m.sweepReceipts(),{removed:1});
- // Local synthetic recovery: create the missing day at a valid earlier clock
- // on a separate adapter, modeling a known-complete history before expiration.
- const recovery=await createMaintenance({...opts,now:()=>start+5*day});
- assert.deepEqual(await recovery.archive(start+2*day),{day:start+2*day,status:'finalized'});
+ // Restore the exact previously captured synthetic snapshot, not a backdated raw recalculation.
+ await db.prepare('INSERT INTO daily_metric_days VALUES(?,?,?,?)').bind(start+2*day,start+5*day,start+5*day,hash(registry)).run();
+ for(let i=0;i<saved.length;i+=50)await db.batch(saved.slice(i,i+50).map(r=>db.prepare('INSERT INTO daily_metrics VALUES(?,?,?,?,?,?)').bind(r.day_start_ms,r.metric,r.dimension_id,r.subdimension_id,r.value,r.denominator)));
+ // Partial marker is also blocked.
+ const key=saved.find(r=>r.metric==='sessions'&&r.dimension_id==='');
+ await db.prepare("DELETE FROM daily_metrics WHERE day_start_ms=? AND metric='sessions'").bind(start+2*day).run();
+ assert.equal((await m.sweep()).archiveBlocked,true);assert.equal(await n('visitor_events'),107);
+ await db.prepare('INSERT INTO daily_metrics VALUES(?,?,?,?,?,?)').bind(key.day_start_ms,key.metric,key.dimension_id,key.subdimension_id,key.value,key.denominator).run();
  const one=await m.sweep();assert.equal(one.archiveBlocked,false);assert.equal(one.removed.events,100);assert.equal(one.backlog.events,true);
  assert.equal(await n('visitor_events'),7);assert.equal(await total(),3);
  const two=await m.sweep();assert.equal(two.removed.events,7);assert.equal(two.backlog.events,false);assert.equal(await n('visitor_events'),0);assert.equal(await n('event_aliases'),0);assert.equal(await n('sessions'),0);assert.equal(await n('visitors'),0);assert.equal(await total(),3);
