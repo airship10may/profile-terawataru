@@ -1,5 +1,5 @@
 # SET06-1 — BE契約確定・Worker骨格（実装前レビュー）
-Status: SET06-1c SELF-REVIEW CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
+Status: SET06-1c BOUNDARY QA PASS / SET06-1 COMPLETE (LOCAL) / SET06-2 READY / REAL COLLECTION BLOCKED
 Date: 2026-12-06 JST
 Basis: 05-2/05-3/05-4/05-5, 06-0 revision 4 approved. This document is a candidate, not the final contract.
 ## 1. 承認済みUIから確定した要求
@@ -43,3 +43,7 @@ infra/telemetry/ を新設。既存infra/release/worker.ts・Cloudflare設定・
 
 ## 11. 06-1c 自己査読（別観点、独立人員の査読ではない）
 R61: 旧handlerは最終policy確認後にservice内hash待ちがあり、設定/Origin/release変更時に旧判定でdispatchし得た。hash準備を先行し、最終region await後に同期config・origin・adapter・release/registry fingerprint・時計/abortを確認して直接repo呼出。GETもrate後に再確認。既にdispatch済みのD1処理の取消・全世界即時停止を保証しない。R62: stream無限待ち/小chunk大量を防ぐ固定16KiB buffer、chunk上限、全体読込3s（503）、signal abort（400）、cancel/cleanup。実HTTP runtimeの制約は06-2。R63: UUID末尾改行、数値overflow、prototype/duplicate key、strict JSON境界を追加。R64: release registryのID一意性・参照整合・semantic fingerprint固定、同一hash名でも変更を拒否。manifestの真正性・実buildとの結合は未実装、信頼済みadapterに依存。R65: テストもtsc対象に含める。R66: DB adapterがdispatch後に失敗する場合の不確実性は冪等receiptに委ねる。fake repoでDB rollbackを主張せず、06-2で実D1結合を検証。R67: 実rate limiterの閾値/原子的cost・IP/地域信頼境界、adapter待ち上限、ログ設定、legal policyは06-2/07のgate。変更はlocal-only。型検査・追加敵対試験・既存回帰を実行する。
+
+## 12. 06-1c 検証結果・06-2引渡し
+[Boundary run47659627595](https://github.com/airship10may/profile-terawataru/actions/runs/47659627595) success（16830f3, job146113945331）。TypeScript本体＋試験strict型検査PASS、Vitest 70/70（47＋23件）PASS。stream timeout/abort/cancel/実byte上限/length mismatch、末尾改行UUID・strict JSON、registry異常・処理中変更、policy/Origin/release/clock/adapter撤回、GET stale true、canonical digest・応答再送、秘密情報非露出。06-1bの通常CI/static候補/DB設計も成功確認済み。06-1c関連CIの記録時点: Atelier telemetry boundary (local only) 47659627595: success; Atelier CI (no deploy) 47659627525: in_progress; Atelier Cloudflare static candidate (no deploy) 47659627532: in_progress; Atelier DB design (SQLite and local D1) 47659627537: success。未完了runを合格扱いしない。
+06-1のローカル開発前提の契約・Worker骨格・自己査読を完了。06-2は(1) D1 repository adapter（prepared statements・atomic batch・型/行数検証・エラー分類、receipt再送）、(2) local Worker HTTP runtime fixtureとtrusted adapters（合成データのみ、実CFのregion/IP/limiter/manifest bindingとは分離）、(3) HTTP→D1結合試験・同時登録/rollback/期限/20event・meta再計測の順を候補とする。実Cloudflareリソース、公開Worker配線、実計測、FE、UIは未着手。独立した第三者査読、DB dispatch後の取消不可・アダプタ待ち上限・実環境のrate/法令/運用承認・権限検証は後続。main/Staging/production/実D1の変更なし。
