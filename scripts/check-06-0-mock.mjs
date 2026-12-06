@@ -28,9 +28,14 @@ try{
   assert(await page.locator('#counter').evaluate(e=>e.classList.contains('caption-panel')&&getComputedStyle(e).backgroundColor==='rgb(228, 224, 214)'));
 
   await page.screenshot({path:resolve(root,'screenshots',width+'x'+height+'-entrance.png')});
+  await page.goto(url+'?case=new&hold=1&before=1');
+  assert.equal(await page.locator('#counter-digits').getAttribute('data-value'),'0127');
+  assert(await page.locator('#counter').isVisible());
+  await page.screenshot({path:resolve(root,'screenshots',width+'x'+height+'-entrance-before.png')});
   await page.locator('#enter').click();
   assert(await page.locator('#privacy-room').isVisible());
   assert.equal(await page.evaluate(()=>document.activeElement.id),'room-title');
+  assert.equal(await page.locator('#room-title').evaluate(e=>getComputedStyle(e).outlineStyle),'none');
   assert(!(await page.locator('#privacy-room').evaluate(e=>e.matches(':focus-visible'))));
   assert(await page.locator('.artwork-image').evaluate(i=>i.complete&&i.naturalWidth>0));
   assert((await rect('#privacy-room')).height>=44);
@@ -126,14 +131,16 @@ try{
  assert.equal(await p.locator('#counter-digits').getAttribute('data-value'),'0100');
  await p.locator('#entrance').waitFor({state:'hidden',timeout:5000});
  await p.goto(url+'?case=guide');
+ await p.locator('#advance').click();
  for(const [width,height] of [[1440,900],[1024,768],[1000,768],[999,768],[768,768],[481,844],[480,844],[390,844],[320,568],[844,390],[1440,900]]){
    await p.setViewportSize({width,height});await p.waitForTimeout(100);
    const rect=await p.locator('.welcome .dialogue').boundingBox();
    assert(height-rect.y-rect.height<=30&&rect.y>=0,'resize bottom '+width+'x'+height);
    assert(await p.locator('#welcome').isVisible());
+   assert.equal(await p.locator('#speech').textContent(),'ここでは、私を知ってもらうために、私の構成要素を絵画として紹介しています。');
  }
  await p.keyboard.press('Escape');assert(!(await p.locator('#welcome').isVisible()));
  await p.emulateMedia({reducedMotion:'reduce'});await p.goto(url+'?case=new');await p.locator('#entrance').waitFor({state:'hidden',timeout:3000});
  await p.close();
- console.log('SET06-0 mock: 6 viewports, 30 screenshots, privacy focus/escape/toggle, paper card/seven-segment numerals, disclosures, guide triangle and reduced motion, unavailable placeholders, fixed-width count, carry rollover, resize anchoring, large count, room-only privacy/skip, timed entrance and reduced motion PASS');
+ console.log('SET06-0 mock: 6 viewports, 36 screenshots, privacy focus/escape/toggle, paper card/seven-segment numerals, disclosures, guide triangle and reduced motion, unavailable placeholders, fixed-width count, carry rollover, resize anchoring, large count, room-only privacy/skip, timed entrance and reduced motion PASS');
 }finally{await browser.close()}

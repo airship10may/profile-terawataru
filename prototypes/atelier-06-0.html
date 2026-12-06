@@ -571,6 +571,8 @@ button:disabled { opacity: .35; cursor: default; }
 @media(prefers-reduced-motion:reduce){.welcome.compact-guide .guide-arrow{animation:none;transform:none}}
 .welcome .guide-arrow[hidden]{display:none!important}
  .privacy-paper .detail-sections {margin:12px 0 16px}
+/* The programmatically focused heading is not a control; keep keyboard focus rings on all actual controls. */
+#room-title:focus {outline:none}
 /* Revision 4: anchor the guide to the bottom across every breakpoint. */
 .welcome {align-items:flex-end;padding-bottom:max(12px,env(safe-area-inset-bottom));}
 @media(min-width:1000px) and (min-height:521px){.welcome{padding-bottom:max(28px,env(safe-area-inset-bottom))}}
