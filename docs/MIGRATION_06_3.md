@@ -1,5 +1,5 @@
 # SET06-3 — FE計測基盤
-Status: SET06-3c OBSERVER CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
+Status: SET06-3c OBSERVER QA PASS / SET06-3 COMPLETE (LOCAL) / SET06-4 READY / REAL COLLECTION BLOCKED
 Date: 2026-12-06 JST
 ## 作業分割
 06-3a: storage + transport（今回）。06-3b: coordinator（eligibility, generation, session lifecycle, 40件queue/20件batch/2秒flush, stop/abort/跨tab再読込, pagehide keepalive）。06-3c: E01〜E07 observerとhook契約・可視時間・遷移/回帰、統合査読。06-4で既存controller/UIに接続。src/app/public-entry.tsはまだ変更しない。
@@ -33,3 +33,7 @@ Date: 2026-12-06 JST
 - Coordinator.activityの戻り値をcurrent generation利用可否とし、idle更新中に旧sessionへ新規操作を誤投入しない。renewing latchで二重終了抑止。runtimeが状態通知/終了hookをobserverへ接続。イベントhook呼出は表示確定後、実DOMへの接続・userInitiatedの取得とtoggleの初期化抑止・ID mappingは06-4で検証する。テストは合成状態・既存state reducer・模擬API、実データなし。
 
 初回run47662801487のstrict型検査でJSON推論によるsectionIdのunknown型を検出し、文字列判定を追加。追加査読で初回案内中のlate activationのauto区別、clock異常時も確定UI状態/hidden/pagehideを保持、sessionEndingのfinally処理を追加。runtime→実transport→backend eventsInputによる全6イベント種別の契約照合を追加（D1未接続のfake fetch、実DB結合は06-2で検証済み、製品全体は07）。
+
+## 06-3c 最終結果・06-4引渡し
+[run47662965829](https://github.com/airship10may/profile-terawataru/actions/runs/47662965829) success、対象6bb36a4、job146124453007。strict型検査・Vitest 71/71（transport28、coordinator26、observer/runtime17）、Chromium実IndexedDB 2tab/24並行回帰PASS。実state reducer→observer、初回/再訪/案内途中late activation・移動・詳細再開・section/全link source、無効ID/非信頼操作、0/上限/foreground積算、停止/再許可/idle旧duration/新generation、pagehide/bfcache、例外隔離、runtime→transport→BE eventsInput全6種の検証成功。初回型検査不備は修正済み。06-3b通常CI/static候補成功確認。今回関連CI: Atelier CI (no deploy) 47662965802 in_progress; Atelier Cloudflare static candidate (no deploy) 47662965881 in_progress; Atelier telemetry boundary (local only) 47662965857 success; Atelier telemetry frontend (local only) 47662965829 success。未完了runをPASS扱いしない。
+06-4は06-0改訂4の承認済みUIを実コンポーネントに統合する工程。分割候補: 06-4a guide/card位置・文言・三角動き、06-4b entrance counter（初回登録前後値・380ms roll・deadline/skip/reduced motion・欠測----）、06-4c Privacy室内限定/transparent/2collapse/停止設定/既存focus契約、06-4d controller/runtime hook実DOM統合と回帰。observerのhookは確定dispatch後のstate+registry IDを渡し、初期再描画・programmatic details toggle・二重clickを除外。native details の開閉と実操作の因果、trusted anchorのclick/auxclick、privacyの排他・focus、visibility/pagehide/pageshow/destroyの後始末、ready前の遡及なしを実ブラウザで検証。旧sessionに投入しないactivity戻り値を利用する。registryは現在の承認済みcontentSha256、改訂原稿を採用する際はmanifest/hashとregistryを更新しIDを維持。default disabled、実サーバ許可条件未承認・本番収集OFF、実D1/公開Worker/デプロイ・法令・保持・削除方針の最終判断は後続。第三者査読・実機未実施。main/staging/prod/実DB/実計測は未変更。
