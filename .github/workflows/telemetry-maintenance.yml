@@ -1,0 +1,26 @@
+name: Atelier telemetry maintenance (local only)
+on:
+  push:
+    branches: ['feature/atelier-v2.0.0']
+    paths: ['infra/telemetry/**','infra/poc/telemetry-maintenance*','docs/design/**','migrations/**','.github/workflows/telemetry-maintenance.yml']
+permissions:
+  contents: read
+jobs:
+  maintenance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc -p infra/telemetry/tsconfig.json
+      - run: python3 tests/design/ddl_statements.py > infra/poc/ddl-statements.json
+      - run: |
+          cd infra/poc
+          echo '94fb2a0ef3667ec5c28f413480a858f052824d4ca6add1bc765155aafa872be1  package-lock.json' | sha256sum -c -
+          npm ci --no-audit --no-fund
+          node telemetry-maintenance-spike.mjs
