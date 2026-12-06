@@ -1,6 +1,6 @@
 import {createMaintenance,jstDay,DAY_MS} from './maintenance';
 import {createMonitorStore} from './monitor-store';
-import {MONITOR,type Sample} from './monitor';
+import {MONITOR,observe,type Sample,type MonitorState} from './monitor';
 import type {D1Binding,D1Statement,D1Result} from './d1-repository';
 import contract from '../../docs/design/telemetry-contract.json';
 export const CRON='*/5 * * * *',INTERVAL=300000;
@@ -63,11 +63,19 @@ export function createSchedulerStore(db:D1Binding,now:()=>number){
     return r.slice(1);
    }};
   },
-  async finish(revision:number,s:SchedulerState){
-   const t=clock(now);if(t<s.lastNowMs)return fail();
-   const next=decode({...s,lastNowMs:t});
-   const r=one((await batch(db,[db.prepare('UPDATE telemetry_scheduler_state SET running=0,revision=revision+1,state_json=?1 WHERE id=1 AND revision=?2 AND running=1 RETURNING revision').bind(JSON.stringify(next),revision)]))[0]!);
-   if(r.revision!==revision+1)return fail();
+  async finish(revision:number,s:SchedulerState,prior:{revision:number;serialized:string},decision:MonitorState){
+   const t=clock(now);if(t<s.lastNowMs||t<decision.decisionAtMs||prior.revision>=MAX||revision>=MAX)return fail();
+   const next=decode({...s,lastNowMs:t}),serialized=JSON.stringify(decision);
+   if(serialized.length>16384)return fail();
+   // Both compare-and-swap predicates are evaluated inside the transaction.
+   // A competing stop, interrupted lock or failed update must never publish a fresh lease.
+   const guard="SELECT CASE WHEN EXISTS(SELECT 1 FROM telemetry_scheduler_state WHERE id=1 AND revision=?1 AND running=1) AND EXISTS(SELECT 1 FROM telemetry_operational_state WHERE id=1 AND revision=?2 AND state_json=?3) THEN 1 ELSE abs(-9223372036854775808) END AS permitted";
+   const r=await batch(db,[
+    db.prepare(guard).bind(revision,prior.revision,prior.serialized),
+    db.prepare('UPDATE telemetry_operational_state SET revision=revision+1,state_json=?1 WHERE id=1 AND revision=?2 RETURNING revision').bind(serialized,prior.revision),
+    db.prepare('UPDATE telemetry_scheduler_state SET running=0,revision=revision+1,state_json=?1 WHERE id=1 AND revision=?2 AND running=1 RETURNING revision').bind(JSON.stringify(next),revision)
+   ]);
+   if(one(r[0]!).permitted!==1||one(r[1]!).revision!==prior.revision+1||one(r[2]!).revision!==revision+1)return fail();
   }
  };
 }
@@ -143,8 +151,10 @@ export function createScheduler(o:SchedulerOptions){
    const evidence=await getUsage(o.usage),at=checkedNow();
    if(o.approved()!==true)throw Error('SCHEDULER_DISABLED');
    const sample=usageSample(evidence,s,at);
-   const decision=await monitor.sample(sample);
-   await store.finish(lock.revision,s);
+   const prior=await monitor.read();
+   const decision=observe(prior.state,sample,checkedNow());
+   if(o.approved()!==true)throw Error('SCHEDULER_DISABLED');
+   await store.finish(lock.revision,s,prior,decision);
    return {status:'completed' as const,archiveThroughDayMs:s.archiveThroughDayMs,stopped:decision.latchedReasons.length>0,sourceAvailable:sample!==null};
   }catch{
    // Do not unlock after an uncertain operation or state failure. Human

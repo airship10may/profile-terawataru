@@ -5,9 +5,9 @@ import {fileURLToPath} from 'node:url';
 import {Miniflare} from 'miniflare';
 import {rolldown} from 'rolldown';
 const root=new URL('../../',import.meta.url),read=p=>readFileSync(new URL(p,root),'utf8');
-const bundle=await rolldown({input:fileURLToPath(new URL('infra/telemetry/maintenance.ts',root)),platform:'node'});
+const bundle=await rolldown({input:fileURLToPath(new URL('infra/poc/maintenance-audit-entry.ts',root)),platform:'node'});
 let code;try{const out=await bundle.generate({format:'es'});assert.equal(out.output.length,1);code=out.output[0].code}finally{await bundle.close()}
-const {createMaintenance,DAY_MS:day,jstDay}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+const {createMaintenance,DAY_MS:day,jstDay,auditArchive}=await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
 const mf=new Miniflare({workers:[{config:{name:'local-maintenance',compatibilityDate:'2026-11-19',manifest:{mainModule:'index.js',modules:{'index.js':{type:'esm',contents:'export default {fetch(){return new Response("local only")}}'}}},env:{DB:{type:'d1',id:'local-maintenance'}},exports:{}}}]});
 try{
  const db=await mf.getD1Database('DB');await db.batch(JSON.parse(read('infra/poc/ddl-statements.json')).map(s=>db.prepare(s)));
@@ -67,11 +67,23 @@ try{
  await db.prepare("DELETE FROM daily_metrics WHERE day_start_ms=? AND metric='sessions'").bind(start+2*day).run();
  assert.equal((await m.sweep()).archiveBlocked,true);assert.equal(await n('visitor_events'),107);
  await db.prepare('INSERT INTO daily_metrics VALUES(?,?,?,?,?,?)').bind(key.day_start_ms,key.metric,key.dimension_id,key.subdimension_id,key.value,key.denominator).run();
+ const days=[0,1,2].map(i=>({day:start+i*day,registryJson:registry,sha:hash(registry)}));
+ const audit=await auditArchive(db,days,now);assert.equal(audit.days,3);
+ await assert.rejects(auditArchive(db,[days[0],days[2]],now));
+ await assert.rejects(auditArchive(db,[{...days[0],sha:'f'.repeat(64)}],now));
+ // A missing non-sessions metric previously passed the basic marker check.
+ const savedView=saved.find(r=>r.metric==='exhibit_views');
+ await db.prepare('DELETE FROM daily_metrics WHERE day_start_ms=? AND metric=? AND dimension_id=? AND subdimension_id=?').bind(savedView.day_start_ms,savedView.metric,savedView.dimension_id,savedView.subdimension_id).run();
+ await assert.rejects(auditArchive(db,days,now));
+ await db.prepare('INSERT INTO daily_metrics VALUES(?,?,?,?,?,?)').bind(savedView.day_start_ms,savedView.metric,savedView.dimension_id,savedView.subdimension_id,savedView.value,savedView.denominator).run();
+ assert.deepEqual(await auditArchive(db,days,now),audit);
  const one=await m.sweep();assert.equal(one.archiveBlocked,false);assert.equal(one.removed.events,100);assert.equal(one.backlog.events,true);
  assert.equal(await n('visitor_events'),7);assert.equal(await total(),3);
  const two=await m.sweep();assert.equal(two.removed.events,7);assert.equal(two.backlog.events,false);assert.equal(await n('visitor_events'),0);assert.equal(await n('event_aliases'),0);assert.equal(await n('sessions'),0);assert.equal(await n('visitors'),0);assert.equal(await total(),3);
  assert.deepEqual((await m.sweep()).removed,{receipts:0,events:0,sessions:0,visitors:0});
  assert.equal((await q("SELECT value FROM daily_metrics WHERE day_start_ms=? AND metric='sessions'",start)).value,2);
+ assert.deepEqual(await auditArchive(db,days,now),audit);
+ console.log('ARCHIVE_AUDIT_PASS '+JSON.stringify(audit));
  now--;await reject(m.sweep(),'CLOCK');approved=false;await reject(m.sweep(),'DISABLED');
  console.log('MAINTENANCE_PASS '+JSON.stringify({archiveDays:await n('daily_metric_days'),rawEventsDeleted:107,firstSweep:one.removed,secondSweep:two.removed,counter:await total(),blocked:true,rollback:true}));
 }finally{await mf.dispose()}

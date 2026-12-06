@@ -30,11 +30,28 @@ try{
  now+=day;const broken=createScheduler({...opts,analyticsSql:'SELECT missing_column FROM missing_table'});await broken.run(tick());assert.equal((await a.read()).state.archiveThroughDayMs,complete.archiveThroughDayMs);assert.equal((await a.read()).state.archiveFailures,1);
  now+=INTERVAL;await broken.run(tick());assert.equal((await a.read()).state.archiveFailures,2);assert.ok((await op()).latchedReasons.includes('ARCHIVE_FAILURE'));
  now+=INTERVAL;await a.run(tick());assert.equal((await a.read()).state.archiveFailures,0);assert.equal(await count('daily_metric_days'),3);
+ // A failed final transaction must not publish a fresh healthy lease.
+ const old=(await op()).sample.measuredAtMs;
+ now+=INTERVAL;let injected=false;
+ const proxy={prepare:s=>db.prepare(s),async batch(stmts){
+   if(stmts.length===3&&!injected){ // identify finish by checking that prior maintenance has run
+     // The archive is already current; only final publish uses a 3-statement batch
+     // in this tick (receipt sweep and read each use two including lock guard).
+     injected=true;
+     // Force the final statement to fail after the candidate monitor update.
+     return db.batch([stmts[0],stmts[1],db.prepare('SELECT abs(-9223372036854775808)')]);
+   }
+   return db.batch(stmts);
+ }};
+ await assert.rejects(createScheduler({...opts,db:proxy}).run(tick()));
+ assert.equal(injected,true);assert.equal((await op()).sample.measuredAtMs,old);
+ assert.ok((await op()).latchedReasons.includes('MANUAL_STOP'));assert.equal((await a.read()).running,true);
+ await db.prepare('UPDATE telemetry_scheduler_state SET running=0,revision=revision+1 WHERE id=1').run();
  // Simulate interrupted invocation holding a persistent lock; never auto-steal.
  await db.prepare('UPDATE telemetry_scheduler_state SET running=1,revision=revision+1 WHERE id=1').run();
  now+=INTERVAL;assert.equal((await b.run(tick())).status,'skipped');assert.equal((await a.read()).running,true);
  // Explicit synthetic offline repair; never do this automatically in production.
  await db.prepare('UPDATE telemetry_scheduler_state SET running=0,revision=revision+1 WHERE id=1').run();
  now-=2*INTERVAL;await assert.rejects(a.run(tick()));assert.ok((await op()).latchedReasons.includes('CLOCK')||(await op()).latchedReasons.includes('MANUAL_STOP'));
- console.log('SCHEDULER_D1_PASS bootstrap / contiguous archive / duplicate and overlap / receipt / daily sweep / missing source / failure count and retry / persistent lock / rollback clock');
+ console.log('SCHEDULER_D1_PASS bootstrap / contiguous archive / duplicate and overlap / receipt / daily sweep / missing source / failure count and retry / persistent lock / rollback clock / atomic final publication');
 }finally{await mf.dispose()}
