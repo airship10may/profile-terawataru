@@ -148,6 +148,8 @@ try{
   const expected=[...registry.common,...registry.exhibits.flatMap(e=>e.links)].map(l=>l.id).sort();
   assert.deepEqual((await all("SELECT DISTINCT link_id FROM visitor_events WHERE event_type='link_click' ORDER BY link_id")).map(r=>r.link_id),expected);
   console.log('SET07_ALL_HOOKS_PASS 7 exhibits / 13 sections / 12 links / keyboard / middle click');
+  // Return from the final exhibit so the later stopped-tab move is real.
+  await p.locator('#prev').click();await sleep(2100);
  }
  // A second tab reuses the persistent visitor and canonical session, not a new count.
  const p2=await ctx.newPage();await p2.goto(address);await waitValue(p2,'0001');await enter(p2);

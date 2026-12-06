@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory() as td:
             db.execute("INSERT INTO daily_metrics SELECT ?,metric,dimension_id,subdimension_id,value,denominator FROM daily_metrics WHERE day_start_ms=?",(start,representative))
     archive_bytes=(db.execute("PRAGMA page_count").fetchone()[0]-base_pages)*page_size
     archive_rows=db.execute("SELECT count(*) FROM daily_metrics").fetchone()[0]
-    print("CAPACITY_ARCHIVE "+json.dumps({"days":365,"rows":archive_rows,"additionalBytes":archive_bytes,"projected50PerDay365RawBytes":round(slope*18250),"projected50WithArchiveBytes":round(slope*18250)+archive_bytes,"note":"7 actual active-day reports at 50 sessions/day, copied aggregate shapes for remaining 358 days; aliases excluded"}))
+    print("CAPACITY_ARCHIVE "+json.dumps({"days":365,"rows":archive_rows,"additionalBytes":archive_bytes,"projected50PerDay365RawBytes":round(slope*18250),"projected50WithArchiveBytes":round(slope*18250)+archive_bytes,"note":"7 actual active-day reports at 50 sessions/day, copied aggregate shapes for remaining 358 days; one alias/session included"}))
     assert db.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
     def timed_report(days):
         args=(START,START+days*DAY,START+(days+2)*DAY,REG)
