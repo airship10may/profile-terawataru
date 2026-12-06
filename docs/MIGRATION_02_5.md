@@ -1,5 +1,5 @@
 # SET02-5 — 基盤統合検証
-Status: CONTROL PLANE + LOCAL POC PASS / EXTERNAL ACCESS GATE BLOCKED / SET03 local preparation only
+Status: CONTROL PLANE + LOCAL POC + ANONYMOUS HTTP PASS / authenticated and static-asset gates pending
 Date: 2026-12-06 JST
 Base: 388f59d9248ef2b684259a2784102a5f34aaf722; main remains c5b5ed1410c82ceca4e81a45822999c582022f91.
 ## 実測
@@ -22,3 +22,6 @@ Base: 388f59d9248ef2b684259a2784102a5f34aaf722; main remains c5b5ed1410c82ceca4e
 - 本人はAccessにログインして「Atelier staging probe」を確認し、プライベートブラウズでログイン要求を確認。メールやOTPをチャットへ貼らない。別ユーザーの否定試験は03で確認。
 ## 移行ゲート
 02-5は統合記録作成まで。02全体をPASSとはしない。03-1のソース・ビルド・ローカルQA準備は許可、実原稿・実画像のStaging配置は匿名拒否と認証許可および無害Static Assetsでの保護実測後。04でprebuilt/CI/安全な保管経路、05でDB binding・権限分離、07で再検証、08承認までprod公開禁止。ドメイン購入済みだがDNS変更なし。365日保持は提案のまま。今回Cloudflare GETのみ、main/Pages不変。
+
+## 追加実測
+本人がRepository secret ATELIER_STAGING_ORIGINを登録。run 47635654702 attempt1はsecret未設定でexit2、attempt2 job146039268532 completed success。ログで /, /probe.svg, /api/health 全件 HTTP302 Access login redirect / probeExposed=false / PASS。認証後閲覧、未許可ユーザー、実Static Assets、CI Service Auth、DB権限境界は未実施。03-1のローカル静的移行を開始、実原稿のStaging配信禁止を維持。

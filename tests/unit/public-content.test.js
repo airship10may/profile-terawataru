@@ -53,3 +53,20 @@ describe('static metadata',()=>{
   });
   it('rejects unexpected template',()=>expect(()=>injectMetadata('<html></html>',content)).toThrow());
 });
+
+import {staticTarget} from '../../scripts/static-target.mjs';
+describe('static migration target',()=>{
+  it('preserves Pages and fixture path',()=>{
+    for(const mode of ['production','development','fixture'])expect(staticTarget(mode)).toEqual({base:'/profile-terawataru/',siteUrl:'https://airship10may.github.io/profile-terawataru/'});
+  });
+  it('uses root and canonical domain only in explicit Cloudflare mode',()=>{
+    const target=staticTarget('cloudflare-static');
+    expect(target.base).toBe('/');
+    const result=injectMetadata(readFileSync('index.html','utf8'),content,target.siteUrl);
+    expect(result).toContain('rel="canonical" href="https://atelier.10may.net/"');
+    expect(result).toContain('property="og:url" content="https://atelier.10may.net/"');
+    expect(result).toContain('https://atelier.10may.net/assets/ogp.jpg');
+    expect(result).not.toContain('airship10may.github.io/profile-terawataru/');
+  });
+  it.each([undefined,'','stagin','prod','__proto__'])('rejects unknown mode %s',mode=>expect(()=>staticTarget(mode)).toThrow('Unknown static build mode'));
+});

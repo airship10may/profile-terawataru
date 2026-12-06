@@ -1,0 +1,30 @@
+name: Atelier Cloudflare static candidate (no deploy)
+on:
+  push:
+    branches: ['feature/atelier-v2.0.0']
+    paths: ['vite.config.mjs','scripts/**','tests/unit/**','src/**','public/**','.github/workflows/cloudflare-static.yml']
+permissions:
+  contents: read
+jobs:
+  static-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: '.nvmrc'
+      - run: npm ci
+      - run: npm run test:unit
+      - run: npm run check:release
+      - run: npx --no-install vite build --mode cloudflare-static --outDir dist-cloudflare
+      - run: node scripts/check-cloudflare-static.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cloudflare-static-candidate
+          path: |
+            dist-cloudflare/
+            public-qa/cloudflare-static-manifest.json
+          retention-days: 3
