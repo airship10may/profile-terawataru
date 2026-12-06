@@ -56,3 +56,6 @@ R51/52/53/54/55は設計修正済み、CIで確認。R56/57/58/59/60は条件付
 - [DB design run47649345765](https://github.com/airship10may/profile-terawataru/actions/runs/47649345765) success。対象9b174554。SQLite job146081567366 46/46 PASS（05-4の40件＋6件）。local D1 job146081567153 PASS（counter欠落時既存/replay rollback、既存batch/alias/集計/削除）。Cloudflare PoC local run47649345752 success。通常CI run47649345882: in_progress/pending at record time。05-4通常CI run47648869738 success。
 - 05-5容量再計測: 2,000sessions/40,000events 21,909,504B、5,000sessions/100,000events 54,800,384B、増分10,964B/session。50/day×365 raw 200,086,187B＋日次47,085行 2,469,888B＝202,556,075B (約202.6MB)、250MB予算まで約47.4MB。alias/credential/将来拡張を除く合成SQLite外挿。7 active days実集計＋358日のrow shape複製。前工程201.6MBから更新。local D1 archive 2 queries/1,178 reads/121 writes、sweep 4 queries/188 reads/26 writes（21 enterの小規模fixture）。実cloud費用/負荷保証ではない。
 - SET05作業完了。06-0は本人UI指示・mock合意のみ開始可能。P01〜P03は承認前、実装/公開のゲートを維持。独立査読・実機・実D1・法適用確認は未実施。
+
+## 06-0改訂3との整合（未承認の方針）
+本人指示で入口Privacy撤去・展示室のみ。独立削除/問い合わせ項目はmockから除き、停止と削除の違いは保持説明内に維持。現行匿名識別子だけでは氏名等から対象を特定/本人確認できないため、P02の独立credential・P03復旧台帳の採否は再検討。法令等で必要な対応をUI簡略化だけで免除としない。入口の先行登録は必要な通知/同意を満たす範囲に限る。未確認なら収集OFF/入口counter非表示。06-1で契約判断、07/08で法適用・通知・公開gate。保持期間も未承認のまま。

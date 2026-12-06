@@ -544,8 +544,7 @@ button:disabled { opacity: .35; cursor: default; }
 @keyframes ink-appear {from{opacity:0}to{opacity:1}}
 .privacy-trigger {display:inline-flex;align-items:center;gap:7px;min-height:44px;border:0;background:none;color:inherit;font-size:12px;padding:8px 0;letter-spacing:.025em}
 .privacy-trigger svg {flex:none}
-.entrance .privacy-trigger {position:absolute;inset-inline-start:max(clamp(16px,4vw,56px),env(safe-area-inset-left));bottom:max(24px,calc(env(safe-area-inset-bottom) + 8px));color:#173448}
-.foot .privacy-trigger {margin-left:0;margin-right:auto;font-size:12px;color:#b7cddd}
+.foot .privacy-trigger {margin-left:-6px;margin-right:auto;font-size:12px;color:#91b7d6;background:#2c4052;padding:8px 6px;border-radius:2px}
 .privacy-paper {padding:24px clamp(18px,4vw,36px);margin:auto;max-width:min(calc(100% - 32px),560px);max-height:min(calc(100dvh - 32px),620px);width:100%;border:1px solid #bdb6a6}
 .privacy-paper:not([open]) {display:none}
 .privacy-paper::backdrop {background:#0a172b91}
@@ -562,7 +561,7 @@ button:disabled { opacity: .35; cursor: default; }
 .privacy-paper .paper-body ul {padding-left:1.4em}
 .privacy-paper .paper-body .preview-note {font-size:12px;color:#566775;margin-top:12px}
 .privacy-paper .close:focus-visible,.privacy-paper .setting-button:focus-visible {outline-color:#15384f}
-@media(max-width:480px){.counter.caption-panel{inset-block-start:max(62px,calc(env(safe-area-inset-top) + 54px));width:100px;padding:10px 8px 7px;gap:4px}.counter-number{height:19px}.entrance .privacy-trigger{bottom:max(78px,calc(env(safe-area-inset-bottom) + 62px))}.privacy-paper{padding:16px 18px}.privacy-paper .paper-head{padding-bottom:4px}}
+@media(max-width:480px){.counter.caption-panel{inset-block-start:max(62px,calc(env(safe-area-inset-top) + 54px));width:100px;padding:10px 8px 7px;gap:4px}.counter-number{height:19px}.privacy-paper{padding:16px 18px}.privacy-paper .paper-head{padding-bottom:4px}}
 @media(max-height:520px) and (min-width:481px){.counter.caption-panel{inset-block-start:max(16px,env(safe-area-inset-top))}.privacy-paper{padding:12px 20px}.privacy-paper .paper-head{padding-bottom:4px}}
 @media(prefers-reduced-motion:reduce){.counter.reveal{animation:none}}
 /* The guide keeps the full native-button hit area; only its blue triangle moves. */
@@ -583,7 +582,6 @@ button:disabled { opacity: .35; cursor: default; }
 <span class="entrance-label">Atelier</span>
 <svg class="trail" viewBox="0 0 160 500" aria-hidden="true"><defs><g id="shoe" fill="currentColor"><path d="M-6.6-9.5C-9.5-15-8-23.8-3-26C1.2-28.5 7.4-25.9 8.2-20C8.9-15.5 5.9-11.1 4-7.2L3.3-3.4L-4.9-3.6Z"/><path d="M-4.9 1.2Q0 .4 4.5 1.7L4.4 8.8Q.1 12-4.8 9Z"/></g></defs><g id="steps"><g class="step" data-start="0" data-end="5.04"><use href="#shoe" transform="translate(68 466) rotate(-6) scale(1 1)"/></g><g class="step" data-start="0.52" data-end="5.18"><use href="#shoe" transform="translate(91 421) rotate(8) scale(-1 1)"/></g><g class="step" data-start="1.01" data-end="5.32"><use href="#shoe" transform="translate(66 370) rotate(-9) scale(1 1)"/></g><g class="step" data-start="1.58" data-end="5.46"><use href="#shoe" transform="translate(92 326) rotate(5) scale(-1 1)"/></g><g class="step" data-start="2.06" data-end="5.60"><use href="#shoe" transform="translate(69 273) rotate(-5) scale(1 1)"/></g><g class="step" data-start="2.58" data-end="5.74"><use href="#shoe" transform="translate(94 226) rotate(10) scale(-1 1)"/></g><g class="step" data-start="3.04" data-end="5.88"><use href="#shoe" transform="translate(67 179) rotate(-7) scale(1 1)"/></g><g class="step" data-start="3.59" data-end="6.02"><use href="#shoe" transform="translate(91 127) rotate(6) scale(-1 1)"/></g><g class="step" data-start="4.08" data-end="6.16"><use href="#shoe" transform="translate(70 83) rotate(-4) scale(1 1)"/></g><g class="step" data-start="4.6" data-end="6.30"><use href="#shoe" transform="translate(92 33) rotate(8) scale(-1 1)"/></g></g></svg>
 <div class="counter caption-panel" id="counter" hidden aria-live="polite" aria-atomic="true"><span class="pin pin-l" aria-hidden="true"></span><span class="pin pin-r" aria-hidden="true"></span><span class="counter-label" title="登録されたブラウザの累計。実人数ではありません。">来訪者数</span><div class="counter-readout"><span class="counter-sr" id="counter-number">128</span><svg class="counter-number" id="counter-digits" viewBox="0 0 60 32" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg><span class="counter-plus" id="counter-plus" aria-hidden="true" hidden>+1</span></div></div>
-<button id="privacy-entry" class="privacy-trigger" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5c0 4.6 3.1 7.8 7.5 10 4.4-2.2 7.5-5.4 7.5-10V6L12 3Z"/><path d="M9 12l2 2 4-4"/></svg><span>Privacy</span></button>
 <button id="enter" class="enter" type="button">入室する →</button>
 </section>
 <section id="welcome" class="layer welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-name" aria-describedby="speech" hidden><div class="welcome-spotlight" hidden aria-hidden="true"></div><div class="welcome-group"><div class="portrait"><img src="../src/assets/portrait.webp" alt=""></div><div class="dialogue"><strong id="welcome-name">てら わたる</strong><div class="speech-stack" id="speech-stack"><p id="speech" aria-live="polite"></p></div><div class="dialog-actions"><button id="guide-skip" type="button">案内をスキップ</button><button class="next" id="advance" type="button" aria-label="次へ"><span id="advance-label">次へ →</span><svg class="guide-arrow" id="guide-arrow" viewBox="0 0 12 12" aria-hidden="true" hidden><path d="M1 1 L11 6 L1 11 Z" fill="currentColor"/></svg></button></div></div></div></section>
@@ -592,9 +590,8 @@ button:disabled { opacity: .35; cursor: default; }
 <div class="paper-body" id="privacy-body" tabindex="0">
 <p>このAtelierでは、展示をよりよくするため、来訪や閲覧の記録を利用する場合があります。設定にかかわらず、すべての展示をご覧いただけます。</p>
 <section class="privacy-settings" aria-labelledby="settings-title"><h3 id="settings-title">閲覧の計測</h3><div class="status-line"><span class="status-value" id="privacy-status" role="status">計測中</span><button class="setting-button" type="button" id="privacy-toggle">計測を停止する</button></div><p id="setting-help">計測を停止すると、このブラウザからの新たな記録の送信を停止します。</p></section>
-<div class="detail-sections" id="privacy-disclosures"><details id="privacy-records"><summary>記録する情報・利用目的</summary><div class="section-content"><p>ブラウザに付与したランダムな識別子、来訪・展示表示・解説の開封・リンクのクリック・展示の滞在時間を、来訪数の把握と展示の改善に利用します。実人数、実際の読了や外部サイト到達を表すものではありません。</p></div></details><details id="privacy-retention"><summary>保存・取り扱い</summary><div class="section-content"><p>閲覧記録は365日、ブラウザ識別子は最終活動から365日を予定しています。個人との対応をなくした集計値は長期保持する案です。処理にはCloudflareを利用します。IPアドレスやブラウザの指紋、入力内容はアプリの記録に保存しません。</p></div></details></div>
-<h3>記録の削除・お問い合わせ</h3><p>計測の停止は、既に保存された記録の削除とは異なります。削除方法と問い合わせ先は、正式公開前に確定します。</p>
-<p class="paper-note preview-note">確認用モック：保存期間・削除手順・公開文言は未承認です。実際の計測・保存・外部送信は行いません。</p>
+<div class="detail-sections" id="privacy-disclosures"><details id="privacy-records"><summary>記録する情報・利用目的</summary><div class="section-content"><p>ブラウザに付与したランダムな識別子、来訪・展示表示・解説の開封・リンクのクリック・展示の滞在時間を、来訪数の把握と展示の改善に利用します。実人数、実際の読了や外部サイト到達を表すものではありません。</p></div></details><details id="privacy-retention"><summary>保存・取り扱い</summary><div class="section-content"><p>閲覧記録は365日、ブラウザ識別子は最終活動から365日を予定しています。個人との対応をなくした集計値は長期保持する案です。処理にはCloudflareを利用します。IPアドレスやブラウザの指紋、入力内容はアプリの記録に保存しません。</p><p>計測を停止しても、既に保存された記録は自動的には削除されません。氏名などから対象の記録を特定することはできません。</p></div></details></div>
+<p class="paper-note preview-note">確認用モック：保存期間・削除方針・公開文言は未承認です。実際の計測・保存・外部送信は行いません。</p>
 </div></dialog></main>
 <script>
 'use strict';
@@ -622,7 +619,7 @@ for(const ch of digits){const group=document.createElementNS(ns,'g');group.setAt
 }
 svg.setAttribute('viewBox','0 0 '+(digitX-4)+' 34');
 const welcome=el('welcome'),compact=matchMedia('(max-width:480px) and (orientation:portrait), (max-width:999px) and (max-height:520px) and (orientation:landscape)');
-const welcomeSteps=[{"message":"どうも、寺 航(てら わたる)と申します。Atelierへようこそ。","mobileMessage":"ようこそ、私のアトリエへ。"},{"message":"ここでは、私を知ってもらうために、私の構成要素を絵画として紹介しています。","mobileMessage":"絵ごとに、異なるテーマを込めています。"},{"message":"額縁の絵には、それぞれ異なるテーマがあります。展示の解説ボードから、詳しい紹介を読めます。","spotlight":"caption","mobileMessage":"気になる展示は、解説ボードから詳しく読めます。"},{"message":"左右の矢印で展示を切り替えられます。ご自由にご覧ください。","spotlight":"navigation","mobileMessage":"左右の矢印で、展示を切り替えられます。"},{"message":"それでは、どうぞよしなに。良い時間を。","mobileMessage":"それでは、どうぞよしなに。"}];
+const welcomeSteps=[{"message":"どうも、寺 航(てら わたる)と申します。Atelierへようこそ。","mobileMessage":"どうも、寺 航(てら わたる)と申します。ようこそ、私のアトリエへ"},{"message":"ここでは、私を知ってもらうために、私の構成要素を絵画として紹介しています。","mobileMessage":"ここでは、私を知ってもらうために、私の構成要素を絵画として紹介しています。"},{"message":"額縁の絵には、それぞれ異なるテーマがあります。展示の解説ボードから、詳しい紹介を読めます。","spotlight":"caption","mobileMessage":"気になる展示は、解説ボードから詳しく読めます。"},{"message":"左右の矢印で展示を切り替えられます。ご自由にご覧ください。","spotlight":"navigation","mobileMessage":"左右の矢印で、展示を切り替えられます。"},{"message":"それでは、どうぞよしなに。良い時間を。","mobileMessage":"それでは、どうぞよしなに。"}];
 let guideIndex=0;
 const measures=welcomeSteps.map(()=>{const p=document.createElement('p');p.className='speech-measure';p.setAttribute('aria-hidden','true');el('speech-stack').prepend(p);return p});
 function updateGuide(){
@@ -663,22 +660,22 @@ function render(){
   if(stopped||!eligible)counter.hidden=true;
 }
 function enter(){
-  if(phase==='finished'||privacy.open)return;
+  if(phase==='finished')return;
   phase='finished';cancelAnimationFrame(frame);entrance.hidden=true;base.inert=false;el('privacy-room').focus({preventScroll:true});
 }
 function tick(t){
   if(phase==='finished')return;
-  if(previous!==null&&!privacy.open)elapsed+=Math.min(100,t-previous);
+  if(previous!==null)elapsed+=Math.min(100,t-previous);
   previous=t;
   render();
-  if(!hold&&!privacy.open){
+  if(!hold){
     if(reduced){enter();return}
     if(elapsed>=end){phase='fading';entrance.style.opacity=String(Math.max(0,1-(elapsed-end)/550));entrance.style.pointerEvents='none';if(elapsed>=end+550){enter();return}}
   }
   frame=requestAnimationFrame(tick);
 }
 function openPrivacy(e){
-  if(phase==='fading'||privacy.open)return;
+  if(phase!=='finished'||privacy.open||!welcome.hidden)return;
   opener=e.currentTarget;status();for(const d of privacy.querySelectorAll('details'))d.open=false;privacy.showModal();el('privacy-body').scrollTop=0;el('close-privacy').focus();
 }
 function closePrivacy(){if(privacy.open)privacy.close()}
@@ -687,10 +684,10 @@ privacy.addEventListener('pointerdown',e=>{outside=e.target===privacy&&e.isPrima
 privacy.addEventListener('pointercancel',()=>outside=false);
 privacy.addEventListener('click',e=>{if(outside&&e.target===privacy)closePrivacy();outside=false});
 el('close-privacy').addEventListener('click',closePrivacy);
-el('privacy-entry').addEventListener('click',openPrivacy);el('privacy-room').addEventListener('click',openPrivacy);
+el('privacy-room').addEventListener('click',openPrivacy);
 el('privacy-toggle').addEventListener('click',()=>{stopped=!stopped;counter.hidden=true;el('counter-plus').hidden=true;status();});
 el('enter').addEventListener('click',enter);
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!privacy.open&&phase==='walking')enter()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&phase==='walking')enter()});
 if(scenario==='room'||scenario==='guide'){enter();if(scenario==='guide')openGuide()}else{render();el('enter').focus({preventScroll:true});if(!hold)frame=requestAnimationFrame(tick)}
 status();
 </script></body></html>
