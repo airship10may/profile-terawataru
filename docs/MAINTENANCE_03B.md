@@ -7,3 +7,7 @@ Status: IMPLEMENTED / QA PENDING
 
 ## QA差分
 - 実原稿16画面×5ステップ、スマホ文面/スキップ・中央揃え・下端・高さ111〜136px・背面scroll不変、caption部分露出・nav全露出を確認。E2Eはリサイズ中のフォーカス・外側クリック非終了も追加。3ブラウザの文面/表示制御確認、参照モックは意図変更のみ正規化、既存閾値維持。結果未確定。
+
+## 初回検証
+- [統合CI 47606007785](https://github.com/airship10may/profile-terawataru/actions/runs/47606007785): 単体88/88、E2E30/31（画面5条件の安定配置/スポットは全合格）。リサイズでskipの非表示化後にfocus確認していたため移動に失敗。非表示前にfocusを移す修正。視覚/実原稿/互換性は初回CIでは未到達。閾値変更なし。
+- [追加監査 47605894650](https://github.com/airship10may/profile-terawataru/actions/runs/47605894650)（d2f87c0、focus修正前）: axe違反0、文字拡大エラー0、Lighthouse mobile/desktop各中央値100、CLS0。修正後再確認が必要。

@@ -21,8 +21,9 @@ export function createWelcome(portrait:Artwork,name:string,steps:readonly Welcom
   let current:WelcomeStep|undefined;
   const message=(step:WelcomeStep)=>compact.matches?(step.mobileMessage??step.message):step.message;
   function syncLayout(){
+    // 非表示化するとブラウザが即座にフォーカスを解除するため、先に次へへ移す。
+    if(compact.matches&&document.activeElement===skip)advance.focus({preventScroll:true});
     node.classList.toggle('compact-guide',compact.matches);skip.hidden=compact.matches;
-    if(skip.hidden&&document.activeElement===skip)advance.focus({preventScroll:true});
     steps.forEach((step,i)=>{const value=message(step);if(measures[i]!.textContent!==value)measures[i]!.textContent=value;});
     if(current){const value=message(current);if(speech.textContent!==value)speech.textContent=value;}
   }
