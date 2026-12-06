@@ -1,5 +1,5 @@
 # SET03-4 — Staging静的配信
-Status: DEPLOYED / EXTERNAL ACCESS + OWNER UI ACCEPTANCE PENDING
+Status: DEPLOYED / ANONYMOUS ACCESS PASS / OWNER UI ACCEPTANCE PENDING
 Date: 2026-12-06 JST
 - SET03-3 PASS (run47637974090, 5 primary 302 + 4 preview 404; 本人認証後閲覧確認受領)。現行staging probe version eace60bd-82ce-49ec-8fb6-93a395ffbb33 100%、prod未公開。
 - Artifact run47636919978 id15982267847 downloaded, ZIP 1883571bytes sha256:6877786e935b8c78504950e5a115eba85267a93db3f2a80637799714283fcfd6 一致。実ZIP全18 entries（dist17＋manifest1）、manifest sha256:051af10bf1e8d69000f6b07ca8fa182b5fc5d38d2d4016e76ff9b04147b4b9ac。SHA f3f97a5638e56b7a0feb738892ef09723db2e85f、content digest 30bb259426dcd6cee3c765fce916c7cf37e0fde4941d8b26818b74425be47bf2。17files 1918902bytes、全ファイルsize/SHAを実測一致。
@@ -12,3 +12,5 @@ Date: 2026-12-06 JST
 - run47638467677 attempt1: verify PASS、deploy BLOCKED (credential absent)。本人設定完了後attempt2再実行、verify/job146054371656・deploy/job146054370495 success。ログでmanifest 17files/1918902bytes照合とversion 4be141a1-d838-47f2-8b7f-674b1f739df1 activeを確認。2026-12-06T10:52:41Z。再ビルドなし。
 - Cloudflare GET readback: Worker count 1、Access worker destination一致、email allow policy 1件、workers.dev true、previews false、active version 4be141a1-d838-47f2-8b7f-674b1f739df1 100%、custom domains 0。実token権限policyの閲覧は接続scope不足で未確認。実API操作成功は権限境界の証明ではない。短期tokenを今後の常設CIに流用せず、本人がrevokeしEnvironment secretから削除。04で分離の負の試験を実施。
 - 実資材の匿名検証: pinned manifestに基づく17paths + root + API + missing pathの20件を正規URLと現在version URLで検査するread-only workflowを追加。レスポンス実bytes digest・probe marker非露出、Access拒否/preview 4xxを要求。認証後の本人実サイト操作は確認待ち。03-4は両者確認まで完了扱いしない。prod/旧Pages/DNS/DB/mainは未変更。
+
+- 追加実測: run47640944243/job146054953308 completed success、正規URL20/20 PASS、disabled version URL20/20 PASS、露出検知なし。artifact照合後の外部HTTP検証。本人の実サイトUI確認待ち。API tokenの失効・secret削除を依頼。
