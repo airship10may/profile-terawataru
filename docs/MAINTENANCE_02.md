@@ -1,5 +1,5 @@
 # v1.1.0 / 02 — スマートフォン表示・照明
-Status: IMPLEMENTED / CI pending
+Status: COMPLETE / CI success
 ## 仕様差分
 - M01: 480px以下縦向きに限り、ヘッダー56→49px（safe-area加算可）、ロゴ23→21px、アバター34→30px、展示上下余白8px、行間10px、解説板上下8/10px・row-gap4px。本文15px/1.75、横幅、44px操作面、リード3行は維持。
 - 額縁は元の78vw/340pxを上限に、100svhから固定要素の予算390pxとsafe-areaを差し引く。180px下限。roomは100dvh最小高、min-contentトラックで文字拡大時の縦スクロールを許容。動的ブラウザUIで絵画サイズの跳ねを抑える。
@@ -10,3 +10,11 @@ Status: IMPLEMENTED / CI pending
 - 04c.6原本を保持。モバイルだけ期待CSSを独立に指定、旧レンダーを保存し、通常の1px/0.5%比較を継続。PC/横向きは旧基準そのまま。独立した実見レビューは別途。
 - Phase 08追加検査を保守ブランチにも起動、390x660をaxeと文字拡大に追加。性能も測定。
 - 03/04、main、公開環境、Cloudflareは未変更。
+
+## 02 検証結果
+- 対象commit: afa75634aa4529634a5a4d1bd18b7f3044da54a9。
+- [統合CI 47601200297](https://github.com/airship10may/profile-terawataru/actions/runs/47601200297) success: 単体82/82、E2E24/24、視覚27/27（33比較状態・最大差0px/0.365%、PC/横向きは旧基準のまま）、実原稿112/112（うちスマホ縦7サイズ×7展示=49条件で全要素が可視高内・44px操作面・リード3行・高さ統一）、互換性9/9。dist 17 files / 1,911,995 bytes。
+- [追加検査 47601200224](https://github.com/airship10may/profile-terawataru/actions/runs/47601200224) success: axe 18状態違反0、incomplete 27 rule-state（手動確認残）、文字拡大相当40条件クリップなし。Lighthouse mobile 92/98/98 (median98), desktop 100/100/100 (median100)。CLS 0全回。accessibility artifact 15966384632 / performance artifact 15967331509。
+- 390x660の実ビルド画面（audit artifactの390-room.png）を実見。ヘッダー・額縁・矢印・解説板・再案内が収まり、額縁周囲の光が明瞭。自己レビュー。390x844と390x660の通常スクリーンショット名が重複するため後者が残る。両条件のテスト判定とJSONは別記録。次回QA差分でファイル名を幅×高さに修正する。
+- 実機Safari/Android、動的ツールバー、safe-area、支援技術、独立査読は未実施。エミュレーションで代替したと扱わない。
+- 03 ready。公開版mainは変更しない。
