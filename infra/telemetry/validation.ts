@@ -2,7 +2,7 @@ import contract from '../../docs/design/telemetry-contract.json';
 import type {EventInput,EventKind,EventsInput,Registry,SessionInput,SessionResult,EventsResult,Config,Release} from './types';
 import {HttpError} from './strict-json';
 export const LIMIT=contract.limits;
-export const uuid=(x:unknown):x is string=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x);
+export const uuid=(x:unknown):x is string=>typeof x==='string'&&x.length===36&&/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(x);
 const sha=(x:unknown,n:number):x is string=>typeof x==='string'&&x.length===n&&/^[0-9a-f]+$/.test(x);
 const integer=(x:unknown,min:number,max:number):x is number=>typeof x==='number'&&Number.isSafeInteger(x)&&x>=min&&x<=max;
 type Obj=Record<string,unknown>;
@@ -11,11 +11,42 @@ function object(x:unknown):x is Obj{return typeof x==='object'&&x!==null&&!Array
 function shape(x:unknown,required:readonly string[],optional:readonly string[]=[]):asserts x is Obj {
  require(object(x)&&required.every(k=>Object.hasOwn(x,k))&&Object.keys(x).every(k=>required.includes(k)||optional.includes(k)));
 }
+// Registry is server-side approved data. Validate shape/uniqueness and pin its
+// semantic content for each request; manifest authenticity is a later gate.
+const stableId=(x:unknown):x is string=>typeof x==='string'&&x.length>=1&&x.length<=64&&x.trim()===x&&/^[a-z0-9][a-z0-9-]*$/.test(x);
+export function registryFingerprint(r:Registry):string{
+ if(!object(r)||r.schema!==1||!sha(r.contentSha256,64)||!Array.isArray(r.exhibits)||!Array.isArray(r.common))throw new Error('invalid registry');
+ const exhibits=new Set<string>(),sections=new Set<string>(),links=new Set<string>();
+ const unique=(set:Set<string>,id:unknown)=>{if(!stableId(id)||set.has(id))throw new Error('invalid registry id');set.add(id);return id};
+ const ex=r.exhibits.map(e=>{
+   if(!object(e)||!Array.isArray(e.sections)||!Array.isArray(e.links))throw new Error('invalid registry exhibit');
+   const id=unique(exhibits,e.id),local=new Set<string>();
+   const ss=e.sections.map(s=>{
+     if(!object(s)||(s.kind!=='section'&&s.kind!=='related'))throw new Error('invalid section');
+     const sid=unique(sections,s.id);local.add(sid);
+     if(s.kind==='related'&&sid!==id+'-related-links')throw new Error('invalid related section');
+     return [sid,s.kind];
+   });
+   const ls=e.links.map(l=>{
+     if(!object(l)||(l.source!=='related'&&l.source!=='inline'))throw new Error('invalid link');
+     const lid=unique(links,l.id);
+     if(l.source==='related'&&(Object.hasOwn(l,'sectionId')||!local.has(id+'-related-links')))throw new Error('invalid related link');
+     if(Object.hasOwn(l,'sectionId')&&(!stableId(l.sectionId)||!local.has(l.sectionId)))throw new Error('invalid inline link');
+     return [lid,l.source,l.sectionId??null];
+   });
+   return [id,ss,ls];
+ });
+ const common=r.common.map(l=>{
+   if(!object(l)||l.source!=='common'||Object.hasOwn(l,'sectionId'))throw new Error('invalid common link');
+   return unique(links,l.id);
+ });
+ return JSON.stringify([r.contentSha256,ex,common]);
+}
 export function releaseFor(config:Config,id:unknown,now:number):Release {
  require(sha(id,40));const current=config.current,prev=config.previous;
  const valid=(r:Release|undefined):r is Release=>!!r&&sha(r.id,40)&&sha(r.contentSha256,64)&&r.registry.schema===1&&r.registry.contentSha256===r.contentSha256;
- if(valid(current)&&current.id===id)return current;
- if(valid(current)&&valid(prev)&&prev.id!==current.id&&prev.id===id&&integer(prev.retiredAtMs,0,now)&&now-prev.retiredAtMs<LIMIT.releaseGraceMaxMs)return prev;
+ if(valid(current)&&current.id===id){registryFingerprint(current.registry);return current;}
+ if(valid(current)&&valid(prev)&&prev.id!==current.id&&prev.id===id&&integer(prev.retiredAtMs,0,now)&&now-prev.retiredAtMs<LIMIT.releaseGraceMaxMs){registryFingerprint(prev.registry);return prev;}
  throw new HttpError(400);
 }
 export function sessionInput(x:unknown,config:Config,now:number):SessionInput{

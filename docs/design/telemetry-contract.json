@@ -19,7 +19,8 @@
     "maxAnalysisDays": 31,
     "archiveGraceMs": 172800000,
     "retentionBatchMax": 100,
-    "jsonMaxDepth": 32
+    "jsonMaxDepth": 32,
+    "bodyReadTimeoutMs": 3000
   },
   "commonEventFields": [
     "eventId",
@@ -207,6 +208,8 @@
     "origin": "configured exact origin; POST Origin required; Fetch Metadata same-origin when present",
     "strictJson": true,
     "defaultDisabled": true,
-    "actualAdapters": "not wired in 06-1b"
+    "actualAdapters": "not wired in 06-1b",
+    "finalCheck": "after async preparation and region check, synchronous config/origin/release/registry/clock/abort check immediately before repository invocation; cannot cancel already-dispatched transaction",
+    "registryValidation": "stable ID uniqueness, section/link references, pinned semantic fingerprint; real manifest authenticity pending"
   }
 }

@@ -1,5 +1,5 @@
 # SET06-1 — BE契約確定・Worker骨格（実装前レビュー）
-Status: SET06-1b WORKER BOUNDARY QA PASS / SET06-1c READY / REAL COLLECTION BLOCKED
+Status: SET06-1c SELF-REVIEW CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
 Date: 2026-12-06 JST
 Basis: 05-2/05-3/05-4/05-5, 06-0 revision 4 approved. This document is a candidate, not the final contract.
 ## 1. 承認済みUIから確定した要求
@@ -40,3 +40,6 @@ infra/telemetry/ を新設。既存infra/release/worker.ts・Cloudflare設定・
 
 ## 10. 06-1b 検証結果・引渡し
 [Boundary run47659003928](https://github.com/airship10may/profile-terawataru/actions/runs/47659003928) success、対象c4f4495、job146111971910。TypeScript strict/noUncheckedIndexedAccess型検査PASS、Vitest 47/47 PASS。既存DB設計run47659003831 success、06-1a通常CI run47658380905 success。06-1b通常CI/static候補は記録時進行中（別判定）。fake repositoryでeligibility・正規API・許可条件撤回・origin/host/metadata・route/method/query・content type/encoding・実body超過/UTF8・duplicate key/深さ・ID/time/release/registry・全イベント・rate scope/cost・例外・応答DTO・hash境界を検証。新規外部依存なし。06-1cでは独立観点の自己査読、境界の再評価（設定変更時のorigin/release/eligibility・非同期処理境界、読込timeout/stream資源保護、strict JSONの追加敵対入力、registryの形状/不変性、テスト型検査）、回帰試験と06-2引渡し。実D1 repository、実rate limiter/信頼済みCF IP/地域判定、release manifest適合、実WorkerランタイムHTTP、policy承認は未完。06-1bは骨格＋局所試験の完了であり公開可能判定ではない。main/staging/prod/実DB/実計測/既存配信Worker変更なし。
+
+## 11. 06-1c 自己査読（別観点、独立人員の査読ではない）
+R61: 旧handlerは最終policy確認後にservice内hash待ちがあり、設定/Origin/release変更時に旧判定でdispatchし得た。hash準備を先行し、最終region await後に同期config・origin・adapter・release/registry fingerprint・時計/abortを確認して直接repo呼出。GETもrate後に再確認。既にdispatch済みのD1処理の取消・全世界即時停止を保証しない。R62: stream無限待ち/小chunk大量を防ぐ固定16KiB buffer、chunk上限、全体読込3s（503）、signal abort（400）、cancel/cleanup。実HTTP runtimeの制約は06-2。R63: UUID末尾改行、数値overflow、prototype/duplicate key、strict JSON境界を追加。R64: release registryのID一意性・参照整合・semantic fingerprint固定、同一hash名でも変更を拒否。manifestの真正性・実buildとの結合は未実装、信頼済みadapterに依存。R65: テストもtsc対象に含める。R66: DB adapterがdispatch後に失敗する場合の不確実性は冪等receiptに委ねる。fake repoでDB rollbackを主張せず、06-2で実D1結合を検証。R67: 実rate limiterの閾値/原子的cost・IP/地域信頼境界、adapter待ち上限、ログ設定、legal policyは06-2/07のgate。変更はlocal-only。型検査・追加敵対試験・既存回帰を実行する。

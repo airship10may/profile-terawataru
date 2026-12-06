@@ -1,13 +1,13 @@
 import {describe,it,expect,vi} from 'vitest';
 import {createTelemetryHandler} from '../../infra/telemetry/handler';
-import {parseStrictJson} from '../../infra/telemetry/strict-json';
+import {parseStrictJson,readJson} from '../../infra/telemetry/strict-json';
 import {RepoConflict,type Config,type Dependencies,type Registry} from '../../infra/telemetry/types';
 import registry from '../../docs/design/telemetry-registry.json';
 import worker from '../../infra/telemetry/worker';
 const origin='https://atelier.invalid',release='a'.repeat(40),now=10000000;
 const id=()=>crypto.randomUUID();
 function fixture(){
- const config:Config={origin,enabled:true,legalApproved:true,current:{id:release,registry:registry as Registry,contentSha256:registry.contentSha256}};
+ const config:Config={origin,enabled:true,legalApproved:true,current:{id:release,registry:structuredClone(registry) as Registry,contentSha256:registry.contentSha256}};
  const openSession=vi.fn(async (_:Parameters<NonNullable<Dependencies['repository']>['openSession']>[0])=>({sessionId:id(),totalRegistrations:128,newRegistration:true}));
  const recordEvents=vi.fn(async (x:Parameters<NonNullable<Dependencies['repository']>['recordEvents']>[0])=>({accepted:x.events.length,duplicates:0}));
  const consume=vi.fn(async (..._args:Parameters<NonNullable<Dependencies['limiter']>['consume']>)=>true);
@@ -44,5 +44,34 @@ describe('telemetry boundary',()=>{
  it('rejects empty/oversized batch and unknown envelope key',async()=>{const f=fixture();for(const body of [{...f.evt,events:[]},{...f.evt,events:Array(21).fill(f.evt.events[0])},{...f.evt,ip:'secret'}])expect((await f.fetch(f.post('events',body))).status).toBe(400);expect(f.recordEvents).not.toHaveBeenCalled()});
  it('rate limit or policy revoked before write rejects entire batch',async()=>{const f=fixture();f.consume.mockImplementation(async scope=>scope!=='event-count-visitor');const r=await f.fetch(f.post('events',f.evt));expect(r.status).toBe(429);expect(r.headers.get('retry-after')).toBe('30');expect(f.recordEvents).not.toHaveBeenCalled();f.consume.mockImplementation(async()=>{f.config.enabled=false;return true});expect((await f.fetch(f.post('sessions',f.session))).status).toBe(403);expect(f.openSession).not.toHaveBeenCalled()});
  it('maps typed conflict to 409 and exceptions to generic 503 without leaks',async()=>{const f=fixture();f.openSession.mockRejectedValueOnce(new RepoConflict('private-id')).mockRejectedValueOnce(new Error('SQL secret'));for(const code of [409,503]){const r=await f.fetch(f.post('sessions',f.session));expect(r.status).toBe(code);expect(await r.json()).toEqual({error:code===409?'SESSION_EXPIRED_OR_CONFLICT':'UNAVAILABLE'})}});
- it('rejects malformed repository results and strips extra fields',async()=>{const f=fixture();f.openSession.mockResolvedValueOnce({sessionId:id(),totalRegistrations:0,newRegistration:true});expect((await f.fetch(f.post('sessions',f.session))).status).toBe(503);f.openSession.mockResolvedValueOnce({...{sessionId:id(),totalRegistrations:128,newRegistration:true},secret:'hidden'});expect(await (await f.fetch(f.post('sessions',f.session))).json()).not.toHaveProperty('secret');f.recordEvents.mockResolvedValueOnce({accepted:2,duplicates:0});expect((await f.fetch(f.post('events',f.evt))).status).toBe(503)});
+ it('rejects malformed repository results and strips extra fields',async()=>{const f=fixture();f.openSession.mockResolvedValueOnce({sessionId:id(),totalRegistrations:0,newRegistration:true});expect((await f.fetch(f.post('sessions',f.session))).status).toBe(503);const extra={sessionId:id(),totalRegistrations:128,newRegistration:true,secret:'hidden'};f.openSession.mockResolvedValueOnce(extra);expect(await (await f.fetch(f.post('sessions',f.session))).json()).not.toHaveProperty('secret');f.recordEvents.mockResolvedValueOnce({accepted:2,duplicates:0});expect((await f.fetch(f.post('events',f.evt))).status).toBe(503)});
+});
+
+describe('06-1c adversarial review',()=>{
+ it('rejects UUID with final newline and escaped prototype key',async()=>{const f=fixture();expect((await f.fetch(f.post('sessions',{...f.session,visitorId:f.session.visitorId+'\n'}))).status).toBe(400);const text=JSON.stringify(f.session).replace(/}$/,',"__proto__":{}}');expect((await f.fetch(f.post('sessions',text))).status).toBe(400);expect(f.openSession).not.toHaveBeenCalled()});
+ it.each(['1e999','{"a":1e999}','{"x":1,"\\u0078":2}','{"a":1,}','\ufeff{}','{"x":"a\u0000b"}'])('rejects strict JSON edge %j',x=>expect(()=>parseStrictJson(x)).toThrow());
+ it('bounds streamed read, cancels stalled producer',async()=>{let cancelled=false;const stream=new ReadableStream<Uint8Array>({start(c){c.enqueue(new Uint8Array([123]))},cancel(){cancelled=true}});const req=new Request(origin+'/api/v1/sessions',{method:'POST',headers:{'Content-Type':'application/json'},body:stream,duplex:'half'} as RequestInit);await expect(readJson(req,16384,20)).rejects.toMatchObject({status:503});expect(cancelled).toBe(true)});
+ it('cancels on abort and never calls repository',async()=>{const f=fixture(),ac=new AbortController();let cancelled=false;const stream=new ReadableStream<Uint8Array>({start(c){c.enqueue(new Uint8Array([123]))},cancel(){cancelled=true}});const req=new Request(origin+'/api/v1/sessions',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:stream,duplex:'half',signal:ac.signal} as RequestInit);const pending=f.fetch(req);await new Promise(r=>setTimeout(r,10));ac.abort();expect((await pending).status).toBe(400);expect(cancelled).toBe(true);expect(f.openSession).not.toHaveBeenCalled()});
+ it('rejects streaming overflow and content-length mismatch',async()=>{const f=fixture();const stream=new ReadableStream<Uint8Array>({start(c){c.enqueue(new Uint8Array(8192));c.enqueue(new Uint8Array(8193));c.close()}});const req=new Request(origin+'/api/v1/sessions',{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:stream,duplex:'half'} as RequestInit);expect((await f.fetch(req)).status).toBe(413);expect((await f.fetch(f.post('sessions',f.session,{'Content-Length':'1'}))).status).toBe(400);expect(f.openSession).not.toHaveBeenCalled()});
+ it('rechecks policy after asynchronous region and limiter',async()=>{const f=fixture();let calls=0;f.deps.regionAllowed=async()=>{if(++calls===2)f.config.enabled=false;return true};expect((await f.fetch(f.post('sessions',f.session))).status).toBe(403);expect(f.openSession).not.toHaveBeenCalled()});
+ it('eligibility does not return stale true after limiter',async()=>{const f=fixture();f.consume.mockImplementation(async()=>{f.config.legalApproved=false;return true});expect(await (await f.fetch(new Request(origin+'/api/v1/eligibility'))).json()).toEqual({eligible:false})});
+ it.each(['origin','release','registry','adapter','clock','abort'] as const)('rejects changed boundary before dispatch: %s',async kind=>{
+   const f=fixture(),ac=new AbortController();f.consume.mockImplementation(async scope=>{
+     if(scope==='session-visitor'){
+       if(kind==='origin')f.config.origin='https://changed.invalid';
+       if(kind==='release')f.config.current={...f.config.current!,id:'b'.repeat(40)};
+       if(kind==='registry')f.config.current={...f.config.current!,registry:{...f.config.current!.registry,common:[]}};
+       if(kind==='adapter')f.deps.repository=undefined;
+       if(kind==='clock')f.deps.now=()=>now+120001;
+       if(kind==='abort')ac.abort();
+     }return true;
+   });
+   const req=new Request(f.post('sessions',f.session),{signal:ac.signal});
+   expect([400,403,503]).toContain((await f.fetch(req)).status);expect(f.openSession).not.toHaveBeenCalled();
+ });
+ it('rejects mutated event registry after limiter',async()=>{const f=fixture();f.consume.mockImplementation(async scope=>{if(scope==='event-count-visitor')f.config.current={...f.config.current!,registry:{...f.config.current!.registry,common:[]}};return true});expect((await f.fetch(f.post('events',f.evt))).status).toBe(403);expect(f.recordEvents).not.toHaveBeenCalled()});
+ it('rejects duplicate registry ids even for unrelated enter',async()=>{const f=fixture();const r=f.config.current!.registry;f.config.current={...f.config.current!,registry:{...r,common:[...r.common,r.common[0]!]}};expect((await f.fetch(f.post('events',f.evt))).status).toBe(503);expect(f.recordEvents).not.toHaveBeenCalled()});
+ it('rejects invalid registry section relation',async()=>{const f=fixture();const r=f.config.current!.registry;f.config.current={...f.config.current!,registry:{...r,exhibits:r.exhibits.map(e=>e.id==='exhibit-04'?{...e,links:e.links.map(l=>({...l,sectionId:'wrong'}))}:e)}};expect((await f.fetch(f.post('sessions',f.session))).status).toBe(503);expect(f.openSession).not.toHaveBeenCalled()});
+ it('canonical digest independent of JSON field order and receipt retry',async()=>{const f=fixture();const response={sessionId:id(),totalRegistrations:128,newRegistration:true};f.openSession.mockResolvedValue(response);const a=await f.fetch(f.post('sessions',f.session));const b=await f.fetch(f.post('sessions',Object.fromEntries(Object.entries(f.session).reverse())));expect(await a.json()).toEqual(await b.json());expect(f.openSession.mock.calls[0]![0].requestDigest).toBe(f.openSession.mock.calls[1]![0].requestDigest);expect(f.openSession.mock.calls[0]![0].candidateSessionId).not.toBe(f.openSession.mock.calls[1]![0].candidateSessionId)});
+ it('does not expose limiter or region exception',async()=>{const f=fixture();f.consume.mockRejectedValueOnce(new Error('private ip'));expect(await (await f.fetch(f.post('sessions',f.session))).json()).toEqual({error:'UNAVAILABLE'});f.deps.regionAllowed=()=>{throw Error('private region')};expect(await (await f.fetch(f.post('sessions',f.session))).json()).toEqual({error:'UNAVAILABLE'});expect(f.openSession).not.toHaveBeenCalled()});
 });
