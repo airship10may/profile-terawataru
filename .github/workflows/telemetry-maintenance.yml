@@ -2,7 +2,7 @@ name: Atelier telemetry maintenance (local only)
 on:
   push:
     branches: ['feature/atelier-v2.0.0']
-    paths: ['infra/telemetry/**','infra/poc/telemetry-maintenance*','infra/poc/telemetry-monitor*','infra/poc/telemetry-gate*','infra/poc/telemetry-scheduler*','tests/unit/telemetry-scheduler.test.ts','tests/unit/telemetry-cloudflare-adapter.test.ts','tests/unit/telemetry-monitor.test.ts','docs/design/**','migrations/**','.github/workflows/telemetry-maintenance.yml']
+    paths: ['infra/telemetry/**','infra/poc/telemetry-maintenance*','infra/poc/maintenance-audit-entry.ts','infra/poc/telemetry-monitor*','infra/poc/telemetry-gate*','infra/poc/telemetry-scheduler*','tests/unit/telemetry-scheduler.test.ts','tests/unit/telemetry-cloudflare-adapter.test.ts','tests/unit/telemetry-monitor.test.ts','docs/design/**','migrations/**','.github/workflows/telemetry-maintenance.yml']
 permissions:
   contents: read
 jobs:
