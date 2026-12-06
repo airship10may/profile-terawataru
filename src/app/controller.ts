@@ -23,9 +23,10 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
     const index=state.index;
     return {exhibit:input.exhibits[index]!,number:displayNumber(index),position:`${displayNumber(index)} / ${String(limits.exhibits).padStart(2,'0')}`,canPrev:index>0,canNext:index<limits.exhibits-1};
   }
-  const enter=()=>dispatch({type:'enter',seen:input.storage.seen()});
+  let pendingSeen:boolean|undefined;
+  const enter=()=>{const seen=pendingSeen??input.storage.seen();pendingSeen=undefined;dispatch({type:'enter',seen});};
   const finish=()=>dispatch({type:'finish-guide'});
-  const entrance=createEntrance(enter);
+  const entrance=createEntrance(enter,prepareEntranceDestination);
   const welcome=createWelcome(input.appearance.portrait,input.welcomeName,input.welcomeSteps,()=>dispatch({type:'next-guide'}),finish);
   const close=()=>dispatch({type:'close-dialog'});
   const detail=createExhibitDetail(close);
@@ -39,6 +40,14 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
   room.node.append(entrance.node,welcome.node,detail.node,links.node);root.replaceChildren(room.node);
   const focus=createLayerFocus(room.base);
   let restore:HTMLElement=room.detailTrigger;
+  // フェード中は表示だけ準備する。状態・フォーカス・保存は入室完了まで変更しない。
+  function prepareEntranceDestination(){
+    pendingSeen=input.storage.seen();
+    if(!pendingSeen&&limits.welcomeSteps>0){
+      const first=input.welcomeSteps[0]!;welcome.node.inert=true;welcome.node.hidden=false;
+      welcome.update(first,limits.welcomeSteps===1,first.spotlight?room.spotlightTargets[first.spotlight]:undefined);
+    }
+  }
   function dispatch(action:Action){
     const previous=state;const next=transition(previous,action,limits);if(next===previous)return;
     state=next;
@@ -50,7 +59,7 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
     if(action.type==='open-links')restore=room.linkTrigger;
     if(previous.screen==='entrance')entrance.stop();
     entrance.node.hidden=next.screen!=='entrance';
-    welcome.node.hidden=next.screen!=='welcome';
+    welcome.node.hidden=next.screen!=='welcome';welcome.node.inert=false;
     detail.node.hidden=next.screen!=='detail';links.node.hidden=next.screen!=='links';
     if(next.screen==='detail'){
       detail.update(input.exhibits[next.index]!);focus.open(detail.node,detail.close,close);
@@ -63,6 +72,6 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
     }else if(next.screen==='room'&&previous.screen!=='room'){focus.close(restore);if(previous.screen==='welcome')welcome.stop();}
   }
   // 初期DOMを配置してから演出を開始し、表示される前に背景を非活性にする。
-  entrance.start();focus.open(entrance.node,entrance.enter,enter);
+  entrance.start();focus.open(entrance.node,entrance.enter,entrance.skip);
   return {destroy(){entrance.stop();focus.close();welcome.stop();room.destroy();root.replaceChildren();}};
 }

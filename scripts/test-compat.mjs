@@ -36,7 +36,7 @@ try{
         await page.goto(address,{waitUntil:'domcontentloaded'});
         if(!mobile){
           await page.locator('#enter').waitFor({state:'visible'});
-          await page.locator('#welcome').waitFor({state:'visible',timeout:10000});
+          await page.locator('#entrance').waitFor({state:'hidden',timeout:10000});await page.locator('#welcome').waitFor({state:'visible'});
         }else await page.locator('#welcome').waitFor({state:'visible'});
         check(await page.locator('#base').evaluate(el=>el.inert),'Guide background not inert');
         check(await page.locator('#skip').isHidden()===mobile,'Guide skip mode mismatch');

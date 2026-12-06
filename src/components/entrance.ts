@@ -1,9 +1,9 @@
 import { button,element } from './dom';
-import { footsteps,ENTRANCE_FALLBACK_MS,REDUCED_ENTRANCE_MS } from '../content/walking';
+import { footsteps,ENTRANCE_FALLBACK_MS,REDUCED_ENTRANCE_MS,ENTRANCE_FADE_MS,ENTRANCE_FADE_FALLBACK_MS } from '../content/walking';
 
 // 入室演出だけを担当。完了・スキップを一度だけ通知し、タイマーとイベントを解除する。
-export function createEntrance(onEnter:()=>void){
-  const node=element('div','layer entrance');node.id='entrance';node.hidden=true;
+export function createEntrance(onEnter:()=>void,onFade:()=>void){
+  const node=element('div','layer entrance');node.id='entrance';node.hidden=true;node.style.setProperty('--entrance-fade-duration',ENTRANCE_FADE_MS+'ms');
   node.setAttribute('role','dialog');node.setAttribute('aria-modal','true');node.setAttribute('aria-label','Atelierへの入口');
   const ns='http://www.w3.org/2000/svg';
   const svg=document.createElementNS(ns,'svg');svg.classList.add('trail');svg.setAttribute('viewBox','0 0 160 500');svg.setAttribute('aria-hidden','true');
@@ -21,25 +21,38 @@ export function createEntrance(onEnter:()=>void){
   }
   svg.append(defs,steps);
   const motion=window.matchMedia('(prefers-reduced-motion: reduce)');
-  let active=false;let started=false;let timer:number|undefined;
+  let phase:'idle'|'walking'|'fading'|'finished'='idle';let timer:number|undefined;
   function stop(){
-    active=false;window.clearTimeout(timer);timer=undefined;
-    steps.removeEventListener('animationend',onAnimationEnd);motion.removeEventListener('change',onMotionChange);
+    phase='finished';window.clearTimeout(timer);timer=undefined;
+    steps.removeEventListener('animationend',onAnimationEnd);node.removeEventListener('animationend',onFadeEnd);motion.removeEventListener('change',onMotionChange);
+    node.classList.remove('is-fading');
   }
-  function finish(){if(!active)return;stop();onEnter();}
+  function finish(){if(phase!=='walking'&&phase!=='fading')return;stop();onEnter();}
+  function beginFade(){
+    if(phase!=='walking')return;
+    if(motion.matches){finish();return;}
+    phase='fading';window.clearTimeout(timer);
+    // 入口は最前面のまま。背面の入室先を描画してからクロスフェードする。
+    node.classList.add('is-fading');onFade();
+    timer=window.setTimeout(finish,ENTRANCE_FADE_FALLBACK_MS);
+  }
   function onAnimationEnd(event:Event){
     const animation=event as AnimationEvent;
-    if(animation.animationName==='walk-out'&&animation.target===steps.lastElementChild)finish();
+    if(animation.animationName==='walk-out'&&animation.target===steps.lastElementChild)beginFade();
+  }
+  function onFadeEnd(event:Event){
+    const animation=event as AnimationEvent;
+    if(phase==='fading'&&animation.target===node&&animation.animationName==='entrance-fade')finish();
   }
   function onMotionChange(event:MediaQueryListEvent){if(event.matches)finish();}
   const enter=button('enter','入室する',finish);enter.id='enter';enter.textContent='入室する →';
   node.append(element('span','entrance-label','Atelier'),svg,enter);
   function start(){
-    if(started)return;started=true;active=true;
-    steps.addEventListener('animationend',onAnimationEnd);motion.addEventListener('change',onMotionChange);
+    if(phase!=='idle')return;phase='walking';
+    steps.addEventListener('animationend',onAnimationEnd);node.addEventListener('animationend',onFadeEnd);motion.addEventListener('change',onMotionChange);
     // 最後の消失イベントが通常経路。CSS停止・イベント欠落時も予備タイマーで入室する。
-    timer=window.setTimeout(finish,motion.matches?REDUCED_ENTRANCE_MS:ENTRANCE_FALLBACK_MS);
+    timer=motion.matches?window.setTimeout(finish,REDUCED_ENTRANCE_MS):window.setTimeout(beginFade,ENTRANCE_FALLBACK_MS);
     node.hidden=false;
   }
-  return {node,enter,start,stop};
+  return {node,enter,start,stop,skip:finish};
 }

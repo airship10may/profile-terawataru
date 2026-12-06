@@ -1,3 +1,5 @@
 import { it,expect } from 'vitest';
-import { footsteps,ENTRANCE_FALLBACK_MS } from '../../src/content/walking';
+import { footsteps,ENTRANCE_FALLBACK_MS,ENTRANCE_FADE_MS,ENTRANCE_FADE_FALLBACK_MS } from '../../src/content/walking';
 it('preserves ten alternating, mostly straight and irregular steps',()=>{expect(footsteps).toHaveLength(10);const gaps:number[]=[];for(let i=0;i<footsteps.length;i++){const p=footsteps[i]!;expect(p.side).toBe(i%2?'right':'left');if(i){const previous=footsteps[i-1]!;expect(previous.y-p.y).toBeGreaterThanOrEqual(44);expect(previous.y-p.y).toBeLessThanOrEqual(53);gaps.push(p.start-previous.start);expect(p.end).toBeGreaterThan(previous.end);}}expect(new Set(gaps.map(x=>x.toFixed(2))).size).toBeGreaterThan(1);expect(Math.min(...footsteps.map(p=>p.end))).toBeGreaterThan(footsteps.at(-1)!.start+.22);expect(ENTRANCE_FALLBACK_MS).toBeGreaterThan((footsteps.at(-1)!.end+.38)*1000);});
+
+it('bounds the M09 fade independently of the walk',()=>{expect(ENTRANCE_FADE_MS).toBeGreaterThanOrEqual(400);expect(ENTRANCE_FADE_MS).toBeLessThanOrEqual(700);expect(ENTRANCE_FADE_FALLBACK_MS).toBeGreaterThan(ENTRANCE_FADE_MS);expect(ENTRANCE_FADE_FALLBACK_MS).toBeLessThan(1100);});
