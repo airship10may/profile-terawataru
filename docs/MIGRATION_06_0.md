@@ -1,5 +1,5 @@
 # SET06-0 — カウンター・プライバシー UI/UX設計案
-Status: MOCK CANDIDATE / user approval pending / implementation blocked
+Status: MOCK QA PASS / USER REVIEW AND APPROVAL PENDING / IMPLEMENTATION BLOCKED
 Date: 2026-12-06 JST
 Basis: DESIGN.md v1.1, COMPONENTS.md, 01-5/01-6, 05-5. 本人の従前指示: 入口右上カウンター、初回来訪ブラウザのみ+1、足跡上端到達と連動、左側アイコン＋「プライバシー」、任意モーダル・停止/再有効化、強制表示なし。既存の絵・壁・額縁・紙面・足跡・展示原稿を使用する。新規画像生成なし。Mockは公開アプリに入れない。
 ## 1. UI候補
@@ -25,3 +25,6 @@ prototypes/atelier-06-0.html: 既存CSSをコピーして追加差分だけ末�
 
 ## 自己査読追記
 初回モック試験で正常経路は通過。通信失敗ケースのモーダル状態を「計測できません」に修正し、停止・通信遅延・適用条件不明それぞれの状態表示を追加検証。製品の既存入室先フォーカス契約は維持（mockでは未実装操作をdisabledにしているためprivacy-roomへ仮復帰）。
+
+## 最終検証結果
+[run47650464065](https://github.com/airship10may/profile-terawataru/actions/runs/47650464065) success、job146085086260、対象5318093。Chromium 6 viewport・18 screenshot、counter/brand・privacy/enter衝突なし、44px、modal focus/Escape/停止/再許可、遅延・失敗・停止・条件不明の非表示と状態ラベル、再訪・多桁・pause/skip・通常入室/reduced motion、外部通信なし。既存素材6件埋込のstandalone HTML、review index、screenshotsをartifact15987782547に保存、ZIP取得・展開確認済み。初回版もrun47650332397でPASS。PC/縦スマホのスクリーンショットを目視確認。実ブラウザ製品/実機・拡大文字・支援技術・完全コントラスト評価は07で検証、通常CI/静的候補workflowは最終確認時進行中。SET05-5通常CI run47649345882 success確認。本人のモック確認・合意までは06-0未完了、06-1以降開始しない。src/既存UI/main/公開環境/D1/実計測に変更なし。
