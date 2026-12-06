@@ -1,0 +1,1 @@
+{"extends":"../../tsconfig.json","include":["telemetry-http-fixture.ts","telemetry-http-raw.d.ts","../telemetry/*.ts"]}

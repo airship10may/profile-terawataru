@@ -16,6 +16,8 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version-file: .nvmrc
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc -p infra/poc/tsconfig.telemetry-http.json
       - run: python3 tests/design/ddl_statements.py > infra/poc/ddl-statements.json
       - run: |
           cd infra/poc

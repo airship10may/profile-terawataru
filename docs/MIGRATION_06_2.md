@@ -11,3 +11,5 @@ Date: 2026-12-06 JST
 HTTP→handler→service→D1 batch→DB照合。正常/再送・同時登録・異なるvisitor・同一request・全イベント/alias・atomic rollback・期限/grace・policy/origin/unknown release・rate・DB異常。既存70 boundary/51 DB設計試験も回帰。結果はCI完了後に記録。
 
 初回run47660229986はMiniflare v5 fixture設定のenv/exports階層誤りで起動前に失敗。既存D1 spikeのconfig階層へ修正し再試験。アプリ本体・DB変更なし。
+
+再試験run47660336170成功、HTTP→D1正常・異常・並行・rollbackを確認。追加で実HTTP経路のD1 meta（fixture限定集計ヘッダー）、event count quotaでDB前拒否、fixtureのstrict型検査を追加。fixtureの合成ヘッダー/diagnosticsはreleaseに含めない。
