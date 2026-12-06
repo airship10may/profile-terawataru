@@ -1,5 +1,5 @@
 # SET04-1 — CI/CD移行・固定化
-Status: STARTED / LOCK CAPTURE CI PENDING
+Status: LOCK FIXED / REPLAY CI PENDING
 Date: 2026-12-06 JST
 Basis: MIGRATION_01_4.md, MIGRATION_02_3.md, MIGRATION_03_4.md.
 ## 受入・境界
@@ -16,3 +16,6 @@ SET03完了。Staging active version 4be141a1-d838-47f2-8b7f-674b1f739df1。03-4
 - 02-3 PoCの依存はcf1.0.0-rc.7 / plugin2.0.0-rc.3 / Vite8.4.1 / Node22.23.5。RCを採用する場合は明示的リスク、更新・互換性を04-2で検証。既存アプリlockfileは変更しない。
 - PoC lockの内容を専用CIで取得。公開npm依存lockのみをbase64 chunk/hashで記録、認証情報なし。出力schema/registry URL/integrityを確認してGitに固定し、生成工程をnpm ciのみに置き換える。現時点では未コミット、CI未確定。prebuilt outputもPoC証跡に追加（合成資材、実deploy対象外）。
 - C01〜C07を継承。03-4でC04の静的資材同一性/直接API uploadは実証済み、cf prebuilt実配信・権限の負試験・CI service auth・rollback・Private後の継続は未実証。D1権限/bindingは05以降。04ではDBを作成しない。恒久staging tokenは置かない。
+
+## lock取得実測
+run47641294906/job146056076185 success。両modeローカル routing PASS。公開npm lockの23 chunksを復号、SHA256 94fb2a0ef3667ec5c28f413480a858f052824d4ca6add1bc765155aafa872be1 一致。全依存のresolvedをregistry.npmjs.orgに限定、integrity存在確認。118 package records。infra/poc/package-lock.jsonに固定、以後はsha256検査とnpm ciのみ、lock自動生成・ログ全文出力を廃止。固定lockによるCIの再現確認は次run。prod/DB/Pages/main変更なし。
