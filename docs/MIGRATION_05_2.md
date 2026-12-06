@@ -37,3 +37,6 @@ docs/design/telemetry-contract.json は機械可読な設計台帳（OpenAPI最�
 
 ## 実測結果
 run47645918065/job146070697411 success。05-1の8件＋05-2の12件、計20/20 PASS。registry実原稿7展示・13節（通常9/関連4）・12導線の網羅、event shape/不正属性/サイズ/UUID/release形式、idle30分境界、同一request再送・異なるpayload衝突・期限後retry拒否、時計逆行、24並行tab/同一requestを確認。ローカル参照実装の試験であり、実HTTP handler/FE動作/D1 batch/イベントのatomic duplicate検知・release allowlist/limiter/opt-outは未実装・未実証。05-3で物理化、06/07で実装/統合試験。長期保持/削除の判断、rate閾値、旧release grace、resumeの集計は提案として引継ぐ。resume時にdetail_openを遡及生成しない場合はsection/linkのdetail文脈を新規IDで対応し、実開封と区別してorphan集計へ（05-4で集計規則を具体化）。通常CI run47645918158は別途確認。Cloudflare/main/UI変更なし。
+
+## SET05-5 整合追記
+semantic keyはdetailIdも対象。親照合にreleaseIdを加える（同一pageのbuild SHAは不変）。counter singleton異常は既存visitor/receipt replayもDB batchをabort、503。機械可読limits/semanticIdentity/policiesを更新。[MIGRATION_05_5.md](MIGRATION_05_5.md)の削除credential案は承認前、現API/DDLに未追加。06-1開始前に反映判断。
