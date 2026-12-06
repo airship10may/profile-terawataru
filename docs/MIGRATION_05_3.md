@@ -1,5 +1,5 @@
 # SET05-3 — D1物理設計・容量検証
-Status: CANDIDATE SUBMITTED / CI pending
+Status: PHYSICAL DESIGN / SQLITE AND LOCAL D1 PASS
 Date: 2026-12-06 JST
 Basis: 05-1/05-2, retention proposal pending. Source/UI/main/staging unchanged.
 ## 1. 物理構造
@@ -24,3 +24,6 @@ https://developers.cloudflare.com/d1/best-practices/use-indexes/
 run47646603500/job146072888056 SQLite 32/32 PASS、100,000 events容量実測、integrity_check OK。40,000 events/2,000sessions 21,643,264 bytes、100,000 events/5,000sessions 54,153,216 bytes、増分10,837 B/session。365日×100/day=395,537,749 B、500/day=1,977,688,747 Bの外挿。aliasなし、集計なし、SQLiteローカル値。500MBの80%付近に達するため余裕を別評価、365日無条件保証不可。D1 local job146072887853 は固定Miniflare5 betaの旧API形式（modules/script/d1Databases top-level）を拒否、SQL到達前に停止。上流commit2194f88 config/v4-convert.ts のenv/manifest構造に従いworkers[].configへ修正。別途、候補UUIDが既存旧sessionと衝突した場合のpointer誤更新を防ぐ条件と負試験を追加。再実行結果待ち。
 
 Attempt 2 run47646808651: Miniflare config.type は固定版のschemaでは不要で拒否。SQL到達前停止。typeのみ除去して再試験。
+
+## 最終結果
+run47646899230 success。SQLite job146073791271 33/33 PASS、40,000 events/2,000 sessions 21,680,128 B、100,000 events/5,000 sessions 54,145,024 B、増分10,822 B/session。365日×100/day=394,989,568 B、500/day=1,974,947,840 B。最終回の値を採用（初回との差は合成UUID等のindex配置による）。1DB 500MB上限に対して100/dayで約79%、daily_metrics/alias/保守・余裕を含まない。365日保持を無条件に確定しない。D1 local job146073791109 PASS、固定Miniflare5でmigration、batch/RETURNING、exact/semantic alias、atomic rollback、20event一括登録。local meta: register 7 queries/12 read/13 written、20 enterイベント 20 queries/140 read/100 written、4件duplicate試験（新規1、semantic alias1、exact retry2）22 read/11 written。実cloud課金値ではない。1session 20eventsを同条件単一batchとした参考113 writes、100session/dayで約11,300 writes、500で56,500、1,000で113,000（実イベントmix/複数batch/再訪/alias/集計/削除は別、07実測）。実DB作成・binding・cloudメタ・環境負試験未実施。05-4で集計DDL/保持容量/削除、05-5査読へ。main/既存Staging/公開環境変更なし。通常CI別runは未確認。
