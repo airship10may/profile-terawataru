@@ -34,7 +34,7 @@ for(const path of paths){
         l.pathname.startsWith("/cdn-cgi/access/login");
     }
     const body=(await res.text()).slice(0,20000);
-    const exposed=/Atelier staging probe|staging-probe|atelier-static-probe-v1|<svg[^>]*xmlns=/i.test(body);
+    const exposed=/Atelier staging probe|staging-probe|atelier-static-probe-v1|<text x="8" y="24" font-size="12" fill="white">probe<\/text>/i.test(body);
     const accessDeny=[401,403].includes(res.status) && /cloudflare access|access denied|cf-access/i.test(body);
     const pass=!exposed&&(accessRedirect||accessDeny);
     console.log(JSON.stringify({path,status:res.status,accessRedirect,accessDeny,probeExposed:exposed,result:pass?"PASS":"FAIL"}));
@@ -53,10 +53,13 @@ for(const path of ['/','/probe.svg','/probe.txt','/api/health']){
   try{
     const res=await fetch(preview.origin+path,{redirect:'manual',signal:AbortSignal.timeout(12000),cache:'no-store'});
     const body=(await res.text()).slice(0,20000);
-    const exposed=/Atelier staging probe|staging-probe|atelier-static-probe-v1|<svg[^>]*xmlns=/i.test(body);
+    const exposed=/Atelier staging probe|staging-probe|atelier-static-probe-v1|<text x="8" y="24" font-size="12" fill="white">probe<\/text>/i.test(body);
     const disabledNotice=/preview urls? (?:are |is |have been )?disabled|version urls? (?:are |is |have been )?disabled|preview url is not enabled/i.test(body);
-    const pass=!exposed&&([403,404,410].includes(res.status)||disabledNotice);
-    console.log(JSON.stringify({target:'disabled-version',path,status:res.status,disabledNotice,probeExposed:exposed,result:pass?'PASS':'FAIL'}));
+    const errorPage=/cloudflare|workers\.dev|not found/i.test(body);
+    const svgDocument=/^\s*(?:<\?xml[^>]*\?>\s*)?<svg[\s>]/i.test(body)||/^image\/svg\+xml/i.test(res.headers.get('content-type')||'');
+    const pass=!exposed&&!svgDocument&&[403,404,410].includes(res.status)&&(errorPage||disabledNotice);
+    const genericSvg=/<svg[^>]*xmlns=/i.test(body);
+    console.log(JSON.stringify({target:'disabled-version',path,status:res.status,disabledNotice,errorPage,svgDocument,genericSvg,probeExposed:exposed,result:pass?'PASS':'FAIL'}));
     if(!pass)process.exitCode=1;
   }catch{
     console.error(JSON.stringify({target:'disabled-version',path,result:'FAIL',reason:'NETWORK_OR_RESPONSE_ERROR'}));
