@@ -1,5 +1,5 @@
 # SET06-3 — FE計測基盤
-Status: SET06-3a STORAGE/TRANSPORT CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
+Status: SET06-3a STORAGE/TRANSPORT QA PASS / SET06-3b READY / REAL COLLECTION BLOCKED
 Date: 2026-12-06 JST
 ## 作業分割
 06-3a: storage + transport（今回）。06-3b: coordinator（eligibility, generation, session lifecycle, 40件queue/20件batch/2秒flush, stop/abort/跨tab再読込, pagehide keepalive）。06-3c: E01〜E07 observerとhook契約・可視時間・遷移/回帰、統合査読。06-4で既存controller/UIに接続。src/app/public-entry.tsはまだ変更しない。
@@ -9,3 +9,7 @@ Date: 2026-12-06 JST
 - 専用read-only CI: strict型検査（試験含む）、Vitest fake fetch、Chromium実IndexedDBの2tab/24並行acquire、停止persist/再許可・破損/拒否。実API通信・既存UI/main/staging/prod/実DB変更なし。テストfixtureは外部通信しない。実機/全ブラウザは07。
 
 初回frontend CI run47661207262成功（storage実ブラウザ含む）。自己査読で停止を書いたtabのメモリ停止ラッチが別tab再許可後も残る点を修正。正常commit後はDB正本へ戻し、未commit/失敗時のみメモリ停止を維持する。再許可tab切替/再読込なし、BCなしのIDB再読込を試験に追加。POST許可callbackの例外/abort/3s待ち上限もfail-closedにして秘密情報を伝播せず、未送信のまま終了。06-3bで通知を受けた実行世代停止・再取得制御を組む。
+
+## 06-3a 最終結果・引渡し
+[run47661371179](https://github.com/airship10may/profile-terawataru/actions/runs/47661371179) success、対象d627760、job146119425770。strict型検査・Vitest 28/28 PASS。Chromium実IDBの同一origin 2tab/24並行取得・停止永続化/再読込・別tab再許可時新ID/再読込なし同期・BC不可時のDB照合・破損/拒否fail-closed PASS。transport fake fetchで同一body再送、gate再評価、上限/timeout/429/503/abort、HTTP/応答異常、age・keepaliveを確認。前回06-2通常CI run47660514500成功確認。今回関連CI: Atelier Cloudflare static candidate (no deploy) 47661371221 in_progress; Atelier CI (no deploy) 47661371171 in_progress; Atelier telemetry frontend (local only) 47661371179 success; Atelier telemetry boundary (local only) 47661371497 success。未完了runは合格扱いしない。
+06-3bへ引渡す：実行世代（通知/stop/再許可/セッション切替）で非同期結果を無効化。eligibility前にIDを作らない、各POST/再送時に正本IDBを再読込し当該visitor一致を確認、停止失敗をUIに通知し現tab停止、通知欠損時の定期再読込、1inflight・queue上限/年齢・120秒以内の再送、セッション再確立、pagehide/bfcache・keepalive、counterは入口の一回目の確定値だけを渡す。E01〜07 observerは06-3c。現時点ではcoordinator/observer/controller/UI未接続のため実際の計測は開始しない。実機/全ブラウザ、公開法要件、実CF環境は後続。
