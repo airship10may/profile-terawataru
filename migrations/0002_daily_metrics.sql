@@ -7,7 +7,7 @@ CREATE TABLE daily_metric_days (
 );
 CREATE TABLE daily_metrics (
  day_start_ms INTEGER NOT NULL REFERENCES daily_metric_days(day_start_ms) ON DELETE RESTRICT,
- metric TEXT NOT NULL CHECK(metric IN ('sessions','unique_browsers','returning_sessions','returning_browsers','entry_rate','exhibit_reach','exhibit_views','detail_rate','section_rate','link_clicks','link_sessions','duration_ms_sum','duration_samples','duration_capped','duration_missing','duration_median_twice_ms','orphan_events','activity_events','view_origin')),
+ metric TEXT NOT NULL CHECK(metric IN ('sessions','unique_browsers','returning_sessions','returning_browsers','entry_rate','exhibit_reach','exhibit_views','exhibit_unique_browsers','detail_rate','section_rate','link_clicks','link_sessions','duration_ms_sum','duration_samples','duration_capped','duration_missing','duration_median_twice_ms','orphan_events','activity_events','view_origin')),
  dimension_id TEXT NOT NULL DEFAULT '',
  subdimension_id TEXT NOT NULL DEFAULT '',
  value INTEGER NOT NULL CHECK(typeof(value)='integer' AND value>=0),

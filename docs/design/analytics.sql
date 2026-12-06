@@ -3,15 +3,15 @@
 -- Output is raw report; for daily archive prepend INSERT INTO daily_metrics
 -- (day_start_ms,metric,dimension_id,subdimension_id,value,denominator).
 WITH
-cohort_sessions AS (
+cohort_sessions AS MATERIALIZED (
  SELECT session_id,visitor_key,visit_kind FROM sessions WHERE started_at_ms>=?1 AND started_at_ms<?2
 ),
-scope_ids AS (
+scope_ids AS MATERIALIZED (
  SELECT e.event_id FROM cohort_sessions s JOIN visitor_events e ON e.session_id=s.session_id WHERE e.received_at_ms<?3
  UNION
  SELECT event_id FROM visitor_events WHERE received_at_ms>=?1 AND received_at_ms<?2
 ),
-context AS (
+context AS MATERIALIZED (
  SELECT e.*,
  CASE
  WHEN e.event_type IN ('enter','exhibit_view') OR (e.event_type='link_click' AND e.link_source='common') THEN 1
@@ -20,26 +20,27 @@ context AS (
  WHEN d.event_id IS NOT NULL THEN 1 ELSE 0 END AS valid
  FROM scope_ids i JOIN visitor_events e ON e.event_id=i.event_id
  LEFT JOIN visitor_events v ON v.session_id=e.session_id AND v.semantic_key='view:'||e.view_id
- AND v.page_id=e.page_id AND v.exhibit_id=e.exhibit_id AND v.received_at_ms<?3
+ AND v.release_id=e.release_id AND v.page_id=e.page_id AND v.exhibit_id=e.exhibit_id AND v.received_at_ms<?3
  LEFT JOIN visitor_events d ON d.session_id=e.session_id AND d.semantic_key='detail:'||e.detail_id
- AND d.page_id=e.page_id AND d.exhibit_id=e.exhibit_id AND d.view_id=e.view_id AND d.received_at_ms<?3
+ AND d.release_id=e.release_id AND d.page_id=e.page_id AND d.exhibit_id=e.exhibit_id AND d.view_id=e.view_id AND d.received_at_ms<?3
 ),
-cohort AS (SELECT c.* FROM context c JOIN cohort_sessions s USING(session_id)),
-valid AS (SELECT * FROM cohort WHERE valid=1),
-entered AS (SELECT DISTINCT session_id FROM valid WHERE event_type='enter'),
-exhibits AS (SELECT json_extract(value,'$.id') id,value spec FROM json_each(?4,'$.exhibits')),
+cohort AS MATERIALIZED (SELECT c.* FROM context c JOIN cohort_sessions s USING(session_id)),
+valid AS MATERIALIZED (SELECT * FROM cohort WHERE valid=1),
+entered AS MATERIALIZED (SELECT DISTINCT session_id FROM valid WHERE event_type='enter'),
+exhibits AS MATERIALIZED (SELECT json_extract(value,'$.id') id,value spec FROM json_each(?4,'$.exhibits')),
 sections AS (SELECT x.id exhibit_id,json_extract(j.value,'$.id') id FROM exhibits x,json_each(x.spec,'$.sections') j),
 links AS (
  SELECT json_extract(j.value,'$.id') id,json_extract(j.value,'$.source') source FROM exhibits x,json_each(x.spec,'$.links') j
  UNION SELECT json_extract(value,'$.id'),json_extract(value,'$.source') FROM json_each(?4,'$.common')
 ),
-exhibit_stats AS (
+exhibit_stats AS MATERIALIZED (
  SELECT x.id,
  COUNT(DISTINCT CASE WHEN v.event_type='exhibit_view' AND en.session_id IS NOT NULL THEN v.session_id END) reach,
  COUNT(DISTINCT CASE WHEN v.event_type='exhibit_view' THEN v.session_id END) viewers,
  COUNT(CASE WHEN v.event_type='exhibit_view' THEN 1 END) views,
+ COUNT(DISTINCT CASE WHEN v.event_type='exhibit_view' THEN cs.visitor_key END) unique_browsers,
  COUNT(DISTINCT CASE WHEN v.event_type='detail_open' THEN v.session_id END) details
- FROM exhibits x LEFT JOIN valid v ON v.exhibit_id=x.id LEFT JOIN entered en ON en.session_id=v.session_id GROUP BY x.id
+ FROM exhibits x LEFT JOIN valid v ON v.exhibit_id=x.id LEFT JOIN entered en ON en.session_id=v.session_id LEFT JOIN cohort_sessions cs ON cs.session_id=v.session_id GROUP BY x.id
 ),
 duration_rank AS (
  SELECT exhibit_id,duration_ms,duration_capped,
@@ -47,7 +48,7 @@ duration_rank AS (
  COUNT(*) OVER(PARTITION BY exhibit_id) n
  FROM valid WHERE event_type='exhibit_duration'
 ),
-duration_stats AS (
+duration_stats AS MATERIALIZED (
  SELECT exhibit_id,COUNT(*) n,SUM(duration_ms) sum_ms,SUM(duration_capped) capped,
  SUM(CASE WHEN rn IN ((n+1)/2,(n+2)/2) THEN duration_ms * CASE WHEN n%2=1 THEN 2 ELSE 1 END ELSE 0 END) median_twice
  FROM duration_rank GROUP BY exhibit_id
@@ -87,6 +88,7 @@ metric_5(metric,dim,sub,val,den) AS MATERIALIZED (
 ),
 metric_6(metric,dim,sub,val,den) AS MATERIALIZED (
  SELECT 'activity_events',event_type,'',COUNT(*),NULL FROM context WHERE received_at_ms>=?1 AND received_at_ms<?2 AND valid=1 GROUP BY event_type
+ UNION ALL SELECT 'exhibit_unique_browsers',id,'',unique_browsers,NULL FROM exhibit_stats
 ),
 combined_0 AS MATERIALIZED (
  SELECT * FROM metric_0

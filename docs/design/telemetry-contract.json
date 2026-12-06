@@ -12,7 +12,13 @@
     "durationMaxMs": 1800000,
     "requestTimeoutMs": 3000,
     "retryAttempts": 2,
-    "flushIntervalMs": 2000
+    "flushIntervalMs": 2000,
+    "durationGraceMs": 120000,
+    "maxRetryAgeMs": 120000,
+    "releaseGraceMaxMs": 86400000,
+    "maxAnalysisDays": 31,
+    "archiveGraceMs": 172800000,
+    "retentionBatchMax": 100
   },
   "commonEventFields": [
     "eventId",
@@ -108,5 +114,47 @@
     "415": "UNSUPPORTED_MEDIA_TYPE",
     "429": "RATE_LIMITED",
     "503": "UNAVAILABLE"
+  },
+  "semanticIdentity": {
+    "enter": [
+      "sessionId",
+      "pageId"
+    ],
+    "exhibit_view": [
+      "sessionId",
+      "viewId"
+    ],
+    "detail_open": [
+      "sessionId",
+      "detailId"
+    ],
+    "exhibit_duration": [
+      "sessionId",
+      "viewId"
+    ]
+  },
+  "parentContext": [
+    "sessionId",
+    "releaseId",
+    "pageId",
+    "exhibitId",
+    "viewId"
+  ],
+  "policies": {
+    "collectionDefault": false,
+    "allowUnknownRegion": false,
+    "retentionDaysProposed": 365,
+    "designSessionsPerDay": 50,
+    "capacityWarnBytes": 250000000,
+    "capacityStopBytesProposed": 400000000,
+    "approvalRequired": [
+      "retention",
+      "counterAfterDeletion",
+      "deletionCredential",
+      "recoveryLedger",
+      "ui",
+      "legalEligibility",
+      "productionEnable"
+    ]
   }
 }

@@ -22,6 +22,13 @@ try{
   const sid=row.session_id;
   uidCandidate=uid();
   assert.equal((await open(key,rid,now+100)).at(-1).results[0].session_id,sid);
+  // Existing visitor and exact receipt retries cannot commit when counter is absent.
+  await db.prepare('DELETE FROM visitor_counter WHERE id=1').run();
+  await assert.rejects(open(key,rid,now+101));
+  await assert.rejects(open(key,uid(),now+102));
+  assert.equal((await db.prepare('SELECT last_activity_at_ms AS n FROM sessions').first()).n,now);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM session_open_receipts').first()).n,1);
+  await db.prepare('INSERT INTO visitor_counter VALUES(1,1)').run(); // synthetic test restoration only
   const make=(id=uid(),page=uid())=>[id,key,sid,'enter',now+1,'a'.repeat(40),page,null,null,null,null,null,null,null,null,null,hash(page)];
   const a=make(),b=[...a];b[0]=uid();
   const result=await db.batch([a,a,b,b].map(x=>db.prepare(event).bind(...x)));

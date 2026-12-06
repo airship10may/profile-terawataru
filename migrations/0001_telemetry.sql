@@ -38,6 +38,10 @@ CREATE TABLE session_open_receipts (
 );
 CREATE INDEX receipts_session ON session_open_receipts(visitor_key,session_id);
 CREATE INDEX receipts_received ON session_open_receipts(received_at_ms);
+-- Abort the entire registration batch even for existing visitors and exact retries.
+CREATE TRIGGER receipt_counter_guard BEFORE INSERT ON session_open_receipts BEGIN
+ SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM visitor_counter WHERE id=1) THEN RAISE(ABORT,'COUNTER_MISSING') END;
+END;
 CREATE TRIGGER receipt_conflict BEFORE UPDATE ON session_open_receipts BEGIN
  SELECT RAISE(ABORT,'RECEIPT_CONFLICT');
 END;
@@ -88,8 +92,8 @@ CREATE TRIGGER event_guard BEFORE INSERT ON visitor_events BEGIN
  INSERT INTO event_aliases(event_id,canonical_event_id,payload_digest)
  SELECT NEW.event_id,event_id,NEW.payload_digest FROM visitor_events WHERE session_id=NEW.session_id AND semantic_key=NEW.semantic_key;
  SELECT CASE WHEN EXISTS(SELECT 1 FROM event_aliases WHERE event_id=NEW.event_id) THEN RAISE(IGNORE) END;
- SELECT CASE WHEN NEW.view_id IS NOT NULL AND EXISTS(SELECT 1 FROM visitor_events WHERE session_id=NEW.session_id AND semantic_key='view:'||NEW.view_id AND (page_id<>NEW.page_id OR exhibit_id<>NEW.exhibit_id)) THEN RAISE(ABORT,'VIEW_CONTEXT_CONFLICT') END;
- SELECT CASE WHEN NEW.detail_id IS NOT NULL AND EXISTS(SELECT 1 FROM visitor_events WHERE session_id=NEW.session_id AND semantic_key='detail:'||NEW.detail_id AND (page_id<>NEW.page_id OR exhibit_id<>NEW.exhibit_id OR view_id<>NEW.view_id)) THEN RAISE(ABORT,'DETAIL_CONTEXT_CONFLICT') END;
+ SELECT CASE WHEN NEW.view_id IS NOT NULL AND EXISTS(SELECT 1 FROM visitor_events WHERE session_id=NEW.session_id AND semantic_key='view:'||NEW.view_id AND (page_id<>NEW.page_id OR exhibit_id<>NEW.exhibit_id OR release_id<>NEW.release_id)) THEN RAISE(ABORT,'VIEW_CONTEXT_CONFLICT') END;
+ SELECT CASE WHEN NEW.detail_id IS NOT NULL AND EXISTS(SELECT 1 FROM visitor_events WHERE session_id=NEW.session_id AND semantic_key='detail:'||NEW.detail_id AND (page_id<>NEW.page_id OR exhibit_id<>NEW.exhibit_id OR view_id<>NEW.view_id OR release_id<>NEW.release_id)) THEN RAISE(ABORT,'DETAIL_CONTEXT_CONFLICT') END;
 END;
 CREATE TRIGGER event_activity AFTER INSERT ON visitor_events WHEN NEW.event_type<>'exhibit_duration' BEGIN
  UPDATE sessions SET last_activity_at_ms=NEW.received_at_ms WHERE session_id=NEW.session_id AND last_activity_at_ms<NEW.received_at_ms;

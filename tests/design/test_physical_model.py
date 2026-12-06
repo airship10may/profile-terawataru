@@ -44,6 +44,22 @@ class Physical(unittest.TestCase):
         with self.assertRaisesRegex(sqlite3.IntegrityError,"RECEIPT_CONFLICT"):session(self.db,hash_id(uid()),self.rid,self.now)
         self.assertEqual(self.rows("visitors"),1)
         with self.assertRaisesRegex(sqlite3.IntegrityError,"RECEIPT_CONFLICT"):session(self.db,self.key,self.rid,self.now,dg="b"*64)
+    def test_counter_missing_existing_and_retry_is_atomic(self):
+        with self.db:self.db.execute("DELETE FROM visitor_counter")
+        for r in (self.rid,uid()):
+            with self.assertRaisesRegex(sqlite3.IntegrityError,"COUNTER_MISSING"):session(self.db,self.key,r,self.now+100)
+        self.assertEqual(self.rows("session_open_receipts"),1)
+        self.assertEqual(self.rows("sessions"),1)
+        self.assertEqual(self.db.execute("SELECT last_activity_at_ms FROM sessions").fetchone()[0],self.now)
+        self.assertEqual(self.db.execute("SELECT last_seen_at_ms FROM visitors").fetchone()[0],self.now)
+    def test_parent_release_mismatch(self):
+        v,p,d=uid(),uid(),uid()
+        ctx=dict(exhibit_id="exhibit-01",view_id=v)
+        ingest(self.db,event(self.key,self.sid,self.now,"exhibit_view",p,**ctx,origin="auto"))
+        with self.assertRaisesRegex(sqlite3.IntegrityError,"VIEW_CONTEXT_CONFLICT"):
+            ingest(self.db,event(self.key,self.sid,self.now,"detail_open",p,**ctx,detail_id=d,release_id="b"*40))
+        ingest(self.db,event(self.key,self.sid,self.now,"detail_open",p,**ctx,detail_id=d))
+        self.assertEqual(self.rows("visitor_events"),2)
     def test_event_exact_semantic_alias(self):
         a=event(self.key,self.sid,self.now+1);b=a.copy();b[0]=uid()
         self.assertEqual(ingest(self.db,a,a,b,b),[[(a[0],)],[],[],[]])
