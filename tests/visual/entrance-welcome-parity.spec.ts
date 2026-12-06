@@ -47,7 +47,7 @@ for(const [width,height] of sizes){
         await baseline.evaluate(()=>{
           const welcome=document.querySelector('#welcome')!,group=document.createElement('div');group.className='welcome-group';group.append(welcome.querySelector('.portrait')!,welcome.querySelector('.dialogue')!);welcome.append(group);
           const compact=innerWidth<=480&&innerHeight>=innerWidth||innerWidth<1000&&innerHeight<=520&&innerWidth>innerHeight;
-          if(compact){welcome.classList.add('compact-guide');(welcome.querySelector('#skip') as HTMLElement).hidden=true;welcome.querySelector('#advance')!.textContent='▷';}
+          if(compact){welcome.classList.add('compact-guide');(welcome.querySelector('#skip') as HTMLElement).hidden=true;const a=welcome.querySelector('#advance')!;a.replaceChildren();const arrow=document.createElementNS('http://www.w3.org/2000/svg','svg');arrow.setAttribute('class','guide-arrow');arrow.setAttribute('viewBox','0 0 12 12');const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d','M1 1 L11 6 L1 11 Z');p.setAttribute('fill','currentColor');arrow.append(p);a.append(arrow);}
           const p=document.querySelector('#speech')!,stack=document.createElement('div');stack.className='speech-stack';p.before(stack);
           const messages=compact?['ようこそ、仮の展示室へ。','額縁の解説ボードから詳しく読めます。','左右の矢印で展示を切り替えられます。']:['ようこそ、Atelierへ。ここは、てらわたるという人を知っていただくための場所です。','額縁の絵には、それぞれ異なるテーマがあります。展示の解説ボードから、詳しい紹介を読めます。','どうぞ、ご自由にご覧ください。左右の矢印で展示を切り替えられます。'];
           p.textContent=messages[0]!;
@@ -57,7 +57,7 @@ for(const [width,height] of sizes){
           stack.append(p);
         });
         await baseline.addStyleTag({content:`
-          #welcome{align-items:flex-start;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:20px;overflow:hidden;}
+          #welcome{align-items:flex-end;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom));overflow:hidden;}
           #welcome .portrait{align-self:flex-start;margin-top:8px;position:relative;z-index:1;}
           #welcome .dialogue{z-index:1;max-height:calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
           #welcome .speech-stack{display:grid;min-width:0;}
@@ -69,7 +69,7 @@ for(const [width,height] of sizes){
             #welcome .dialogue{padding:12px;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
           }
           @media(max-height:520px) and (orientation:landscape){
-            #welcome{padding:8px 16px;}
+            #welcome{padding:8px 16px max(8px,env(safe-area-inset-bottom));}
             #welcome .dialogue{padding:8px 16px;max-height:calc(100dvh - 16px);}
             #welcome .speech-stack p{margin:4px 0 6px;line-height:1.65;}
           }
@@ -83,12 +83,14 @@ for(const [width,height] of sizes){
           #welcome.compact-guide .speech-stack p{margin:0;line-height:1.65;}
           #welcome.compact-guide .dialog-actions{min-height:16px;}
           #welcome.compact-guide .dialog-actions .next{position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:44px;max-width:none;display:flex;align-items:flex-end;justify-content:flex-end;padding:8px 12px;border-radius:2px;background:transparent;color:#244761;font-size:18px;line-height:1;touch-action:manipulation;z-index:1;}
+          #welcome.compact-guide .guide-arrow{width:12px;height:12px;display:block;flex:none;color:#244761;} 
           #welcome #skip[hidden]{display:none!important;}
           @media(max-width:480px) and (orientation:portrait){#welcome{align-items:flex-end;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));}}
           @media(max-width:999px) and (max-height:520px) and (orientation:landscape){#welcome.compact-guide .dialogue{max-height:calc(100dvh - 16px);}}
         `});
         if(await page.locator('#entrance').isVisible())await page.locator('#enter').click();
         await expect(page.locator('#welcome')).toBeVisible();
+        await page.emulateMedia({reducedMotion:'reduce'});
       }
       await Promise.all([settle(baseline),settle(page)]);
       const selectors=state==='entrance'?['#entrance','.trail','.enter','.entrance-label']:['#welcome','.portrait','.dialogue','#speech','.dialog-actions'];

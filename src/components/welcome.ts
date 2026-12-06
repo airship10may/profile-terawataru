@@ -14,10 +14,14 @@ export function createWelcome(portrait:Artwork,name:string,steps:readonly Welcom
   stack.append(speech);
   const actions=element('div','dialog-actions');
   const skip=button('','案内をスキップ',onSkip);skip.id='skip';skip.textContent='案内をスキップ';
-  const advance=button('next','次へ',onNext);advance.id='advance';advance.textContent='次へ →';
+  const advance=button('next','次へ',onNext);advance.id='advance';
+  const advanceLabel=element('span','advance-label','次へ →');
+  const ns='http://www.w3.org/2000/svg',arrow=document.createElementNS(ns,'svg');
+  arrow.classList.add('guide-arrow');arrow.setAttribute('viewBox','0 0 12 12');arrow.setAttribute('aria-hidden','true');
+  const path=document.createElementNS(ns,'path');path.setAttribute('d','M1 1 L11 6 L1 11 Z');path.setAttribute('fill','currentColor');arrow.append(path);
+  advance.append(advanceLabel,arrow);
   actions.append(skip,advance);dialogue.append(title,stack,actions);const group=element('div','welcome-group');group.append(avatar,dialogue);node.append(spotlight,group);
   const compact=window.matchMedia('(max-width:480px) and (orientation:portrait), (max-width:999px) and (max-height:520px) and (orientation:landscape)');
-  const bottom=window.matchMedia('(max-width:480px) and (orientation:portrait), (min-width:1000px) and (min-height:521px)');
   let current:WelcomeStep|undefined,lastStep=false;
   const message=(step:WelcomeStep)=>compact.matches?(step.mobileMessage??step.message):step.message;
   function syncLayout(){
@@ -26,14 +30,14 @@ export function createWelcome(portrait:Artwork,name:string,steps:readonly Welcom
     node.classList.toggle('compact-guide',compact.matches);skip.hidden=compact.matches;
     // 見た目だけを切り替え、同じネイティブボタンがカード全面の操作・キーボード・読み上げを担う。
     const label=lastStep?'展示へ':'次へ';
-    const visible=compact.matches?'▷':label+' →';
-    if(advance.textContent!==visible)advance.textContent=visible;
+    advanceLabel.hidden=compact.matches;arrow.toggleAttribute('hidden',!compact.matches);
+    if(advanceLabel.textContent!==label+' →')advanceLabel.textContent=label+' →';
     advance.setAttribute('aria-label',label);
     steps.forEach((step,i)=>{const value=message(step);if(measures[i]!.textContent!==value)measures[i]!.textContent=value;});
     if(current){const value=message(current);if(speech.textContent!==value)speech.textContent=value;}
   }
   syncLayout();
-  let target:HTMLElement|undefined,origin:number|undefined,frame=0;
+  let target:HTMLElement|undefined,listening=false,frame=0;
   function draw(){
     if(!target||node.hidden)return;
     const box=target.getBoundingClientRect(),view=node.getBoundingClientRect();
@@ -43,35 +47,20 @@ export function createWelcome(portrait:Artwork,name:string,steps:readonly Welcom
     spotlight.hidden=!visible;node.classList.toggle('has-spotlight',visible);
     if(visible)Object.assign(spotlight.style,{left:left+'px',top:top+'px',width:(right-left)+'px',height:(bottom-top)+'px'});
   }
-  function position(){
-    if(!target||node.hidden)return;
-    // 縦スマホと通常PCは展示を動かさない。横向き・中間幅のみ従来の退避を維持。
-    if(bottom.matches){if(origin!==undefined&&Math.abs(window.scrollY-origin)>1)window.scrollTo(0,origin);draw();return;}
-    const box=target.getBoundingClientRect(),card=dialogue.getBoundingClientRect(),view=node.getBoundingClientRect();
-    // 横向き・低い画面では必要な分だけ背面を移動。案内終了後は元のスクロール位置へ復帰。
-    const topLimit=box.left<card.right&&box.right>card.left?card.bottom+7:view.top+7;
-    const minimum=window.scrollY+box.bottom-view.bottom+7;
-    const maximum=window.scrollY+box.top-topLimit;
-    // 通常時は対象全体が収まる範囲内で最小限移動。極端な文字拡大では下端を優先し往復を防ぐ。
-    const desired=Math.max(0,minimum<=maximum?Math.min(maximum,Math.max(minimum,window.scrollY)):minimum);
-    if(Math.abs(desired-window.scrollY)>1)window.scrollTo(0,desired);
-    draw();
-  }
   function schedule(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);}
-  function resize(){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{syncLayout();position();});}
+  function resize(){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{syncLayout();draw();});}
   const observer=new ResizeObserver(resize);
   function update(step:WelcomeStep,last:boolean,nextTarget?:HTMLElement){
-    if(origin===undefined){origin=window.scrollY;window.addEventListener('resize',resize);compact.addEventListener('change',resize);bottom.addEventListener('change',resize);window.addEventListener('scroll',schedule,{passive:true});window.visualViewport?.addEventListener('resize',resize);observer.observe(dialogue);}
+    if(!listening){listening=true;window.addEventListener('resize',resize);compact.addEventListener('change',resize);window.addEventListener('scroll',schedule,{passive:true});window.visualViewport?.addEventListener('resize',resize);observer.observe(dialogue);}
     if(target)observer.unobserve(target);
     current=step;lastStep=last;syncLayout();dialogue.scrollTop=0;
     node.dataset.spotlight=step.spotlight??'none';target=nextTarget;
-    if(target){observer.observe(target);position();}
-    else{spotlight.hidden=true;node.classList.remove('has-spotlight');window.scrollTo(0,origin);}
+    if(target){observer.observe(target);draw();}
+    else{spotlight.hidden=true;node.classList.remove('has-spotlight');}
   }
   function stop(){
-    cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('resize',resize);compact.removeEventListener('change',resize);bottom.removeEventListener('change',resize);window.removeEventListener('scroll',schedule);window.visualViewport?.removeEventListener('resize',resize);
-    if(origin!==undefined)window.scrollTo(0,origin);
-    origin=undefined;target=undefined;current=undefined;lastStep=false;spotlight.hidden=true;node.classList.remove('has-spotlight');delete node.dataset.spotlight;
+    cancelAnimationFrame(frame);observer.disconnect();window.removeEventListener('resize',resize);compact.removeEventListener('change',resize);window.removeEventListener('scroll',schedule);window.visualViewport?.removeEventListener('resize',resize);
+    listening=false;target=undefined;current=undefined;lastStep=false;spotlight.hidden=true;node.classList.remove('has-spotlight');delete node.dataset.spotlight;
   }
   return {node,advance,update,stop};
 }

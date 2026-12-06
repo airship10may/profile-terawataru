@@ -50,7 +50,6 @@ try{
     await page.evaluate(()=>document.fonts.ready);
     let firstGuide;
     const compact=width<=480&&height>=width||width<1000&&height<=520&&width>height;
-    const lower=width<=480&&height>=width||width>=1000&&height>=521;
     const initialScroll=await page.evaluate(()=>scrollY);
     for(const [i,step] of content.welcomeSteps.entries()){
       check(await page.locator('#speech').innerText()===(compact?(step.mobileMessage??step.message):step.message),'Welcome text mismatch');
@@ -74,16 +73,15 @@ try{
       const nextLabel=i===content.welcomeSteps.length-1?'展示へ':'次へ';
       check(await page.locator('#advance').getAttribute('aria-label')===nextLabel,'Guide action accessible label');
       if(compact){
-        check(await page.locator('#advance').innerText()==='▷','Guide triangle missing');
+        check(await page.locator('#advance .guide-arrow').isVisible(),'Guide triangle missing');
         check(await page.locator('.dialogue').evaluate(el=>{const r=el.getBoundingClientRect(),b=el.querySelector('#advance');return [[8,8],[r.width-8,8],[8,r.height-8],[r.width-8,r.height-8],[r.width/2,r.height/2]].every(([x,y])=>b?.contains(document.elementFromPoint(r.left+x,r.top+y)));}),'Guide full card hit area');
       }
       check(Math.abs(g.avatar.y+g.avatar.h/2-g.card.y-g.card.h/2)<=1,'Guide avatar alignment');
-      if(lower){check(Math.abs(g.scrollY-initialScroll)<=1,'Guide moved the room');check(Math.abs(height-g.card.bottom-(compact?12:28))<=1,'Guide bottom anchor');}
-      if(compact)check(g.card.h>=111&&g.card.h<=136,'Compact guide height '+JSON.stringify(g.card));
+      check(Math.abs(g.scrollY-initialScroll)<=1,'Guide moved the room');check(Math.abs(height-g.card.bottom-(width>=1000&&height>=521?28:height<=520&&width>height?8:12))<=1,'Guide bottom anchor');
+      if(compact)check(g.card.h>=111&&g.speech.bottom<=g.card.bottom+.5,'Compact guide height/text '+JSON.stringify(g.card));
       if(step.spotlight){
         check(!await page.locator('.welcome-spotlight').isHidden(),'Spotlight hidden '+step.spotlight+' '+width+'x'+height);
-        const partial=compact&&lower&&step.spotlight==='caption';
-        check((partial?g.visibleTarget>=.4&&g.visibleTitle>=.5:!g.overlaps)&&g.target.y>=-.5&&g.target.bottom<=height+.5&&g.hole.x<=g.target.x+.5&&g.hole.y<=g.target.y+.5&&g.hole.right>=g.target.right-.5&&g.hole.bottom>=g.target.bottom-.5,'Guide target obstructed '+width+'x'+height+' '+step.spotlight+' '+JSON.stringify(g));
+        check(g.hole.x<=Math.max(0,g.target.x)+.5&&g.hole.y<=Math.max(0,g.target.y)+.5&&g.hole.right>=Math.min(width,g.target.right)-.5&&g.hole.bottom>=Math.min(height,g.target.bottom)-.5,'Guide spotlight geometry '+width+'x'+height+' '+step.spotlight+' '+JSON.stringify(g));
       }
       guideReport.push({width,height,step:i+1,spotlight:step.spotlight??null,...g});
       if(width===390||width===1440||width===320||height===390)await page.screenshot({path:join(out,width+'x'+height+'-guide-'+(i+1)+'.png')});
