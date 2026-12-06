@@ -1,0 +1,24 @@
+name: Atelier telemetry frontend (local only)
+on:
+  push:
+    branches: ['feature/atelier-v2.0.0']
+    paths: ['src/telemetry/**','tests/unit/telemetry-*.test.ts','scripts/check-telemetry-storage.mjs','docs/design/telemetry-contract.json','.github/workflows/telemetry-fe.yml']
+permissions:
+  contents: read
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc -p src/telemetry/tsconfig.json
+      - run: npx vitest run tests/unit/telemetry-transport.test.ts
+      - run: npx playwright install chromium
+      - run: node scripts/check-telemetry-storage.mjs
