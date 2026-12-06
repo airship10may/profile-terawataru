@@ -2,7 +2,7 @@ name: Atelier browser to D1 (local only)
 on:
   push:
     branches: ['feature/atelier-v2.0.0']
-    paths: ['src/**','tests/fixtures/**','infra/telemetry/**','infra/poc/telemetry-http*','infra/poc/telemetry-browser*','docs/design/**','migrations/**','.github/workflows/telemetry-browser.yml']
+    paths: ['src/**','tests/fixtures/**','infra/telemetry/**','infra/poc/telemetry-http*','infra/poc/telemetry-browser*','infra/poc/telemetry-set07-fixture.ts','docs/design/**','migrations/**','.github/workflows/telemetry-browser.yml']
 permissions:
   contents: read
 jobs:
@@ -26,3 +26,4 @@ jobs:
           echo '94fb2a0ef3667ec5c28f413480a858f052824d4ca6add1bc765155aafa872be1  package-lock.json' | sha256sum -c -
           npm ci --no-audit --no-fund
           node telemetry-browser-spike.mjs
+          node telemetry-browser-spike.mjs --set07

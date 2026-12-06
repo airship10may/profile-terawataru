@@ -33,15 +33,23 @@ for(const e of content.exhibits){
 }
 assert.deepEqual(content.links.map(l=>exactly(registry.common,x=>x.label===l.label).id).sort(),registry.common.map(l=>l.id).sort());
 console.log('REGISTRY_PASS '+JSON.stringify({exhibits:content.exhibits.length,sections,links:links+content.links.length}));
-const bundle=await rolldown({input:join(root,'infra/poc/telemetry-http-fixture.ts'),platform:'neutral',plugins:[{name:'canonical-event-sql',resolveId(id){if(id.endsWith('/event-insert.sql?raw'))return '\0canonical-event-sql'},load(id){if(id==='\0canonical-event-sql')return 'export default '+JSON.stringify(read('docs/design/event-insert.sql'))}}]});
+const integrated=process.argv.includes('--set07');
+const bundle=await rolldown({input:join(root,integrated?'infra/poc/telemetry-set07-fixture.ts':'infra/poc/telemetry-http-fixture.ts'),platform:'neutral',plugins:[{name:'canonical-event-sql',resolveId(id){if(id.endsWith('/event-insert.sql?raw'))return '\0canonical-event-sql'},load(id){if(id==='\0canonical-event-sql')return 'export default '+JSON.stringify(read('docs/design/event-insert.sql'))}}]});
 let code;try{const out=await bundle.generate({format:'es'});assert.equal(out.output.length,1);code=out.output[0].code}finally{await bundle.close()}
 const mf=new Miniflare({workers:[{config:{name:'local-browser-telemetry',compatibilityDate:'2026-11-19',manifest:{mainModule:'index.js',modules:{'index.js':{type:'esm',contents:code}}},env:{DB:{type:'d1',id:'local-browser-telemetry'}},exports:{}}}]});
-let server,browser,origin,disabled=false,seq=0;
+let server,browser,origin,disabled=false,seq=0,unknownRegion=false;
 const requests=[],failures=[];
 const prefix='/profile-terawataru/',dist=resolve(root,'dist-fixture');
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.jpg':'image/jpeg','.webp':'image/webp','.svg':'image/svg+xml'};
 try{
  const db=await mf.getD1Database('DB');await db.batch(JSON.parse(read('infra/poc/ddl-statements.json')).map(s=>db.prepare(s)));
+ if(integrated){
+  for(const path of ['migrations/0003_operational_state.sql','migrations/0004_scheduler_state.sql'])await db.batch(read(path).split('\n').filter(s=>!s.trimStart().startsWith('--')).join('\n').split(';').map(s=>s.trim()).filter(Boolean).map(s=>db.prepare(s)));
+  const day=86400000,t=Date.now()-100;
+  const state={version:1,decisionAtMs:t,sample:{measuredAtMs:t,dbBytes:1000,quota:{windowStartMs:Math.floor(t/day)*day,reads:1,writes:1,requests:1},maintenance:{archiveThroughDayMs:Math.floor((t+32400000)/day)*day-32400000-3*day,archiveBlocked:false,archiveFailures:0,sweepFailures:0,lastSweepAtMs:t,lastReceiptSweepAtMs:t,rawBacklog:false,receiptBacklog:false}},history:[{at:t,bytes:1000}],projectedBytes:null,rawSince:null,receiptSince:null,warnings:[],currentStops:[],latchedReasons:[]};
+  // Explicit synthetic authorization, confined to the disposable local database.
+  await db.prepare('UPDATE telemetry_operational_state SET revision=revision+1,state_json=? WHERE id=1').bind(JSON.stringify(state)).run();
+ }
  const q=async(sql,...args)=>db.prepare(sql).bind(...args).first();
  const all=async(sql,...args)=>(await db.prepare(sql).bind(...args).all()).results;
  const n=async(table)=>(await q('SELECT count(*) AS n FROM '+table)).n;
@@ -59,6 +67,7 @@ try{
     for await(const chunk of req){bytes+=chunk.length;if(bytes>16384){res.writeHead(413).end();return}chunks.push(chunk)}
     const headers=new Headers({'x-fixture-now':String(Date.now()),'x-fixture-ip':'192.0.2.'+(++seq%250+1)});
     if(disabled)headers.set('x-fixture-disabled','1');
+    if(unknownRegion)headers.set('x-fixture-region','unknown');
     if(req.headers.origin)headers.set('Origin','https://atelier.invalid');
     if(req.headers['sec-fetch-site'])headers.set('Sec-Fetch-Site',String(req.headers['sec-fetch-site']));
     if(req.headers['content-type'])headers.set('Content-Type',String(req.headers['content-type']));
@@ -106,6 +115,40 @@ try{
  assert.equal((await q("SELECT count(DISTINCT page_id) AS n FROM visitor_events")).n,1);
  assert.equal((await q("SELECT count(*) AS n FROM visitor_events e WHERE e.event_type='exhibit_duration' AND NOT EXISTS(SELECT 1 FROM visitor_events v WHERE v.event_type='exhibit_view' AND v.view_id=e.view_id AND v.session_id=e.session_id)")).n,0);
  assert.equal((await q("SELECT count(*) AS n FROM visitor_events WHERE event_type='exhibit_duration' AND duration_ms>=0 AND duration_ms<1800000")).n,3);
+ if(integrated){
+  // Cover every registered link and section using actual native UI operations.
+  // First three link IDs were already exercised above, so omit those exact links.
+  const already=new Set(['common-note','marathon-8byte','shumai-bento']);
+  for(let i=0;i<3;i++)await p.locator('#prev').click();
+  for(let i=0;i<registry.exhibits.length;i++){
+   await p.locator('#detail').click();
+   for(const d of await p.locator('#detailLayer details').all()){
+    await d.locator('summary').click();
+    for(const a of await d.locator('a').all()){
+     const id=new URL(await a.getAttribute('href')).pathname.slice(1);
+     if(already.has(id))continue;
+     if(id==='colored-pencil'){await a.focus();await p.keyboard.press('Enter')}
+     else if(id==='kyoto-walk')await a.click({button:'middle'});
+     else await a.click({modifiers:['Control']});
+     already.add(id);
+    }
+   }
+   await p.keyboard.press('Escape');if(i<registry.exhibits.length-1)await p.locator('#next').click();
+   // Flush during the sweep to avoid overflowing the intentionally bounded queue.
+   await sleep(2100);
+  }
+  await p.locator('#connect').click();
+  for(const a of await p.locator('#linkLayer a').all()){
+   const id=new URL(await a.getAttribute('href')).pathname.slice(1);
+   if(!already.has(id)){await a.focus();await p.keyboard.press('Enter');already.add(id)}
+  }
+  await p.keyboard.press('Escape');
+  await poll(async()=>(await q("SELECT count(DISTINCT link_id) AS n FROM visitor_events WHERE event_type='link_click'")).n,12,'all real link controls');
+  await poll(async()=>(await q("SELECT count(DISTINCT section_id) AS n FROM visitor_events WHERE event_type='section_open'")).n,13,'all section controls');
+  const expected=[...registry.common,...registry.exhibits.flatMap(e=>e.links)].map(l=>l.id).sort();
+  assert.deepEqual((await all("SELECT DISTINCT link_id FROM visitor_events WHERE event_type='link_click' ORDER BY link_id")).map(r=>r.link_id),expected);
+  console.log('SET07_ALL_HOOKS_PASS 7 exhibits / 13 sections / 12 links / keyboard / middle click');
+ }
  // A second tab reuses the persistent visitor and canonical session, not a new count.
  const p2=await ctx.newPage();await p2.goto(address);await waitValue(p2,'0001');await enter(p2);
  assert.equal(await total(),1);assert.equal(await n('sessions'),1);assert.deepEqual(await stored(p2),first);
@@ -130,11 +173,15 @@ try{
  await pd.goto(address);await pd.locator('#counter-digits').waitFor({state:'visible'});await enter(pd);await openPrivacy(pd);await status(pd,'計測できません');
  await sleep(2200);assert.equal(await stored(pd),undefined);assert.equal(await total(),2);assert.equal(requests.filter(x=>!x.path.endsWith('/eligibility')).length,postBefore);await denied.close();
  disabled=false;
+ if(integrated){
+  unknownRegion=true;const u=await newContext(),pu=await u.newPage();const beforeUnknown=requests.filter(x=>!x.path.endsWith('/eligibility')).length;
+  await pu.goto(address);await enter(pu);await openPrivacy(pu);await status(pu,'計測できません');await sleep(2200);assert.equal(await stored(pu),undefined);assert.equal(requests.filter(x=>!x.path.endsWith('/eligibility')).length,beforeUnknown);await u.close();unknownRegion=false;
+ }
  // Actual DB failure is not a fabricated count or blocked entrance.
  await db.prepare('DELETE FROM visitor_counter').run();const broken=await newContext(),pb=await broken.newPage();
  await pb.goto(address);await pb.locator('#counter-digits').waitFor({state:'visible'});await poll(async()=>requests.some(x=>x.path.endsWith('/sessions')&&x.status===503),true,'D1 failure 503');
  assert.equal(await pb.locator('#counter-digits').getAttribute('data-value'),'----');await enter(pb);await openPrivacy(pb);await status(pb,'計測できません');assert.equal(await n('visitors'),2);await broken.close();
  assert.deepEqual(failures,[]);
  assert.equal(requests.filter(x=>x.status!==200&&x.status!==503).length,0);
- console.log('BROWSER_D1_PASS '+JSON.stringify({requests:requests.length,visitors:await n('visitors'),sessions:await n('sessions'),events:await n('visitor_events'),policy:'denied no POST',failure:'503',lifecycle:'synthetic persisted events'}));
+ console.log((integrated?'SET07_ADAPTER_BROWSER_D1_PASS ':'BROWSER_D1_PASS ')+JSON.stringify({requests:requests.length,visitors:await n('visitors'),sessions:await n('sessions'),events:await n('visitor_events'),policy:'denied no POST',failure:'503',lifecycle:'synthetic persisted events'}));
 }finally{await browser?.close();if(server)await new Promise(ok=>server.close(ok));await mf.dispose()}

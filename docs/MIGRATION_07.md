@@ -6,3 +6,10 @@ User authorization: 2026-12-07 JST、07-4までの連続実行承認。本番切
 公式 [D1 limits](https://developers.cloudflare.com/d1/platform/limits/)、[pricing](https://developers.cloudflare.com/d1/platform/pricing/)、[enforcement 2026-09-01](https://developers.cloudflare.com/changelog/post/2026-09-01-d1-free-tier-limit-enforcement/)、[Workers limits](https://developers.cloudflare.com/workers/platform/limits/)、[Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) 確認。Free DB500MB、account5GB、read5M/day、write100k/day、Workers100k/day、D1 queries50/invocation、CPU10ms。quota超過時は失敗。公式値であり対象契約の確認ではない。
 ## 07-1 代表規模ローカル試験
 専用CI追加。SQLite 2k/5k sessions×20 events+1 semantic alias/session、365日集計形状、0003/4最大state shape、daily/31day SQL timing/plan。Miniflare D1 1550sessions/31k events/1550aliases、日次50/31日1550 report、scheduler通常tick/日次tickのmeta、50/day負荷見積。actual edge CPU・account quota・実課金は別ゲート。公開環境変更なし。
+
+## 07-2 環境分離・設定
+既存stagingは静的（DB bindingなし）。新規DB/Worker/cron/token発行なし。実環境には権限確認とFree契約確認が必要。合成隔離試験はMiniflareの専用bindingに0001〜0004、公開release entryは不変更。07の統合fixtureはCloudflare adapterをworkerd内で使用し、synthetic cf metadata/rate bindingのみ注入（実edgeの証明ではない）。本番用configは未接続。region/usage source/法令/通知は別ゲート。管理者/collector権限の現物負試験未実施。
+## 07-3 統合ローカル試験
+既存ブラウザ→HTTP→D1に加え、実adapter・monitor/atomic guardを含む専用--set07モード、全7展示/13section/12link、keyboard/middle click、2tab・停止・再許可・unknown region・DB障害。実機・native bfcache・実edge metadata/分散rateは未実施。CI pending。
+## 07-4 隔離復旧
+公式 [Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) は現DBの破壊的in-place restoreのみ、clone/fork不可。原則raw exportなし＋別DB隔離という現行方針では本番のTime Travel復旧を実行できない。合成SQLiteの別ファイルcopyによる復旧・期限再適用・alias cascade・counter/集計・source不変を試験。06-5d archive監査/lock/atomic publishは既存D1負試験も確認する。実Cloudflare復旧は代替方式の明示承認までNO-GO。

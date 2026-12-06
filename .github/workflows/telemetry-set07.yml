@@ -2,7 +2,7 @@ name: Atelier SET07 representative local validation
 on:
   push:
     branches: ['feature/atelier-v2.0.0']
-    paths: ['infra/poc/telemetry-performance*','tests/design/measure_capacity_set07.py','infra/telemetry/**','docs/design/**','migrations/**','.github/workflows/telemetry-set07.yml']
+    paths: ['infra/poc/telemetry-performance*','tests/design/measure_capacity_set07.py','tests/design/test_set07_recovery.py','infra/telemetry/**','docs/design/**','migrations/**','.github/workflows/telemetry-set07.yml']
 permissions:
   contents: read
 jobs:
@@ -17,6 +17,7 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+      - run: python3 tests/design/test_set07_recovery.py
       - run: python3 tests/design/measure_capacity_set07.py
       - run: python3 tests/design/ddl_statements.py > infra/poc/ddl-statements.json
       - run: |
