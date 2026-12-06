@@ -66,7 +66,7 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
     onPrivacy:()=>dispatch({type:'open-privacy'}),
   },input.fixtureLabel,input.exhibits.map(exhibit=>exhibit.title));
   room.node.append(entrance.node,welcome.node,detail.node,links.node,privacy.node);root.replaceChildren(room.node);
-  const unbindTelemetry=bridge?bindTelemetryDom(detail.node,links.node,exposure,bridge.runtime):()=>{};
+  const telemetryDom=bridge?bindTelemetryDom(detail.node,links.node,exposure,bridge.runtime):undefined;
   const focus=createLayerFocus(room.base);
   let restore:HTMLElement=room.detailTrigger;
   // フェード中は表示だけ準備する。状態・フォーカス・保存は入室完了まで変更しない。
@@ -79,6 +79,7 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
   }
   function dispatch(action:Action){
     const previous=state;const next=transition(previous,action,limits);if(next===previous)return;
+    try{telemetryDom?.flush()}catch{}
     state=next;
     // 案内が終了した時だけ保存。途中離脱や入口スキップでは保存しない。
     if(previous.screen==='welcome'&&next.screen==='room')input.storage.save();
@@ -109,5 +110,5 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
   // 初期DOMを配置してから演出を開始し、表示される前に背景を非活性にする。
   entrance.start();focus.open(entrance.node,entrance.enter,entrance.skip);
   try{bridge?.start()}catch{}
-  return {setCounter:entrance.setCounter,destroy(){disposed=true;++privacyVersion;unsubscribePrivacy();unbindTelemetry();bridge?.destroy();preference.close();entrance.stop();focus.close();welcome.stop();room.destroy();root.replaceChildren();}};
+  return {setCounter:entrance.setCounter,destroy(){disposed=true;++privacyVersion;unsubscribePrivacy();telemetryDom?.destroy();bridge?.destroy();preference.close();entrance.stop();focus.close();welcome.stop();room.destroy();root.replaceChildren();}};
 }

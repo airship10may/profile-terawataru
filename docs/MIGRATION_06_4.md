@@ -28,3 +28,5 @@ Status: SET06-4c PRIVACY QA PASS / SET06-4d.1 DOM/RUNTIME CANDIDATE / QA PENDING
 06-4dをd.1 DOM/runtime/模擬HTTP、d.2 実ローカルHTTP/D1通し試験と統合査読に分割。public-entryは明示false固定（URL/環境変数overrideなし）、controllerはenabled時のみbridgeを作成。既存preference-only経路は維持。runtime snapshot→counter・Privacy port、確定state→observer、visibility/pagehide/persisted pageshow/destroy。Privacyは実IDBとruntimeの停止/再許可を同一storageに接続。操作中も停止可能、保存失敗は非成功表示。detail/linkのDOM hookはregistryの厳密なscope+label/title一致、曖昧/未知は拒否、URLや自由文字は送信しない。summaryのtrusted clickとnative toggleの相関のみE05、初期/プログラム開閉は対象外。click/auxclickのtrusted anchorのみE06。公開fixtureなし、d.1では合成fixtureのブラウザHTTPとbackend入力検証。d.2では実D1/Worker local環境とつないで検証。実環境・法令・保持/削除ゲート未変更。
 
 初回通常CI run47667500860はPlaywright Node ESMが直接importしたJSONを読めず、E2E収集時点で停止。実装のbrowser buildとは別問題。実backend validationをVite SSR loaderで読み込む試験構成へ修正。失敗した設定保存表示をIDB再読込例外で上書きしない修正、実製品のAPI request zero assertionも追加。
+
+再試験run47667699423: 243 unit、E2E61/62。全6種DOM→backend DTO、eligibility拒否はPASS。詳細の開封直後にEscapeしたケースで、native toggle通知が画面遷移後に届きE05が欠落する可能性を確認。trusted clickに対応する実際のopen状態を遷移確定前（およびlink操作前）にflushし、未確定・期限超過・非接続は捨てる。native toggleとの二重発火はobserver dedupe、pendingを破棄。元の即時閉鎖試験を弱めず再実行する。
