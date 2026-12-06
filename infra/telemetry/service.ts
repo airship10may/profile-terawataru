@@ -9,7 +9,12 @@ export async function prepareSession(input:SessionInput,now:number,visitorKey:st
  const requestDigest=await sha256(JSON.stringify([visitorKey,rest.requestId,rest.createdAtMs,rest.releaseId]));
  return {...rest,visitorKey,receivedAtMs:now,candidateSessionId:crypto.randomUUID(),requestDigest};
 }
-export function prepareEvents(input:EventsInput,now:number,visitorKey:string):Parameters<Repository['recordEvents']>[0]{
+// Same semantic payload with a different eventId must have the same digest.
+export async function prepareEvents(input:EventsInput,now:number,visitorKey:string):Promise<Parameters<Repository['recordEvents']>[0]>{
  const {visitorId:_,...rest}=input;
- return {...rest,visitorKey,receivedAtMs:now};
+ const payloadDigests=await Promise.all(rest.events.map(e=>sha256(JSON.stringify([
+   visitorKey,rest.sessionId,rest.releaseId,e.type,e.pageId,e.exhibitId??null,e.viewId??null,e.detailId??null,
+   e.sectionId??null,e.linkId??null,e.source??null,e.displayOrigin??null,e.durationMs??null,e.capped??null
+ ]))));
+ return {...rest,visitorKey,receivedAtMs:now,payloadDigests};
 }

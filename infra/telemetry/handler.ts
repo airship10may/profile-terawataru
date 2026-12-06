@@ -75,7 +75,7 @@ export function createTelemetryHandler(deps:Dependencies){
    await rate('events-visitor',key);
    await rate('event-count-ip',ip,input.events.length);
    await rate('event-count-visitor',key,input.events.length);
-   const prepared=prepareEvents(input,now,key);
+   const prepared=await prepareEvents(input,now,key);
    if(await deps.regionAllowed(request)!==true)return denied();
    const fresh=finalConfig(),at=clock(deps);
    eventsInput(body,fresh,at);

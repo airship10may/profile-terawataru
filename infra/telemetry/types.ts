@@ -12,7 +12,7 @@ export type Scope='eligibility-ip'|'session-ip'|'session-visitor'|'events-ip'|'e
 export interface Limiter {consume(scope:Scope,key:string,cost:number):Promise<boolean>}
 export interface Repository {
   openSession(input:Omit<SessionInput,'visitorId'>&{visitorKey:string;receivedAtMs:number;candidateSessionId:string;requestDigest:string}):Promise<SessionResult>;
-  recordEvents(input:Omit<EventsInput,'visitorId'>&{visitorKey:string;receivedAtMs:number}):Promise<EventsResult>;
+  recordEvents(input:Omit<EventsInput,'visitorId'>&{visitorKey:string;receivedAtMs:number;payloadDigests:readonly string[]}):Promise<EventsResult>;
 }
 export class RepoConflict extends Error {}
 export interface Dependencies {
