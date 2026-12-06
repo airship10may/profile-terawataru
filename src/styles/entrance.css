@@ -14,3 +14,18 @@
 .entrance.is-fading {z-index:6;animation:entrance-fade var(--entrance-fade-duration,550ms) ease-in-out forwards;}
 @keyframes entrance-fade {from{opacity:1}to{opacity:0}}
 @media(prefers-reduced-motion:reduce){.entrance.is-fading{animation:none;}}
+
+/* SET06-4b: the approved small, non-interactive paper sign; no external font. */
+.entrance .counter {position:absolute;inset-block-start:max(6%,calc(env(safe-area-inset-top) + 12px));inset-inline-end:max(clamp(16px,4vw,56px),env(safe-area-inset-right));display:grid;grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center;text-align:center;gap:5px;width:112px;max-width:40vw;padding:11px 10px 8px;color:#304b5b;background:var(--color-paper);border:1px solid #cdc6b8;border-radius:1px;isolation:isolate;cursor:default;pointer-events:none;box-shadow:2px 4px 8px #10182235;}
+.counter .pin {top:5px;width:3px;height:3px;}
+.counter .pin-l{left:5px}.counter .pin-r{right:5px}
+.counter-label{font-size:11px;letter-spacing:.08em;line-height:1.4}
+.counter-readout{position:relative;width:100%;min-width:0;display:grid;justify-items:center}
+.counter-number{display:block;width:100%;height:21px;max-width:100%;color:#304b5b;overflow:hidden}
+.counter-digit{overflow:hidden}
+.counter-roll{animation:counter-roll .38s cubic-bezier(.2,.7,.3,1) both}
+@keyframes counter-roll{from{transform:translateY(0)}to{transform:translateY(-34px)}}
+@media(prefers-reduced-motion:reduce){.counter-roll{animation:none;transform:translateY(-34px)}}
+.counter-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(max-width:480px){.entrance .counter{inset-block-start:max(62px,calc(env(safe-area-inset-top) + 54px));width:100px;padding:10px 8px 7px;gap:4px}.counter-number{height:19px}}
+@media(max-height:520px) and (min-width:481px){.entrance .counter{inset-block-start:max(16px,env(safe-area-inset-top))}}

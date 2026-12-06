@@ -9,3 +9,7 @@ export const REDUCED_ENTRANCE_MS=100;
 
 export const ENTRANCE_FADE_MS=550;
 export const ENTRANCE_FADE_FALLBACK_MS=ENTRANCE_FADE_MS+200;
+
+// Last footprint's walk-in completes at 4.82s; use the same deadline in FE and presentation.
+export const COUNTER_ARRIVAL_MS=Math.round((footsteps.at(-1)!.start+.22)*1000);
+export const COUNTER_ROLL_MS=380;

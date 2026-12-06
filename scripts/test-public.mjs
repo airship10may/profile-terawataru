@@ -46,7 +46,7 @@ try{
     const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce',deviceScaleFactor:1});const page=await context.newPage();const errors=[];
     page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
     const address='http://127.0.0.1:'+server.address().port+base;
-    await page.goto(address);await page.locator('#welcome').waitFor({state:'visible'});
+    await page.goto(address);await page.locator('#counter').waitFor({state:'attached'});check(await page.locator('#counter-digits').getAttribute('data-value')==='----','Default-disabled counter fabricated a value');await page.locator('#welcome').waitFor({state:'visible'});
     await page.evaluate(()=>document.fonts.ready);
     let firstGuide;
     const compact=width<=480&&height>=width||width<1000&&height<=520&&width>height;

@@ -93,6 +93,12 @@ for(const [width,height] of sizes){
         await page.emulateMedia({reducedMotion:'reduce'});
       }
       await Promise.all([settle(baseline),settle(page)]);
+      if(state==='entrance'){
+        // Historical entrance parity excludes only the intentionally added sign;
+        // the new sign has independent geometry/animation/browser tests.
+        await info.attach('entrance-v2-counter',{body:await page.screenshot({animations:'allow'}),contentType:'image/png'});
+        await page.locator('#counter').evaluate(el=>el.style.visibility='hidden');
+      }
       const selectors=state==='entrance'?['#entrance','.trail','.enter','.entrance-label']:['#welcome','.portrait','.dialogue','#speech','.dialog-actions'];
       const [ar,br]=await Promise.all([rects(baseline,selectors),rects(page,selectors)]);
       const delta=Math.max(...ar.flatMap((r,i)=>r.map((v,j)=>Math.abs(v-br[i][j]))));
@@ -104,6 +110,7 @@ for(const [width,height] of sizes){
         await info.attach(state+'-baseline',{body:a,contentType:'image/png'});
         await info.attach(state+'-candidate',{body:b,contentType:'image/png'});
       }
+      if(state==='entrance')await page.locator('#counter').evaluate(el=>el.style.removeProperty('visibility'));
       expect(delta).toBeLessThanOrEqual(1);expect(ratio).toBeLessThanOrEqual(.005);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     }

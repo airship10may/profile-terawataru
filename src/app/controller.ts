@@ -73,5 +73,5 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
   }
   // 初期DOMを配置してから演出を開始し、表示される前に背景を非活性にする。
   entrance.start();focus.open(entrance.node,entrance.enter,entrance.skip);
-  return {destroy(){entrance.stop();focus.close();welcome.stop();room.destroy();root.replaceChildren();}};
+  return {setCounter:entrance.setCounter,destroy(){entrance.stop();focus.close();welcome.stop();room.destroy();root.replaceChildren();}};
 }

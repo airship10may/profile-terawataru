@@ -24,10 +24,10 @@
   transition: box-shadow .18s ease,transform .18s ease,background-color .18s ease;
   cursor: pointer;
 }
-.caption-panel::before { content: ""; position: absolute; inset: 0; background-image: url("../assets/paper.webp"); background-size: 215px; opacity: .23; mix-blend-mode: multiply; pointer-events: none; z-index: -1; }
-.caption-panel .pin { position: absolute; top: 8px; width: 4px; height: 4px; background: #837760; box-shadow: 1px 1px 1px #443b29; border-radius: 50%; }
-.caption-panel .pin-l { left: 8px; }
-.caption-panel .pin-r { right: 8px; }
+.caption-panel::before,.counter::before { content: ""; position: absolute; inset: 0; background-image: url("../assets/paper.webp"); background-size: 215px; opacity: .23; mix-blend-mode: multiply; pointer-events: none; z-index: -1; }
+.caption-panel .pin,.counter .pin { position: absolute; top: 8px; width: 4px; height: 4px; background: #837760; box-shadow: 1px 1px 1px #443b29; border-radius: 50%; }
+.caption-panel .pin-l,.counter .pin-l { left: 8px; }
+.caption-panel .pin-r,.counter .pin-r { right: 8px; }
 .caption-panel .num { grid-area: number; font: 12px Georgia,serif; color: #45545e; letter-spacing: .17em; }
 .caption-panel h1 {
   grid-area: title;

@@ -7,7 +7,7 @@
 
 | 部品 | 入力 | 出力/イベント | 責務と契約 |
 | --- | --- | --- | --- |
-| EntranceOverlay / FootprintTrail | motion設定、表示状態 | enter | 10歩・不規則な間隔・順次消失、最後の消失後550msフェード、有限の入室、即時スキップ。歩行/フェードの別タイマーと完了イベントを一度だけ処理し解除。背面の準備はcontrollerに委譲 |
+| EntranceOverlay / FootprintTrail | motion設定、表示状態、検証済みCounterValueまたはnull | enter | 10歩・最後の消失後550msフェード・有限の入室・即時スキップ。看板は紙材流用・7セグ最低4桁、確定した直前値から最終歩到達4.82sに変化桁のみ380msロール。再訪固定、欠測----、軽減即時、期限後の更新なし、非操作。各タイマー解除、背面準備はcontroller |
 | WelcomeDialog | portrait、WelcomeStep[]、現在step、照射対象HTMLElement（任意） | next、skip、complete | 全幅下部固定・展示との重複可。コンパクトは専用文言、紙面全面タップ・青い塗り三角（3px/1.8s、動き軽減で停止）。最長文で高さ共有。スポット位置を再計算するが背面移動なし。フォーカス・背景非活性は親、保存はstorageに委譲 |
 | Header | portrait、サイト名 | openLinks | 円形アイコン、Atelier、LINK。モック操作なし |
 | FramedArtwork | artwork、alt、frame | load/error | 額縁と作品の独立配置。失敗時も解説・操作を維持 |

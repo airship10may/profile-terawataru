@@ -1,4 +1,5 @@
 import type {TelemetryStorage,Preference} from './storage';
+import {COUNTER_ARRIVAL_MS} from '../content/walking';
 import {LIMIT,TransportError,type TelemetryTransport,type EventPayload,type EventsRequest,type SessionResult} from './transport';
 export type Status='idle'|'checking'|'active'|'stopped'|'unavailable'|'suspended';
 export interface Snapshot{status:Status;generation:number;counter:Readonly<SessionResult>|null;preferenceSaved:boolean}
@@ -73,7 +74,7 @@ export function createCoordinator(o:CoordinatorOptions){
      const res=await o.transport.session({visitorId:v,requestId:uuid(),createdAtMs,releaseId:o.releaseId},{signal,beforeAttempt:()=>authorized(g,v),ageMs:()=>Math.max(elapsed(at),wall()-createdAtMs)});
      if(!current(g)||!await authorized(g,v)||!current(g))return;
      session=res;pageId=uuid();lastActivity=at;
-     if(initialRegistration&&entranceOpen&&elapsed(entranceStarted)<4820)counter=Object.freeze({...res});
+     if(initialRegistration&&entranceOpen&&elapsed(entranceStarted)<COUNTER_ARRIVAL_MS)counter=Object.freeze({...res});
      initialRegistration=false;setStatus('active');
    });
  }
