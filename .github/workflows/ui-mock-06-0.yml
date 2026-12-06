@@ -1,0 +1,29 @@
+name: Atelier 06-0 UI mock (review only)
+on:
+  push:
+    branches: ['feature/atelier-v2.0.0']
+    paths: ['prototypes/atelier-06-0.html','scripts/build-06-0-mock.mjs','scripts/check-06-0-mock.mjs','.github/workflows/ui-mock-06-0.yml']
+permissions:
+  contents: read
+jobs:
+  mock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/build-06-0-mock.mjs
+      - run: node scripts/check-06-0-mock.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atelier-06-0-ui-review
+          path: mock-06-0-output/
+          retention-days: 7
+          if-no-files-found: error

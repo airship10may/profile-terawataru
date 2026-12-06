@@ -1,0 +1,24 @@
+# SET06-0 — カウンター・プライバシー UI/UX設計案
+Status: MOCK CANDIDATE / user approval pending / implementation blocked
+Date: 2026-12-06 JST
+Basis: DESIGN.md v1.1, COMPONENTS.md, 01-5/01-6, 05-5. 本人の従前指示: 入口右上カウンター、初回来訪ブラウザのみ+1、足跡上端到達と連動、左側アイコン＋「プライバシー」、任意モーダル・停止/再有効化、強制表示なし。既存の絵・壁・額縁・紙面・足跡・展示原稿を使用する。新規画像生成なし。Mockは公開アプリに入れない。
+## 1. UI候補
+- Entrance右上: 「来訪ブラウザ数」11px、数値Georgia/serif 22〜32px、青灰背景の既存ink色#20394e、右寄せ、囲み/カード/数字ロールなし。PC上端6%・既存左右余白、縦スマホは中央Atelierラベルより下に退避、右側に収める。桁数増加時は文字縮小/折返し（切捨て/虚偽丸めなし）。実人数を表す「人目」「人」は使用しない。仮数値128。新規登録確定時だけ小さな+1を1秒間表示する案、再訪は数値のみ。いずれも表示値はDB応答の累計、旧値の推測/減算や楽観更新なし。
+- 時系列: 既存最後の足跡が4.60sに現れ始め、walk-in .22sで4.82sに到達。ここを1回限りの表示決定点とし、成功済みの場合のみ数値を淡く.28sフェードイン。最後の消失6.68s、550msクロスフェード、スキップ・reduced motion・fallbackを変更しない。演出をDBトランザクションのトリガにしない（01/05で合意済みの先行登録＋表示のみ同期）。表示決定点に未取得/拒否/エラーなら当該入口中は非表示。遅着で画面を再表示しない。opt-outで即時非表示。プライバシーを入口から開いた時だけ既存演出/入室タイマーを一時停止、閉じて残り時間から再開。fade中の二重モーダルは避ける（短い退避後roomで開ける）。スキップ・軽減時は数値に拘束されず即時入室。タイマーの延長は明示的モーダル操作時のみ。
+- 05-2のsessions応答には初回登録フラグがない。+1の明示表示にはreceiptに安定した初回登録結果を保存し応答にbooleanを追加する必要がある。複数タブ・同一request再送で二重表示/計数しない契約と負試験を06-1で確定する（同一request再送は結果不変、別requestはfalse）。契約変更は本工程では行わない。承認されなければ+1表記は省略して累計のみ。
+- Privacy導線は入口左下・展示室footer左端（既存右側案内再表示維持）。盾チェック線画＋「プライバシー」、既存補助操作と同じ色・44px以上タップ領域。320〜480pxでは入口の入室ボタンとの衝突を避け1段上に退避。固定の大きなFABやバッジ/警告色を使わない。案内/Detail/LINK中は背景非活性を維持。
+- 既存紙面モーダルを再利用、タイトル明朝23px、本文14px/1.9、境界線、×、内部スクロール、Escape/外側操作、背景inert、フォーカス復帰。入室時強制表示なし。見出し→短い目的→現在の計測状態・操作→取得/目的→保持・処理先→削除/問い合わせ。設定操作は「計測を停止する」「計測を許可する」。状態は文字で「計測中」「停止中」「計測できません」を区別。停止は即時反映、再有効化は法適用/eligibility/kill switch等の条件を再評価、強制許可しない。保存できない場合は安全側に倒し停止。背景の閲覧やリンク利用を妨げない。色だけで状態を区別しない。削除方法・保存期間・問い合わせ先は暫定表示、05-5 P01〜P04未承認。
+## 2. Component契約案（未実装）
+| Component | input | output/責務 |
+| --- | --- | --- |
+| VisitorCounter | eligible, status, total, newRegistration, reveal deadline | 表示のみ、DB/IDに非依存 |
+| PrivacyTrigger | location, disabled | openPrivacy |
+| PrivacyDialog | preference, effectiveStatus, notice, optional approved deletion flow | close, setPreference; API呼出・秘密保存なし |
+| EntranceOverlay | pause/resume, arrival once | 既存enter/fadeとarrival通知、timer cleanup |
+| Controller | origin layer and focus | privacy排他、入口pause/resume、room位置/scroll保持 |
+| Telemetry | eligibility, preference, transport | 許可判定、ID/queue/abort、UIに状態だけ提供 |
+既存state screen enumへprivacyを単純追加して入口を破壊しない。overlay元を保存、既存welcome/detail/links排他・モーダルフォーカス契約を維持。Mockはnative dialog、製品では既存createPaperDialog/createLayerFocusの統合設計を06-4で行う。再利用責務のみ共有し製品CSSを変更しない。
+## 3. Mock/検証
+prototypes/atelier-06-0.html: 既存CSSをコピーして追加差分だけ末尾に配置、既存6素材参照。scripts/build-06-0-mock.mjs: 承認済み画像を埋込したオフライン単一HTMLとレビュー用indexを作る。scripts/check-06-0-mock.mjs: 6画面、18 screenshots、見出し/カウンターと入室/Privacy衝突、44px、focus/escape、停止/許可、失敗/条件不明/再訪/多桁、pause/skip/reduced motion、外部通信なしを検証。既存実製品は一切変更しない。RoomのLINK/案内/詳細・左右はモック非対象（disabled）、展示01のみ、入室先はroom固定で初回案内を再現しない。プライバシー設定はモックのメモリのみ、storage/telemetry APIなし。確認用indexから各scenarioを開く。実際のデータ収集や保持・削除処理はない。
+## 4. Gate
+本人に確認してもらうのは位置・文字・+1演出・privacy左下と紙面・停止/再許可文言。05-5 P01〜P03、法令/正式noticeは引続き未承認。モックに対する明示承認前にsrc/実UI/API変更しない。06-1はP01〜P03の判断後。mockは独立review artifactのみ、main/staging/prod/DNS/D1/計測変更なし。通常CIと別のread-only mock QA。

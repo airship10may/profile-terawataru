@@ -1,0 +1,588 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><title>Atelier — SET06-0 UI mock (review only)</title>
+<style>/* 共通デザイントークン。04c.6の承認済み色・文字・操作寸法。 */
+:root {
+  --color-room: #40535f;
+  --color-ink: #f5f3ec;
+  --color-muted: #d7e1e6;
+  --color-accent: #deeff7;
+  --color-header: #1d2b36e8;
+  --color-paper: #e4e0d6;
+  --color-paper-ink: #26323b;
+  --color-focus: #3d84c4;
+  --size-control: 44px;
+  --font-display: "Yu Mincho","Hiragino Mincho ProN","Noto Serif CJK JP",Georgia,serif;
+  --font-body: -apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+}
+
+/* 基本表示と操作要素。個別の展示・会話の構図は各部品のCSSで扱う。 */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--font-body);
+  background: #e7e7e7;
+  color: #232b33;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+button { font: inherit; cursor: pointer; }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--color-focus); outline-offset: 4px; }
+button:disabled { opacity: .35; cursor: default; }
+#app, .room-base { display: contents; }
+[hidden] { display: none !important; }
+
+/* 明暗の異なる実背景で操作位置を識別できるようにする。 */
+.room-base button:focus-visible {outline-color:#d6ecfc;}
+.entrance button:focus-visible,.welcome button:focus-visible,.modal-layer button:focus-visible,.modal-layer a:focus-visible {outline-color:#15384f;}
+
+/* 展示室の構図。壁の画像と照明を別レイヤーにして、画面幅に合わせて光源を調整する。 */
+.room {
+  --ink: var(--color-ink);
+  --sub: var(--color-muted);
+  --accent: var(--color-accent);
+  position: relative;
+  flex: 1;
+  min-height: 100svh;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  /* 拡大文字の最小内容幅で展示室全体が押し広げられないようにする。 */
+  grid-template-columns: minmax(0,1fr);
+  background: var(--color-room);
+  color: var(--ink);
+  overflow: hidden;
+}
+.room::before, .room::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+.room::before {
+  background-image: linear-gradient(115deg,#101d2a9c,#223a4c55 49%,#13232f99),url("../src/assets/wall.webp");
+  background-size: cover,cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  z-index: -2;
+}
+.room::after {
+  background: radial-gradient(ellipse 26% 54% at var(--light-x,50%) 13%,#ffe2aa9c 0%,#e6d9be4a 30%,transparent 82%),radial-gradient(ellipse 90% 75% at 48% 48%,transparent 44%,#0a172c4a 100%);
+  z-index: -1;
+}
+/* モバイルは額縁→移動→カード。PCのみ横並びに切り替える。 */
+.display {
+  width: min(100%,1250px);
+  margin: auto;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  align-items: center;
+  min-height: 0;
+  grid-template-columns: minmax(0,1fr);
+  grid-template-areas: "art" "nav" "caption";
+  row-gap: 24px;
+  column-gap: 0;
+  padding: 28px clamp(16px,4vw,64px) 24px;
+}
+@media (min-width:780px) { .room { --light-x: 38%; } }
+@media (max-height:520px) and (min-width:481px) { .room { min-height: 440px; } }
+@media (min-width:1000px) {
+  .room { --light-x: 35%; }
+  .display {
+    grid-template-columns: minmax(0,1.18fr) minmax(0,.88fr);
+    grid-template-areas: "art caption" "nav nav";
+    column-gap: clamp(60px,7vw,100px);
+    row-gap: 28px;
+    padding: 28px clamp(28px,5vw,76px) 26px;
+  }
+}
+@media (max-width:480px) { .display { padding: 24px 16px; } }
+@media (max-width:480px) and (max-height:720px) { .display { padding-block: 16px; row-gap: 18px; } }
+
+/* M01/M10: 縦持ちの実可視高を基準にする。通常は一画面、拡大時は自然に伸びる。 */
+@media (max-width:480px) and (orientation:portrait) {
+  .room { min-height: 100dvh; grid-template-rows: auto minmax(min-content,1fr) auto; }
+  .room::after { background: radial-gradient(ellipse 55% 51% at 50% 13%,#ffe2aac9 0%,#e6d9be7a 34%,transparent 90%),radial-gradient(ellipse 90% 75% at 48% 48%,transparent 44%,#0a172c4a 100%); }
+  .display { padding: 8px 16px; row-gap: 10px; }
+}
+
+/* 独立ヘッダー。サイト名と本人アイコン、共通LINK導線を配置。 */
+.sign {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 64px;
+  padding: 8px clamp(16px,4vw,56px);
+  background: var(--color-header);
+  border-bottom: 1px solid #c4d4df33;
+  box-shadow: 0 2px 8px #111b2533;
+  z-index: 1;
+}
+.sign .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.sign .mark { font: 400 26px/1.2 Georgia,serif; letter-spacing: .12em; white-space: nowrap; }
+.sign .brand-avatar {
+  width: 36px;
+  height: 36px;
+  display: block;
+  flex: none;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid #f2e4b8;
+  box-shadow: 0 2px 5px #0a101b55;
+}
+.sign .quiet {
+  border: 0;
+  background: none;
+  color: var(--ink);
+  min-height: var(--size-control);
+  padding: 8px 10px;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  font-size: 12px;
+  letter-spacing: .14em;
+  gap: 7px;
+  border-radius: 2px;
+}
+.sign .quiet svg { flex: none; }
+@media (hover:hover) { .sign .quiet:hover { background: #ffffff12; } }
+@media (max-width:480px) {
+  .sign { min-height: 56px; padding: 6px 16px; }
+  .sign .brand { gap: 9px; }
+  .sign .mark { font-size: 23px; }
+  .sign .brand-avatar { width: 34px; height: 34px; }
+}
+@media (max-height:520px) and (min-width:481px) { .sign { min-height: 54px; } }
+
+/* 文字拡大時はヘッダーを折り返す。通常サイズでは従来の横配置を保つ。 */
+.sign {flex-wrap:wrap;min-width:0;}
+.sign .mark {white-space:normal;overflow-wrap:anywhere;min-width:0;}
+.sign .quiet {max-width:100%;overflow-wrap:anywhere;margin-left:auto;}
+
+@media (max-width:480px) and (orientation:portrait) {
+  .sign { min-height: 49px; padding: max(2px,env(safe-area-inset-top)) 16px 2px; }
+  .sign .mark { font-size: 21px; }
+  .sign .brand-avatar { width: 30px; height: 30px; }
+}
+
+/* 絵画と額縁を独立素材として重ねる。16.3%の開口は04c.6の額縁に対応。 */
+.art {
+  grid-area: art;
+  justify-self: center;
+  width: min(78vw,340px);
+  min-width: 0;
+  aspect-ratio: 1;
+  position: relative;
+  isolation: isolate;
+  filter: drop-shadow(8px 14px 12px #0a101bad);
+}
+.art .artwork-image {
+  display: block;
+  position: absolute;
+  inset: 16.3%;
+  width: 67.4%;
+  height: 67.4%;
+  object-fit: cover;
+  background: #1c3049;
+  z-index: 0;
+}
+.art::after {
+  content: "";
+  position: absolute;
+  inset: 16.3%;
+  background-image: url("../src/assets/canvas-grain.webp");
+  background-size: 160px;
+  mix-blend-mode: soft-light;
+  opacity: .45;
+  z-index: 0;
+  pointer-events: none;
+}
+.art .frame-asset {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  z-index: 1;
+  pointer-events: none;
+  filter: brightness(1.02) saturate(.85);
+}
+@media (max-height:520px) and (min-width:481px) and (max-width:999px) { .art { width: min(60vw,300px); } }
+@media (min-width:1000px) { .art { justify-self: end; width: min(100%,520px,max(220px,calc(100svh - 240px))); } }
+@media (max-width:480px) and (max-height:720px) { .art { width: min(78vw,340px,max(180px,calc(100svh - 280px))); } }
+/* 画像エラー時にも解説板と操作は維持し、代替文を絵の位置に表示する。 */
+.artwork-fallback { position: absolute; inset: 16.3%; z-index: 1; display: grid; place-items: center; background: #243b50; color: #fff; text-align: center; padding: 12px; font-size: 13px; }
+.art.frame-unavailable { border: 1px solid #9c8b6a; background: #a18e67; }
+
+/* ブラウザUIの開閉で絵画の寸法が跳ねないよう、svhで残りの高さを確保する。 */
+@media (max-width:480px) and (orientation:portrait) {
+  .art { width: min(78vw,340px,max(180px,calc(100svh - 390px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))); }
+  .art .frame-asset { filter: brightness(1.10) saturate(.85); }
+}
+
+/* 展示位置と左右操作。SVGの中心と44pxの操作面を揃える。 */
+.nav {
+  grid-area: nav;
+  display: flex;
+  justify-self: center;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  margin: 0;
+}
+.nav button {
+  border: 1px solid #d9e1e5a8;
+  color: #fff;
+  background: #263c4b45;
+  border-radius: 50%;
+  width: var(--size-control);
+  height: var(--size-control);
+  font-size: 24px;
+  line-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transition: transform .12s ease,background-color .12s ease,box-shadow .12s ease,border-color .12s ease;
+  box-shadow: 0 2px 4px #121b2540;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.nav .index { font: 12px Georgia,serif; letter-spacing: .12em; color: #edf0ee; }
+.nav button svg { width: 23px; height: 23px; display: block; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+@media (hover:hover) { .nav button:not(:disabled):hover { background: #c3d5e22b; border-color: #f0f4f6; box-shadow: 0 3px 7px #1116; } }
+.nav button:not(:disabled):active, .nav button.is-pressed { transform: translateY(1px) scale(.92); background: #c3d5e245; box-shadow: inset 0 2px 4px #101a27aa; }
+@media (min-width:1000px) {
+  .nav { grid-column: 1/-1; gap: 28px; align-self: center; }
+  .nav .index { text-align: center; white-space: nowrap; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .nav button { transition: none; }
+  .nav button:not(:disabled):active, .nav button.is-pressed { transform: none; }
+}
+
+/* 展示解説板。作品番号と詳細操作、タイトル、罫線、リード文を固定の階層で構成する。 */
+.caption-panel {
+  grid-area: caption;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,auto);
+  grid-template-areas: "number action" "title title" "summary summary";
+  align-items: center;
+  justify-items: start;
+  justify-self: center;
+  align-self: center;
+  min-width: 0;
+  width: min(100%,380px);
+  padding: 22px 24px 16px;
+  column-gap: 12px;
+  row-gap: 8px;
+  text-align: left;
+  background: var(--color-paper);
+  color: #252c31;
+  box-shadow: 3px 6px 13px #1018227a,0 1px 1px #0006;
+  border: 1px solid #cdc6b8;
+  border-radius: 1px;
+  isolation: isolate;
+  transition: box-shadow .18s ease,transform .18s ease,background-color .18s ease;
+  cursor: pointer;
+}
+.caption-panel::before { content: ""; position: absolute; inset: 0; background-image: url("../src/assets/paper.webp"); background-size: 215px; opacity: .23; mix-blend-mode: multiply; pointer-events: none; z-index: -1; }
+.caption-panel .pin { position: absolute; top: 8px; width: 4px; height: 4px; background: #837760; box-shadow: 1px 1px 1px #443b29; border-radius: 50%; }
+.caption-panel .pin-l { left: 8px; }
+.caption-panel .pin-r { right: 8px; }
+.caption-panel .num { grid-area: number; font: 12px Georgia,serif; color: #45545e; letter-spacing: .17em; }
+.caption-panel h1 {
+  grid-area: title;
+  width: 100%;
+  font-family: var(--font-display);
+  font-weight: 500;
+  font-size: clamp(24px,2.5vw,32px);
+  margin: 0;
+  letter-spacing: .08em;
+  color: var(--color-paper-ink);
+  padding-bottom: 12px;
+  border-bottom: 1px solid #aaa396;
+  overflow-wrap: anywhere;
+}
+.caption-panel .tagline { grid-area: summary; width: 100%; padding-top: 2px; margin: 0; font-size: 15px; line-height: 1.75; color: #3e4850; overflow-wrap: anywhere; }
+/* ボタンは一つだけ。疑似要素で操作面を拡張し、フォーカスはカード全体に示す。 */
+.caption-panel .detailbtn {
+  grid-area: action;
+  position: static;
+  justify-self: end;
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: var(--size-control);
+  width: auto;
+  padding: 0 0 0 4px;
+  background: none;
+  border: 0;
+  text-align: left;
+  font-size: 14px;
+  white-space: nowrap;
+  letter-spacing: .04em;
+  color: #234f72;
+  line-height: 1.25;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.caption-panel .detailbtn::before { content: ""; position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
+.caption-panel .detailbtn:focus-visible { outline: none; }
+.caption-panel .detailbtn:focus-visible::before { outline: 3px solid #d6ecfc; outline-offset: 4px; }
+.caption-panel .click-icon { width: 18px; height: 18px; flex: none; display: block; }
+@media (hover:hover) {
+  .caption-panel:hover { transform: translateY(-2px); background-color: #efebe1; box-shadow: 5px 15px 28px #080f19d9,0 0 0 1px #e5d7bb70; }
+  .caption-panel:hover .detailbtn { color: #173c59; text-decoration: underline; text-underline-offset: 3px; }
+}
+.caption-panel:focus-within { box-shadow: 5px 12px 25px #080f19cc,0 0 0 1px #e5d7bb70; }
+.caption-panel:active { transform: translateY(2px); background-color: #dad5c9; box-shadow: 1px 3px 7px #080f19bb; }
+@media (min-width:780px) {
+  .caption-panel { padding: 30px 32px 24px; }
+  .caption-panel .tagline { font-size: 16px; }
+}
+@media (max-height:520px) and (min-width:481px) { .caption-panel { padding: 16px 20px 12px; } }
+@media (min-width:1000px) { .caption-panel { width: min(100%,400px); padding: 30px 32px 24px; justify-self: start; } }
+@media (max-width:480px) {
+  .caption-panel { width: min(100%,350px); padding: 20px 20px 13px; row-gap: 6px; }
+  .caption-panel h1 { padding-bottom: 9px; }
+  .caption-panel .tagline { padding-top: 1px; }
+}
+@media (max-width:480px) and (max-height:720px) { .caption-panel { padding-top: 12px; padding-bottom: 16px; } }
+@media (prefers-reduced-motion:reduce) {
+  .caption-panel { transition: none; }
+  .caption-panel:hover, .caption-panel:active { transform: none; }
+}
+
+/* 320px級の画面で長い題名が折り返す場合を抑え、通常の1行分の高さは保持する。
+   極端な文字拡大や長文では自然に伸び、内容を切り捨てない。 */
+@media (max-width:340px) {
+  /* フォールバック書体のnormal行高とlh単位の差を排除する。文字拡大には追従する。 */
+  .caption-panel--compact-titles h1 { line-height: 1.3333333333; }
+  .caption-panel h1.long-title { min-block-size: calc(1lh + 10px); display: grid; align-content: center; }
+  .caption-panel h1.long-title > span { font-size: .833333em; line-height: 1.2; }
+}
+
+/* 拡大時は操作ラベルと番号も自然に折り返し、紙面の外へはみ出させない。 */
+.caption-panel .num {min-width:0;overflow-wrap:anywhere;}
+.caption-panel .detailbtn {min-width:0;max-width:100%;white-space:normal;}
+.caption-panel .detailbtn span {min-width:0;overflow-wrap:anywhere;}
+
+/* 横幅・本文サイズと44px操作面は維持して、紙面の上下余白だけを詰める。 */
+@media (max-width:480px) and (orientation:portrait) {
+  .caption-panel { padding: 8px 20px 10px; row-gap: 4px; }
+}
+
+/* 展示に干渉しない案内再表示の補助導線。 */
+.foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 4px clamp(16px,4vw,56px) max(4px,env(safe-area-inset-bottom));
+  font-size: 10px;
+  letter-spacing: .1em;
+  color: #d2dbe0;
+  gap: 8px;
+}
+.foot button { color: var(--ink); border: 0; background: transparent; min-height: var(--size-control); font-size: 11px; padding: 8px 0; }
+
+.foot {flex-wrap:wrap;min-width:0;}
+.foot button {max-width:100%;margin-left:auto;overflow-wrap:anywhere;}
+
+@media (max-width:480px) and (orientation:portrait) { .foot { padding-top: 2px; } }
+
+/* 共通オーバーレイ。展示空間に重ね、画面が縦に長くてもビューポートに固定する。 */
+.layer {position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;padding:20px;background:#0a172b91;}
+
+/* C案の抽象空間と足跡。時刻はデータとして独立し、一度だけ歩行・消失を行う。 */
+.entrance {background:radial-gradient(ellipse at 50% 3%,#e7e9e6 0%,#bccbd6 50%,#8198ac 100%);color:#20394e;overflow:hidden;flex-direction:column;isolation:isolate;}
+.entrance::after {content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#fff1,transparent 65%);z-index:-1;pointer-events:none;}
+.entrance .trail {position:absolute;color:#354f64;opacity:.70;width:clamp(160px,28vw,250px);height:77%;top:11%;pointer-events:none;}
+.entrance .step {opacity:0;}
+.entrance:not([hidden]) .step {animation:walk-in .22s var(--start) both,walk-out .38s var(--end) forwards;}
+@keyframes walk-in {from{opacity:0}to{opacity:.86}}
+@keyframes walk-out {from{opacity:.86}to{opacity:0}}
+.entrance-label {position:absolute;top:6%;font:16px Georgia,serif;letter-spacing:.2em;}
+.entrance .enter {position:absolute;bottom:max(24px,calc(env(safe-area-inset-bottom) + 8px));min-height:44px;padding:8px 20px;letter-spacing:.1em;font-size:12px;color:#20394e;background:#e7e9e64d;border:1px solid #20394e80;}
+@media(prefers-reduced-motion:reduce){.entrance:not([hidden]) .step{animation:none;opacity:.55;}}
+
+/* M09: 最終足跡の消失後にだけ、次の画面を背面から現す。入力遮断は完了まで維持。 */
+.entrance.is-fading {z-index:6;animation:entrance-fade var(--entrance-fade-duration,550ms) ease-in-out forwards;}
+@keyframes entrance-fade {from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.entrance.is-fading{animation:none;}}
+
+/* 04c.6の紙面を共通化。詳細・LINKとも画面内に固定し本文のみスクロールする。 */
+.modal-layer {z-index:10;min-height:0;}
+.paper {width:min(100%,560px);max-height:min(calc(100dvh - 40px),620px);display:flex;flex-direction:column;padding:24px clamp(18px,4vw,36px);overflow:hidden;position:relative;isolation:isolate;background:#eeeae0;color:#26303b;border:1px solid #bdb6a6;border-radius:1px;box-shadow:6px 15px 40px #10141a91;}
+.paper::before {content:"";position:absolute;inset:0;background-image:url("../src/assets/paper.webp");background-size:215px;opacity:.23;mix-blend-mode:multiply;pointer-events:none;z-index:-1;}
+.paper-head {display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid #a7a69c;padding-bottom:10px;flex:none;}
+.paper-head h2 {font-family:"Yu Mincho","Noto Serif CJK JP",Georgia,serif;font-size:23px;font-weight:500;margin:0;min-width:0;overflow-wrap:anywhere;}
+.paper .close {border:0;background:none;color:#2e567a;min-height:44px;min-width:44px;padding:8px;font-size:23px;flex:none;}
+.paper-body {overflow:auto;min-height:0;line-height:1.9;font-size:14px;padding:14px 3px 10px;overscroll-behavior:contain;overflow-wrap:anywhere;}
+.paper-body:focus-visible {outline:2px solid #15384f;outline-offset:-2px;}
+.paper-body p {margin:0 0 15px;}
+.paper-body h3 {font-size:15px;margin:12px 0 8px;}
+.paper-body ul,.paper-body ol {margin:0 0 15px;padding-inline-start:1.5em;}
+.paper-body a {color:#234f72;}
+.paper-note {border-top:1px solid #c4cbd1;padding-top:14px;font-size:12px;color:#566775;}
+.detail-sections {margin:14px 0 20px;border-top:1px solid #a6a6a0;}
+.detail-sections details {border-bottom:1px solid #a6a6a0;}
+.detail-sections summary {display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:48px;padding:9px 4px;cursor:pointer;list-style:none;font-weight:500;color:#273f52;}
+.detail-sections summary::-webkit-details-marker {display:none;}
+.detail-sections summary::after {content:'';width:9px;height:9px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin-right:5px;flex:none;transition:transform .15s;}
+.detail-sections details[open]>summary::after {transform:rotate(225deg);}
+.detail-sections summary:focus-visible {outline:2px solid #285c81;outline-offset:2px;}
+.detail-sections .section-content {padding:0 4px 10px;color:#37424c;}
+.detail-sections .section-content p {margin:0 0 8px;}
+.link-paper {max-width:420px;}
+.link-row {display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:48px;border-bottom:1px solid #b9b8b0;color:#273f52;padding:8px 4px;}
+.link-name {min-width:0;}
+.link-name small {display:block;color:#5a626a;}
+.link-mark {display:inline-flex;vertical-align:middle;margin-right:6px;}
+.link-row a {flex:none;color:#234f72;}
+@media(max-width:360px){.paper{padding:14px;}}
+@media(max-height:280px){.modal-layer{padding:8px;}.paper{max-height:calc(100dvh - 16px);padding-block:8px;}}
+@media(prefers-reduced-motion:reduce){.detail-sections summary::after{transition:none;}}
+
+/* プロフィール表。モーダルの紙面に合わせ、モバイルでも横スクロールを要求しない。 */
+.content-table {width:100%;table-layout:fixed;border-collapse:collapse;margin:8px 0 12px;font-size:inherit;line-height:1.65;}
+.content-table th,.content-table td {border-bottom:1px solid #b9b8b0;padding:8px 6px;text-align:left;vertical-align:top;overflow-wrap:anywhere;}
+.content-table th {font-weight:600;color:#273f52;}
+.content-table thead {background:#d9d9d01f;}
+.content-table tr > :first-child {width:36%;}
+@media(max-width:360px){.content-table th,.content-table td{padding:6px 4px;}}
+
+/* 長いリンク名と拡大文字の操作ラベルは、必要に応じて折り返す。 */
+.link-row {flex-wrap:wrap;}
+.link-row a {max-width:100%;overflow-wrap:anywhere;margin-left:auto;}
+
+/* 関連記事は既存の折りたたみ紙面と同じ外観。タイトルを直接操作できる。 */
+.related-links {margin-top:0;}
+.related-links .related-link-list {margin:0;}
+.related-link-list li {padding-block:4px;}
+.related-link-list a {text-underline-offset:3px;}
+.related-link-note {display:block;color:#5a626a;}
+
+
+/* SET06-0 review-only delta. Not part of src or the application build. */
+.entrance .step {animation:none!important}
+.entrance .trail {height:77%}
+.entrance-label {z-index:1}
+.counter {position:absolute;inset-block-start:max(6%,calc(env(safe-area-inset-top) + 12px));inset-inline-end:max(clamp(16px,4vw,56px),env(safe-area-inset-right));display:grid;justify-items:end;text-align:right;gap:3px;max-width:min(39vw,220px);color:#20394e;pointer-events:none}
+.counter-label {font-size:11px;letter-spacing:.06em;line-height:1.4}
+.counter-number {font:400 clamp(22px,3vw,32px)/1.1 Georgia,serif;font-variant-numeric:tabular-nums;letter-spacing:.025em;overflow-wrap:anywhere;max-width:100%}
+.counter-number.long {font-size:17px}
+.counter-plus {font:400 13px/1.25 Georgia,serif;color:#28536c}
+.counter.reveal {animation:ink-appear .28s ease-out both}
+@keyframes ink-appear {from{opacity:0}to{opacity:1}}
+.privacy-trigger {display:inline-flex;align-items:center;gap:7px;min-height:44px;border:0;background:none;color:inherit;font-size:12px;padding:8px 0;letter-spacing:.025em}
+.privacy-trigger svg {flex:none}
+.entrance .privacy-trigger {position:absolute;inset-inline-start:max(clamp(16px,4vw,56px),env(safe-area-inset-left));bottom:max(24px,calc(env(safe-area-inset-bottom) + 8px));color:#20394e}
+.foot .privacy-trigger {margin-left:0;margin-right:auto;font-size:12px}
+.privacy-paper {padding:24px clamp(18px,4vw,36px);margin:auto;max-width:min(calc(100% - 32px),560px);max-height:min(calc(100dvh - 32px),620px);width:100%;border:1px solid #bdb6a6}
+.privacy-paper:not([open]) {display:none}
+.privacy-paper::backdrop {background:#0a172b91}
+.privacy-paper .paper-body {font-size:14px}
+.privacy-settings {border-block:1px solid #a7a69c;padding:12px 0 14px;margin:0 0 18px}
+.privacy-settings h3 {margin:0 0 6px}
+.status-line {display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.status-value {font-weight:600;color:#234f72}
+.setting-button {border:1px solid #50697a;color:#25455b;background:transparent;min-height:44px;padding:8px 14px;text-align:left;font-size:14px}
+.setting-button:hover {background:#d5dce0}
+.privacy-settings p {margin:10px 0 0;font-size:13px;color:#45545e}
+.privacy-paper .paper-body h3 {margin-top:16px}
+.privacy-paper .paper-body .privacy-settings h3 {margin-top:0}
+.privacy-paper .paper-body ul {padding-left:1.4em}
+.privacy-paper .paper-body .preview-note {font-size:12px;color:#566775;margin-top:12px}
+.privacy-paper .close:focus-visible,.privacy-paper .setting-button:focus-visible {outline-color:#15384f}
+@media(max-width:480px){.counter{inset-block-start:max(62px,calc(env(safe-area-inset-top) + 54px));gap:2px}.counter-number{font-size:24px}.counter-number.long{font-size:16px}.counter-label{font-size:11px}.entrance .privacy-trigger{bottom:max(78px,calc(env(safe-area-inset-bottom) + 62px))}.privacy-paper{padding:16px 18px}.privacy-paper .paper-head{padding-bottom:4px}}
+@media(max-height:520px) and (min-width:481px){.counter{inset-block-start:max(16px,env(safe-area-inset-top))}.privacy-paper{padding:12px 20px}.privacy-paper .paper-head{padding-bottom:4px}}
+@media(prefers-reduced-motion:reduce){.counter.reveal{animation:none}}
+</style></head>
+<body>
+<main class="room" id="room">
+<div class="room-base" id="base">
+<header class="sign"><div class="brand"><img class="brand-avatar" src="../src/assets/portrait.webp" alt=""><span class="mark">Atelier</span></div><button class="quiet" type="button" disabled>♧ LINK</button></header>
+<section class="display" aria-label="展示（モック）"><div class="art"><img class="artwork-image" src="../public/assets/exhibits/exhibit-01.webp" alt="既存の展示01"><img class="frame-asset" src="../src/assets/frame.webp" alt=""></div><div class="nav"><button disabled aria-label="前へ">‹</button><span class="index">01 / 07</span><button disabled aria-label="次へ">›</button></div><div class="caption-panel caption-panel--compact-titles"><span class="pin pin-l"></span><span class="pin pin-r"></span><div class="num">EXHIBIT 01</div><h1><span>てら わたるについて</span></h1><p class="tagline">偏愛を、言葉と仕組みに。走り、書き、つくる。心が動いたものを、少しずつ自分なりの形にしています。</p><button class="detailbtn" disabled>詳細を見る</button></div></section>
+<footer class="foot"><button id="privacy-room" class="privacy-trigger" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5c0 4.6 3.1 7.8 7.5 10 4.4-2.2 7.5-5.4 7.5-10V6L12 3Z"/><path d="M9 12l2 2 4-4"/></svg><span>プライバシー</span></button><button disabled>案内をもう一度</button></footer></div>
+<section id="entrance" class="layer entrance" aria-label="Atelierへの入口" role="dialog" aria-modal="true">
+<span class="entrance-label">Atelier</span>
+<svg class="trail" viewBox="0 0 160 500" aria-hidden="true"><defs><g id="shoe" fill="currentColor"><path d="M-6.6-9.5C-9.5-15-8-23.8-3-26C1.2-28.5 7.4-25.9 8.2-20C8.9-15.5 5.9-11.1 4-7.2L3.3-3.4L-4.9-3.6Z"/><path d="M-4.9 1.2Q0 .4 4.5 1.7L4.4 8.8Q.1 12-4.8 9Z"/></g></defs><g id="steps"><g class="step" data-start="0" data-end="5.04"><use href="#shoe" transform="translate(68 466) rotate(-6) scale(1 1)"/></g><g class="step" data-start="0.52" data-end="5.18"><use href="#shoe" transform="translate(91 421) rotate(8) scale(-1 1)"/></g><g class="step" data-start="1.01" data-end="5.32"><use href="#shoe" transform="translate(66 370) rotate(-9) scale(1 1)"/></g><g class="step" data-start="1.58" data-end="5.46"><use href="#shoe" transform="translate(92 326) rotate(5) scale(-1 1)"/></g><g class="step" data-start="2.06" data-end="5.60"><use href="#shoe" transform="translate(69 273) rotate(-5) scale(1 1)"/></g><g class="step" data-start="2.58" data-end="5.74"><use href="#shoe" transform="translate(94 226) rotate(10) scale(-1 1)"/></g><g class="step" data-start="3.04" data-end="5.88"><use href="#shoe" transform="translate(67 179) rotate(-7) scale(1 1)"/></g><g class="step" data-start="3.59" data-end="6.02"><use href="#shoe" transform="translate(91 127) rotate(6) scale(-1 1)"/></g><g class="step" data-start="4.08" data-end="6.16"><use href="#shoe" transform="translate(70 83) rotate(-4) scale(1 1)"/></g><g class="step" data-start="4.6" data-end="6.30"><use href="#shoe" transform="translate(92 33) rotate(8) scale(-1 1)"/></g></g></svg>
+<div class="counter" id="counter" hidden aria-live="polite" aria-atomic="true"><span class="counter-label">来訪ブラウザ数</span><span class="counter-number" id="counter-number">128</span><span class="counter-plus" id="counter-plus" aria-hidden="true" hidden>+1</span></div>
+<button id="privacy-entry" class="privacy-trigger" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5c0 4.6 3.1 7.8 7.5 10 4.4-2.2 7.5-5.4 7.5-10V6L12 3Z"/><path d="M9 12l2 2 4-4"/></svg><span>プライバシー</span></button>
+<button id="enter" class="enter" type="button">入室する →</button>
+</section>
+<dialog class="paper privacy-paper" id="privacy" aria-labelledby="privacy-title">
+<div class="paper-head"><h2 id="privacy-title">プライバシー</h2><button class="close" id="close-privacy" type="button" aria-label="プライバシーを閉じる">×</button></div>
+<div class="paper-body" id="privacy-body" tabindex="0">
+<p>このAtelierでは、展示をよりよくするため、来訪や閲覧の記録を利用する場合があります。設定にかかわらず、すべての展示をご覧いただけます。</p>
+<section class="privacy-settings" aria-labelledby="settings-title"><h3 id="settings-title">閲覧の計測</h3><div class="status-line"><span class="status-value" id="privacy-status" role="status">計測中</span><button class="setting-button" type="button" id="privacy-toggle">計測を停止する</button></div><p id="setting-help">計測を停止すると、このブラウザからの新たな記録の送信を停止します。</p></section>
+<h3>記録する情報・利用目的</h3><p>ブラウザに付与したランダムな識別子、来訪・展示表示・解説の開封・リンクのクリック・展示の滞在時間を、来訪数の把握と展示の改善に利用します。実人数、実際の読了や外部サイト到達を表すものではありません。</p>
+<h3>保存・取り扱い</h3><p>閲覧記録は365日、ブラウザ識別子は最終活動から365日を予定しています。個人との対応をなくした集計値は長期保持する案です。処理にはCloudflareを利用します。IPアドレスやブラウザの指紋、入力内容はアプリの記録に保存しません。</p>
+<h3>記録の削除・お問い合わせ</h3><p>計測の停止は、既に保存された記録の削除とは異なります。削除方法と問い合わせ先は、正式公開前に確定します。</p>
+<p class="paper-note preview-note">確認用モック：保存期間・削除手順・公開文言は未承認です。実際の計測・保存・外部送信は行いません。</p>
+</div></dialog></main>
+<script>
+'use strict';
+const params=new URLSearchParams(location.search);
+const scenario=params.get('case')||'new';
+const hold=params.get('hold')==='1';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const el=id=>document.getElementById(id);
+const entrance=el('entrance'),base=el('base'),privacy=el('privacy'),counter=el('counter');
+const steps=[...document.querySelectorAll('.step')];
+let stopped=scenario==='disabled',eligible=scenario!=='unavailable',success=scenario!=='late'&&scenario!=='unavailable',isNew=scenario==='new';
+let elapsed=hold?4820:0,previous=null,phase='walking',revealed=false,deadlinePassed=false,opener=null,frame=0,outside=false;
+const end=6680,deadline=4820;
+const total=scenario==='large'?1234567890123456:128;
+el('counter-number').textContent=total.toLocaleString('ja-JP');
+el('counter-number').classList.toggle('long',total>=1000000);
+base.inert=true;
+function status(){
+  el('privacy-status').textContent=stopped?'停止中':eligible?'計測中':'計測できません';
+  el('privacy-toggle').textContent=stopped?'計測を許可する':'計測を停止する';
+  el('setting-help').textContent=stopped?'このブラウザからの新たな計測は停止しています。再び許可しても、利用条件を満たす場合に限り計測します。':eligible?'計測を停止すると、このブラウザからの新たな記録の送信を停止します。':'利用条件を満たさないため、現在は計測していません。停止設定はいつでも変更できます。';
+}
+function render(){
+  for(const step of steps){
+    const s=Number(step.dataset.start)*1000,e=Number(step.dataset.end)*1000;
+    const a=Math.min(1,Math.max(0,(elapsed-s)/220)),b=1-Math.min(1,Math.max(0,(elapsed-e)/380));
+    step.style.opacity=String(.86*Math.min(a,b));
+  }
+  if(elapsed>=deadline&&!deadlinePassed){
+    deadlinePassed=true;
+    if(success&&!stopped&&eligible){counter.hidden=false;el('counter-plus').hidden=!isNew;revealed=true;counter.classList.add('reveal')}
+  }
+  if(elapsed>=deadline+1000)el('counter-plus').hidden=true;
+  if(stopped||!eligible)counter.hidden=true;
+}
+function enter(){
+  if(phase==='finished'||privacy.open)return;
+  phase='finished';cancelAnimationFrame(frame);entrance.hidden=true;base.inert=false;el('privacy-room').focus({preventScroll:true});
+}
+function tick(t){
+  if(phase==='finished')return;
+  if(previous!==null&&!privacy.open)elapsed+=Math.min(100,t-previous);
+  previous=t;
+  render();
+  if(!hold&&!privacy.open){
+    if(reduced){enter();return}
+    if(elapsed>=end){phase='fading';entrance.style.opacity=String(Math.max(0,1-(elapsed-end)/550));entrance.style.pointerEvents='none';if(elapsed>=end+550){enter();return}}
+  }
+  frame=requestAnimationFrame(tick);
+}
+function openPrivacy(e){
+  if(phase==='fading'||privacy.open)return;
+  opener=e.currentTarget;status();privacy.showModal();el('privacy-body').scrollTop=0;el('close-privacy').focus();
+}
+function closePrivacy(){if(privacy.open)privacy.close()}
+privacy.addEventListener('close',()=>{previous=null;opener?.focus({preventScroll:true});});
+privacy.addEventListener('pointerdown',e=>{outside=e.target===privacy&&e.isPrimary&&e.button===0});
+privacy.addEventListener('pointercancel',()=>outside=false);
+privacy.addEventListener('click',e=>{if(outside&&e.target===privacy)closePrivacy();outside=false});
+el('close-privacy').addEventListener('click',closePrivacy);
+el('privacy-entry').addEventListener('click',openPrivacy);el('privacy-room').addEventListener('click',openPrivacy);
+el('privacy-toggle').addEventListener('click',()=>{stopped=!stopped;counter.hidden=true;el('counter-plus').hidden=true;status();});
+el('enter').addEventListener('click',enter);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!privacy.open&&phase==='walking')enter()});
+if(scenario==='room'){enter()}else{render();el('enter').focus({preventScroll:true});if(!hold)frame=requestAnimationFrame(tick)}
+status();
+</script></body></html>
