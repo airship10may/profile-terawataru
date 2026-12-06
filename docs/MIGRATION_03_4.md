@@ -1,0 +1,9 @@
+# SET03-4 — Staging静的配信
+Status: ARTIFACT VERIFIED / DEPLOYMENT ROUTE PREPARED / CREDENTIAL GATE
+Date: 2026-12-06 JST
+- SET03-3 PASS (run47637974090, 5 primary 302 + 4 preview 404; 本人認証後閲覧確認受領)。現行staging probe version eace60bd-82ce-49ec-8fb6-93a395ffbb33 100%、prod未公開。
+- Artifact run47636919978 id15982267847 downloaded, ZIP 1883571bytes sha256:6877786e935b8c78504950e5a115eba85267a93db3f2a80637799714283fcfd6 一致。実ZIP全18 entries（dist17＋manifest1）、manifest sha256:051af10bf1e8d69000f6b07ca8fa182b5fc5d38d2d4016e76ff9b04147b4b9ac。SHA f3f97a5638e56b7a0feb738892ef09723db2e85f、content digest 30bb259426dcd6cee3c765fce916c7cf37e0fde4941d8b26818b74425be47bf2。17files 1918902bytes、全ファイルsize/SHAを実測一致。
+- MCPのartifact取得は成功、Cloudflare executeからそのファイルを直接取得する経路はHTTP403。制限回避しない。MCPにtoken出力させず、別の信頼済み実行経路を用いる。
+- scripts/deploy-staging-static.mjs: pinned manifest digest＋commit＋全17バイト検査、未知path/extra file拒否。再ビルドなし、Worker名固定、prodへの分岐なし。stagingの現行versionとpreview無効をpreflight、asset upload session / scoped JWT / completion JWT / worker PUT。no-store/noindex/nosniff、asset-first/API worker-first、固定health/404、DBなし。PUT前再preflight、route設定変動時両方disable、version readback。APIアクセスを確認できない場合失敗。新規tokenや認証情報をログ/Gitに記載しない。
+- .github/workflows/staging-static-deploy.yml はfeature branch限定、path限定、actions/contents read、verifyとdeployを分離、deploy environment atelier-staging-deploy。検証済みrunからartifact取得・manifest照合。env secret CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKENは本人が短期のIndividual Workers Editor (atelier-stagingのみ)を設定した場合だけ使用。本人設定前はBLOCKED。APIのindividual scope対応は未実証、拒否時は権限を広げない。恒久token禁止、実行後revoke/remove。Environmentの対象branch制限と本人承認（可能なら）を設定。実prod/DNS/Pages変更なし。
+- 03-4の受入条件: active version/UUID/Access readback、全17assetの匿名拒否、preview新versionの否定試験、認証済みブラウザで作品・画面・外部リンク・再訪を確認。CI service authの安全な保管とprebuilt CLIの実配信/rollbackは04で別検証。今回はdirect upload API経路の準備のみで実配信未完。

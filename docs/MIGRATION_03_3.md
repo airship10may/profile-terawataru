@@ -1,5 +1,5 @@
 # SET03-3 — Static Assets / Access実環境検証
-Status: PROBE DEPLOYED / HTTP CI + owner auth pending
+Status: PASS (owner positive / anonymous negative / current preview negative)
 Date: 2026-12-06 JST
 - 03-2 PASS。対象はatelier-stagingのみ。既存Worker UUID・Access destination一致、whoami email完全一致のallow policy1件、workers.dev enabled=true、previews_enabled=falseを更新前にGET照合。
 - 無害な3ファイル(index.html, probe.svg, probe.txt)をStatic Assetsとして作成。HTMLは「Atelier staging probe - Static Assets」及び3リンク。APIはWorkerの/api/healthで固定JSON、その他Worker fallbackは404。asset-first、/api/* worker-first、not_found_handling none、html_handling auto-trailing-slash。全資材no-store/noindex/nosniffを設定。実原稿/画像/個人データなし。
@@ -10,3 +10,5 @@ Date: 2026-12-06 JST
 
 ## 03-3追加検証
 本人から認証後の確認完了連携を受領（2026-12-06）。run47637698347/job146044594701は正規URL5path全て302 Access redirect PASS/露出なし。version URL4pathは全て404だが汎用SVG検知でFAIL。CF経由fetchの403は検証経路側の応答の可能性があり根拠に採用しない。404 error page内の装飾SVGを誤検知した可能性を検証するため、実資材固有マーカーとSVG文書そのものを識別し、4xxかつ既知エラー文言、実資材非露出を要求。汎用SVGの有無もログ出力。再試験前に合格扱いしない。実資材は未配信。
+
+再試験run47637974090/job146045469697 success。正規URL5path 302 Access redirect PASS、preview4path 404、errorPage=true/genericSvg=true/svgDocument=false/probeExposed=false。前回は装飾SVGの誤検知と判定。本人認証確認受領済み。未許可の別アカウント試験、CI service authは未実施。03-4着手。
