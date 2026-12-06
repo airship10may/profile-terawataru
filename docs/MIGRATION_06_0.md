@@ -1,5 +1,5 @@
 # SET06-0 — カウンター・プライバシー UI/UX設計案
-Status: REVISION 4 MOCK QA PASS / USER VISUAL REVIEW PENDING / IMPLEMENTATION BLOCKED
+Status: REVISION 4 MOCK QA PASS / USER APPROVED / SET06-0 COMPLETE
 Date: 2026-12-06 JST
 Basis: DESIGN.md v1.1, COMPONENTS.md, 01-5/01-6, 05-5. 本人の従前指示: 入口右上カウンター、初回来訪ブラウザのみ+1、足跡上端到達と連動、左側アイコン＋「プライバシー」、任意モーダル・停止/再有効化、強制表示なし。既存の絵・壁・額縁・紙面・足跡・展示原稿を使用する。新規画像生成なし。Mockは公開アプリに入れない。
 ## 1. UI候補
@@ -57,3 +57,6 @@ prototypes/atelier-06-0.html: 既存CSSをコピーして追加差分だけ末�
 改訂4再試験run47655359979（e690b78）および通常CI/static候補は成功。取得した30画像を目視した結果、入室時の非操作見出しにフォーカス枠が現れるため、その見出しのみoutlineを除外し、実操作のfocus-visibleは維持。加算前の6画像とresize中の第2step保持を追加検証する。最終版はこの追加試験完了後に判定。
 
 改訂4最終結果: [run47657041732](https://github.com/airship10may/profile-terawataru/actions/runs/47657041732) success、対象ebbc41f、artifact15990244177、SHA256 2a149d60840c11b7e75a299f2afabea7549098c03a3d9a36bf0f0747ecc7b7ab。ZIP取得・SHA256一致・展開済み、36 screenshots、390×844の加算前後・展示室・案内を目視確認。6画面、11段階resize中step2維持、0099→0100の3桁ロール実移動、9999→10000、多桁、再訪、欠測----、軽減、Privacy透明背景・focus契約のmock試験PASS。正式実装・公開条件・実機検証は未完。ユーザーの改訂4実物確認待ち。src/main/staging/prod/実データは変更しない。
+
+## 本人受入（2026-12-06 JST）
+改訂4に対して本人より「概ね良しです次に進みましょう」。06-0 UI/UXモック受入・作業完了として記録。承認対象は改訂4の外観・挙動、残存する実製品の統合/実機/通知・保持・削除・権限・本番公開等のgateを解除するものではない。最新改訂4のe690b78以降の非操作タイトルoutline調整も設計記録に含む。実装は06-4、P01〜P03は06-1実装前に別途合意。次工程の着手条件・API差分候補は[MIGRATION_06_1.md](MIGRATION_06_1.md)。
