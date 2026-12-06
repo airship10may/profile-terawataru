@@ -49,6 +49,7 @@ export function createTelemetryHandler(deps:Dependencies){
    };
    if(!post){
      await rate('eligibility-ip',ip);
+     if(deps.collectionAllowed&&await deps.collectionAllowed()!==true)return denied();
      if(await deps.regionAllowed(request)!==true)return denied();
      try{const fresh=finalConfig();if(!fresh.current)return denied();releaseFor(fresh,fresh.current.id,clock(deps))}
      catch(e){if(e instanceof HttpError&&e.status===403)return denied();if(e instanceof HttpError&&e.status===400)return denied();throw e}
@@ -64,6 +65,7 @@ export function createTelemetryHandler(deps:Dependencies){
      const key=await sha256(input.visitorId);
      await rate('session-visitor',key);
      const prepared=await prepareSession(input,now,key);
+     if(deps.collectionAllowed&&await deps.collectionAllowed()!==true)return denied();
      if(await deps.regionAllowed(request)!==true)return denied();
      const fresh=finalConfig(),at=clock(deps);
      sessionInput(body,fresh,at);
@@ -76,6 +78,7 @@ export function createTelemetryHandler(deps:Dependencies){
    await rate('event-count-ip',ip,input.events.length);
    await rate('event-count-visitor',key,input.events.length);
    const prepared=await prepareEvents(input,now,key);
+   if(deps.collectionAllowed&&await deps.collectionAllowed()!==true)return denied();
    if(await deps.regionAllowed(request)!==true)return denied();
    const fresh=finalConfig(),at=clock(deps);
    eventsInput(body,fresh,at);

@@ -21,4 +21,6 @@ export interface Dependencies {
   regionAllowed:(request:Request)=>boolean|Promise<boolean>;
   clientIp:(request:Request)=>string|undefined;
   limiter?:Limiter; repository?:Repository;
+  // Optional only for isolated legacy fixtures. Environment adapter always supplies it.
+  collectionAllowed?:()=>Promise<boolean>;
 }
