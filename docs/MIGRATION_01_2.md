@@ -1,5 +1,5 @@
 # SET01-2 — 公開URL・ドメイン設計
-Status: APPROVED IN PRINCIPLE / domain name deferred (2026-12-06 JST)
+Status: APPROVED / 10may.net selected / purchase pending (2026-12-06 JST)
 ## 選択肢
 A: workers.devを本番にも使用（ドメイン費用0、即時利用、zone WAF設定に制約、将来独自ドメインに移す際に再URL変更）。
 B: 個人開発共通の独自ドメインを取得/既存ドメイン活用（年次更新費用、Cloudflare zoneのWAF・rate limiting、アプリ別サブドメイン、ホスティングを変えてもURLを維持しやすい）。Cloudflare公式は本番にcustom domain/routeを推奨。
@@ -24,3 +24,6 @@ https://docs.github.com/en/pages/quickstart
 - 旧URLは新サイト確認後の廃止・本人管理リンク更新を基本案とし、実際の廃止・Private化は08で承認する。
 - SET01-3〜01-8、02のstaging構築は名称未決でも進行可。02で本番custom domain/DNS設定が必要になる直前に、取得判断を本人へ明示する。名前が決まらなければ本番公開を保留し、勝手な購入・仮ドメイン一般公開はしない。
 - 00基準とmain維持。今回の変更は設計文書のみ。
+
+## 更新決定 (2026-12-06 JST)
+本人が10may.netを承認。10may.comは新規登録不可、.com前提を.netへ変更。atelier.10may.netを本番とする。初年度/更新各USD11.86の照会結果、購入未実施。詳細は[MIGRATION_02_4.md](MIGRATION_02_4.md)。以前の名称保留・.com記載より本決定を優先。
