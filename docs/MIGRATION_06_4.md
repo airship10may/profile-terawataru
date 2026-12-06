@@ -5,3 +5,5 @@ Status: SET06-4a GUIDE CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
 既存E2E/public/compat/visualの旧上側退避・遮蔽なし・短文高さ上限を新仕様に合わせる。旧原本は変更せずvisual referenceに承認差分を独立指定、入口/その他画面の比較基準は維持。連続resize中のstep/底位置、実animationと軽減を追加。実機未検証。counter/Privacy/runtimeは06-4b/c/d。実環境・収集・main未変更。
 
 初回Cloudflare static candidate run47663597718は原稿のv1.1.0凍結digest比較で停止（公開原稿自身のSHA照合・buildはPASS）。既存凍結gateを緩めず、no-deploy候補だけ明示--v2-guideで承認済み新digestを固定。旧asset inventory/全画像hash・同一ソースのPages/Cloudflare正規化比較は維持。旧凍結modeとprebuilt公開gateは不変。isolated release testの旧▷判定もSVGへ更新。
+
+初回通常CI run47663597758のE2Eは37/38、低高横向き844×390の対象がviewport外でスポットライトがhiddenになるため旧always-visible前提が失敗。背面自動scrollを復活させず、対象＋5pxがviewportと交差する場合のみ照射、完全に外なら暗幕のみという既存drawの挙動を受入条件に明示。E2E/public/compatは実対象座標と照射の一致を検証。案内カードは全条件で下側固定・操作継続。対象が画面外にある場合の照射は保証しない。

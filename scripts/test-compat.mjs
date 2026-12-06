@@ -45,7 +45,10 @@ try{
         for(const step of content.welcomeSteps){
           check(await page.locator('#speech').innerText()===(mobile?(step.mobileMessage??step.message):step.message),'Guide text mismatch');
           check(await page.locator('#welcome').getAttribute('data-spotlight')===(step.spotlight??'none'),'Guide spotlight mismatch');
-          if(step.spotlight)check(await page.locator('.welcome-spotlight').isVisible(),'Spotlight missing');
+          if(step.spotlight){
+            const onScreen=await page.locator(step.spotlight==='caption'?'.caption-panel':'.nav').evaluate(el=>{const r=el.getBoundingClientRect();return r.right+5>0&&r.left-5<innerWidth&&r.bottom+5>0&&r.top-5<innerHeight;});
+            check(await page.locator('.welcome-spotlight').isVisible()===onScreen,'Spotlight visibility mismatch');
+          }
           if(mobile){check(await page.locator('#advance .guide-arrow').isVisible(),'Guide triangle missing');if(name==='firefox')await page.locator('.dialogue').click({position:{x:8,y:8}});else await page.locator('.dialogue').tap({position:{x:8,y:8}});}else await page.locator('#advance').click();
         }
         check(await page.locator('#welcome').isHidden(),'Guide did not finish');

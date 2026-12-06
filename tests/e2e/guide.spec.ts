@@ -20,8 +20,11 @@ for(const [width,height] of [[1440,900],[390,844],[390,660],[320,568],[844,390]]
     expect(Math.abs(height-c.y-c.height-(width>=1000&&height>=521?28:height<=520&&width>height?8:12))).toBeLessThanOrEqual(1);expect(await page.evaluate(()=>scrollY)).toBe(initialScroll);
     if(target!=='none'){
       const spot=guide.locator('.welcome-spotlight'),focus=page.locator(target==='caption'?'.caption-panel':'.nav');
-      await expect(spot).toBeVisible();
-      await expect.poll(async()=>{const t=await focus.boundingBox(),s=await spot.boundingBox();return !!(t&&s&&s.y<=Math.max(0,t.y)+.5&&s.y+s.height>=Math.min(height,t.y+t.height)-.5);}).toBe(true);
+      await expect.poll(async()=>{
+        const t=await focus.boundingBox(),s=await spot.boundingBox();if(!t)return false;
+        const visible=t.x+t.width+5>0&&t.x-5<width&&t.y+t.height+5>0&&t.y-5<height;
+        return !visible?!s:!!s&&s.y<=Math.max(0,t.y)+.5&&s.y+s.height>=Math.min(height,t.y+t.height)-.5;
+      }).toBe(true);
       // An overlapping card is intentionally tappable; click outside the card to test inertness.
       await page.mouse.click(width-4,4);
       await expect(guide).toBeVisible();await expect(page.locator('#index')).toHaveText('01 / 05');

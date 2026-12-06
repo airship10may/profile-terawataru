@@ -80,8 +80,9 @@ try{
       check(Math.abs(g.scrollY-initialScroll)<=1,'Guide moved the room');check(Math.abs(height-g.card.bottom-(width>=1000&&height>=521?28:height<=520&&width>height?8:12))<=1,'Guide bottom anchor');
       if(compact)check(g.card.h>=111&&g.speech.bottom<=g.card.bottom+.5,'Compact guide height/text '+JSON.stringify(g.card));
       if(step.spotlight){
-        check(!await page.locator('.welcome-spotlight').isHidden(),'Spotlight hidden '+step.spotlight+' '+width+'x'+height);
-        check(g.hole.x<=Math.max(0,g.target.x)+.5&&g.hole.y<=Math.max(0,g.target.y)+.5&&g.hole.right>=Math.min(width,g.target.right)-.5&&g.hole.bottom>=Math.min(height,g.target.bottom)-.5,'Guide spotlight geometry '+width+'x'+height+' '+step.spotlight+' '+JSON.stringify(g));
+        const onScreen=g.target.right+5>0&&g.target.x-5<width&&g.target.bottom+5>0&&g.target.y-5<height;
+        check(await page.locator('.welcome-spotlight').isVisible()===onScreen,'Spotlight visibility '+step.spotlight+' '+width+'x'+height);
+        if(onScreen)check(g.hole.x<=Math.max(0,g.target.x)+.5&&g.hole.y<=Math.max(0,g.target.y)+.5&&g.hole.right>=Math.min(width,g.target.right)-.5&&g.hole.bottom>=Math.min(height,g.target.bottom)-.5,'Guide spotlight geometry '+width+'x'+height+' '+step.spotlight+' '+JSON.stringify(g));
       }
       guideReport.push({width,height,step:i+1,spotlight:step.spotlight??null,...g});
       if(width===390||width===1440||width===320||height===390)await page.screenshot({path:join(out,width+'x'+height+'-guide-'+(i+1)+'.png')});
