@@ -1,5 +1,5 @@
 # SET04-3 — Staging prebuilt昇格・復旧実証
-Status: ROLLBACK CONTROL PLANE PASS / REMOTE CLI TRIAL SUBMITTED / fresh credential gate
+Status: ROLLBACK PASS / REMOTE CLI BLOCKED (API-origin conflict; one-time migration approval required)
 Date: 2026-12-06 JST
 - 04-2の合格済み候補を使用。Cloudflare GETでworker1件、staging active v3 4be141a1-d838-47f2-8b7f-674b1f739df1 100%、旧v2 eace60bd-82ce-49ec-8fb6-93a395ffbb33、Access worker destination一致、workers.dev enabled/previews false、D1 0を確認。
 - MCP管理経路でPOST deployments (strategy percentage, 100%) によりv3→v2→v3。before deployment 63f9744d-a8a8-4bd6-8cc4-d6957774540e / rollback 570f28cc-2b54-4c3f-9489-5d7585db23e7 / restore 3a96ef78-ec24-47e8-aacb-3630b49e315b。各切替のactive versionをGET照合、Access/route/D1 readback維持。finallyでv3復帰。C06 control plane PASS、切替中のHTTP・DB復旧は未検証。復帰後匿名HTTPを再試験。
@@ -9,3 +9,7 @@ Date: 2026-12-06 JST
 
 ## Attempt 2
 run47642564826 attempt2/job146061661333 failure。新資格情報を参照、pinned prebuilt照合・事前匿名40/40・CLI toolchain復元PASS。cf deploy --prebuilt --no-provisionはREMOTE_CONFLICT (exit1)で停止。CLIの未加工出力は秘密保護のため非表示、詳細原因未確定。Cloudflare GETでv3 100% / Access / previews=false維持を確認。公式 https://developers.cloudflare.com/changelog/post/2026-11-17-release-candidate/ にAPI経由の前回deployでもconflictが発生する記載。--forceは未使用。公式 https://developers.cloudflare.com/cf/projects/ のversion upload→deploymentへ分離して再試験。cf workers versions create --prebuilt --mode staging、--provision対応時は--no-provision、設定上bindingなし。新規version一件・CLI出力ID・GET detail・既存active不変・route設定を確認してからAPIで100%昇格。差分異常は停止、失敗時復帰。今回の新短期tokenを同一試験でのみ使用、完了後失効。強制上書きなし。後続試験結果未確定。
+
+## Attempt 3 — BLOCKED
+run47643270251/job146062335758 completed failure (SHA 2500d7a1ba478d59a3e86c82324b78c90752bbc0)。固定prebuilt照合・事前匿名40/40 PASS、lock復元成功。cf workers versions create --prebuilt --mode staging も REMOTE_CONFLICT (exit1)。--forceなし。Cloudflare GET再確認で新規versionなし（1〜3のみ）、active v3 4be141a1-d838-47f2-8b7f-674b1f739df1 100%、Worker1件、Access destination一致、workers.dev true / previews false、D1 0件。version detail resources.script.last_deployed_from=api。現行runtime: compatibility_date 2026-11-26、bindings=[]、assets base_path=/、html_handling auto-trailing-slash、not_found_handling none、serve_directly=true、raw_run_worker_first [/api/*]、cache-control no-store / x-content-type-options nosniff / x-robots-tag noindex,nofollow。04-2 staging候補の意図したルーティング/ヘッダー/互換性日付と整合（ヘッダー記述順の違い、html handlingの既定解決は候補設定上明示なし）。Worker code変更は04-2固定bundle、health payloadのsource変更のみの意図、実配信後の再検証要。API-origin conflictは公式changelogと整合、CLI全文を出力していないので他の差分競合の併存までは断定不可。
+- 04-3はC06 API rollback/restoreと復帰後匿名40/40 PASS、C04 prebuilt実配信はBLOCKED。公式仕様の初回API→CLI移行の --force は包括的な競合解除なので無条件実行せず、候補SHA/manifest/現行v3固定・stagingのみ・no-provision・Access/previews事前事後readback・失敗時v3復帰・一回限り、という条件を本人へ提示し明示承認後に限る。別案は03の実証済みDirect Uploadを採用しCLI remote未実証を残す。今回forceなし。main/Pages/DNS/DB/prod未変更。新規短期tokenの失効確認は未取得、期限切れ時は再作成、完了又は中止後に失効・secret削除。環境権限の独立検証は別途。
