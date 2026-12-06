@@ -19,8 +19,8 @@ Basis: 01-1承認、01-2方針合意（.com名称保留）。本書は設計、�
 - stagingからprodへの昇格は同じ承認済みsource SHA・依存lock・build入力を基準にする。canonical/OGP等は環境別でバイト一致しない可能性があるため、差分許可項目・artifact manifestは01-4で設計する。
 ## 2. Staging Access
 - Cloudflare AccessをWorker全体に適用（静的/画像/APIを含む）。許可済みメールまたはIdPグループをAllow、その他をdefault deny。ユーザー認証はAccessに委ね、アプリ内の認証を追加しない。具体的な許可アカウントはGitに公開しない。
-- CIのリモート疎通は専用service tokenとService Auth policyを用いる。ヘッダーCF-Access-Client-Id/CF-Access-Client-SecretはGitHub Actionsの保護されたSecretsから対象staging originにだけ送る。外部リンク、他ホスト、redirect、ログ/trace/report/公開資材へ送らない。期限・更新・失効を管理。PR由来の非信頼コードには付与しない。開発者の閲覧用認証とCI認証を分離。
-- 任意のpreview/version URLはデフォルト無効化。利用が必要な場合はAccess適用を事前検証、production bindingの共有禁止。productionのworkers.devとpreview/version URLはcustom domain以外の迂回入口にならないよう無効化。hostnameに関する制御をデプロイ後も確認。
+- CIのリモート疎通は専用service tokenとService Auth policyを用いる（01-4の信頼済み実行経路の権限条件を満たす場合のみ）。ヘッダーCF-Access-Client-Id/CF-Access-Client-SecretはGitHub Actionsの保護されたSecretsから対象staging originにだけ送る。外部リンク、他ホスト、redirect、ログ/trace/report/公開資材へ送らない。期限・更新・失効を管理。PR由来の非信頼コードには付与しない。開発者の閲覧用認証とCI認証を分離。
+- 任意のpreview/version URLはデフォルト無効化。利用が必要な場合はAccess適用を事前検証、production bindingの共有禁止。productionのworkers.devとpreview/version URLはcustom domain以外の迂回入口にならないよう無効化。Accessの保護はWorkerの全経路を対象とし、個別URL設定との差異・静的直配信も含めて実測する。hostnameに関する制御をデプロイ後も確認。
 - Stagingはnoindexの補助ヘッダー。検索除外は認証ではない。初回のアクセス制御設定前に未保護で公開しない（必要なら無害な検証用の最小Workerで設定を検証し、許可なしのアクセス拒否を確認後に資材を配置）。Access/CIの適用可否・契約・設定権限はSET02で実地確認。
 ## 3. データ・秘密・権限
 - stagingの来訪者数や分析イベントは本番に昇格しない。prod DBは本番計測の承認後に初期化。データの共有・本番のコピーを原則禁止。テストデータのリセットはstaging/localだけ、production削除は別承認。

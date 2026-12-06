@@ -1,9 +1,9 @@
 # Atelier v2.0.0 — 基盤更改・行動分析の計画
-Status: SET00 COMPLETE / SET01-1 APPROVED / SET01-2 APPROVED IN PRINCIPLE (domain name deferred) / SET01-3 DESIGNED / SET01-4 DESIGNED / SET01-5 APPROVED / SET01-6 PRIVACY APPROVED / retention proposal pending / SET01-7 DESIGNED / SET01-8 READY
+Status: SET00 COMPLETE / SET01-1 APPROVED / SET01-2 APPROVED IN PRINCIPLE (domain name deferred) / SET01-3 DESIGNED / SET01-4 DESIGNED / SET01-5 APPROVED / SET01-6 PRIVACY APPROVED / retention proposal pending / SET01-7 DESIGNED / SET01-8 COMPLETE (design self-review) / SET02-1 READY; conditional gates apply
 Date: 2026-12-06 JST
 基準: [MIGRATION_00.md](MIGRATION_00.md) / Issue #4
 ## 目的と境界
-Cloudflareへの配信基盤更改、Private repository化、来訪者カウンター、閲覧行動分析。v1.1.0の展示体験・既存機能・原稿・画像・静的配信を維持する。静的配信を主、APIを従とする。Workers Static Assets＋Workers＋D1を01-1で採用決定。詳細は[MIGRATION_01_1.md](MIGRATION_01_1.md)。URL方針は[MIGRATION_01_2.md](MIGRATION_01_2.md)で概ね合意（.com、名称保留）。環境分離設計は[MIGRATION_01_3.md](MIGRATION_01_3.md)。CI/CD・構成管理・権限設計は[MIGRATION_01_4.md](MIGRATION_01_4.md)。セキュリティ・プライバシー・費用設計は[MIGRATION_01_6.md](MIGRATION_01_6.md)。移行・復旧方式は[MIGRATION_01_7.md](MIGRATION_01_7.md)。本番ドメイン設定前に取得判断を本人へ提示する。原稿/絵画/案内済み状態は現行の静的ファイル/localStorageのまま。CMS、ログイン、分析画面、R2、別DB、他アプリの移行は対象外。分析はまずSQLで行う。費用は原則無料、独自ドメイン・有料枠は別途合意。
+Cloudflareへの配信基盤更改、Private repository化、来訪者カウンター、閲覧行動分析。v1.1.0の展示体験・既存機能・原稿・画像・静的配信を維持する。静的配信を主、APIを従とする。Workers Static Assets＋Workers＋D1を01-1で採用決定。詳細は[MIGRATION_01_1.md](MIGRATION_01_1.md)。URL方針は[MIGRATION_01_2.md](MIGRATION_01_2.md)で概ね合意（.com、名称保留）。環境分離設計は[MIGRATION_01_3.md](MIGRATION_01_3.md)。CI/CD・構成管理・権限設計は[MIGRATION_01_4.md](MIGRATION_01_4.md)。セキュリティ・プライバシー・費用設計は[MIGRATION_01_6.md](MIGRATION_01_6.md)。移行・復旧方式は[MIGRATION_01_7.md](MIGRATION_01_7.md)。統合方式・ゲート・未決事項の正本は[MIGRATION_01_8.md](MIGRATION_01_8.md)。本番ドメイン設定前に取得判断を本人へ提示する。原稿/絵画/案内済み状態は現行の静的ファイル/localStorageのまま。CMS、ログイン、分析画面、R2、別DB、他アプリの移行は対象外。分析はまずSQLで行う。費用は原則無料、独自ドメイン・有料枠は別途合意。
 ## 作業セット
 | SET | 内容 | 完了条件 |
 | --- | --- | --- |
@@ -17,7 +17,7 @@ Cloudflareへの配信基盤更改、Private repository化、来訪者カウン�
 | 07 | 統合検証 | 既存回帰＋API/DB/並行更新/重複/失敗/負荷/不正入力/プライバシー・復旧/実機 |
 | 08 | 本番切替 | 新URL確認、旧URL対応、承認、Private化の順序と影響確認 |
 | 09 | 運用 | ログ/監視、SQL分析、保持・削除、DBバックアップ/復旧、費用/上限、引継ぎ |
-## 観測要件（[01-5 要件案](MIGRATION_01_5.md)、05で詳細化）
+## 観測要件（[01-5 合意要件](MIGRATION_01_5.md)、05で詳細化）
 - M08: 初回の匿名ブラウザを重複なく計上し、足跡が上端に到達する演出で累計を表示する。ブラウザ単位の概算であり実人数ではない。API/DBの遅延・失敗は入室をブロックしない。
 - 来訪/再訪、展示表示、解説閲覧、外部リンククリック、展示滞在時間（推定）を区別。初期表示/遷移/案内背面・非可視/重複/離脱を05で定義。閲覧・クリックは実読了・外部サイト到達と同義ではない。
 - visitorsとvisitor_eventsの1:Nモデルを候補とし、展示ID/リンクID/イベントID/セッションID/時刻/必要時durationを記録。visitor_counterは集計方法を05で比較し採否を決める。固定展示別カラムを作らない。イベントの冪等キー、一意制約・原子的登録/加算、同時アクセス、リトライ・不達・bot/不正カウント対策を検討。
@@ -27,4 +27,4 @@ Cloudflareへの配信基盤更改、Private repository化、来訪者カウン�
 - 旧github.ioのURLはPrivate化で継続できなくなる可能性。プラン/旧URL維持策/リダイレクトの可否を01で比較、新公開の検証後に08で切替。旧URL停止、Repository Private化、独自ドメイン購入、課金変更は明示承認を要する。Private化は既公開履歴の回収ではない。
 - 既存公開のSHA/tree・資材ハッシュを基準とし、未変更画面の回帰閾値を維持。追加テストは実データ・実ランタイムで再現。P0/P1未解消は公開不可。実機/独立査読等の未実施は明記。
 - APIは同一origin、認証・CORS/Origin制約・rate limit・入力スキーマ・SQLパラメータ・ログの最小化・秘密非公開を設計。公開カウンターは認証なしを想定するが管理/分析機能を公開しない。SQLでの分析は権限者のみ。
-- 方式詳細や保持期間・セッション定義・集計方法・公開URLは未決。00ではリソース作成、実装、デプロイ、Private化はしない。
+- 方式は01で確定、セッション30分は初期基準。保持期間365日は提案、具体的な集計方法・本番URL・計測法令適用・権限/CLI実地検証は未決。02-1のみ着手可能、各gateを順守。01ではリソース作成、実装、デプロイ、Private化はしない。

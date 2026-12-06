@@ -27,7 +27,7 @@ Basis: SET00 frozen main c5b5ed1410c82ceca4e81a45822999c582022f91, release run 4
 | DBスキーマ不整合 | 書込停止、前方互換を確認 | 非破壊の修正migration優先。破損時のみ承認付きD1復旧 |
 | DNS/TLS/Access/WAF不整合 | 該当環境の変更停止 | 設定差分/直前状態を復元、HTTPS・迂回経路を再確認 |
 | 秘密漏洩/誤環境操作 | token失効・書込停止・影響隔離 | 調査/必要な通知・再発防止・再承認。単純rollbackでは秘密を復旧しない |
-- Workers version rollbackはcode/assets/bindings等を戻すが、D1の中身・DNS/Access/WAF設定を自動復元しない。binding先リソース削除/変更によりrollbackできない場合がある。Cloudflareのversion保持は現行公式の30日・直近100version等の条件を確認し、履歴だけに依存しない。新旧ページからのhashed asset/API version skewも07で検証。小規模なため初回は承認済み100%切替を採用し、段階的traffic splitは行わない。
+- Workers version rollbackはcode/assets/bindings等を戻すが、D1の中身・DNS/Access/WAF設定を自動復元しない。binding先リソース削除/変更によりrollbackできない場合がある。Cloudflareのversion保持は30日経過後も直近100versionおよび現行deployを例外として保持する仕様（2026-11-28公式文書）。rollback可能範囲は実地確認し、履歴だけに依存しない。新旧ページからのhashed asset/API version skewも07で検証。小規模なため初回は承認済み100%切替を採用し、段階的traffic splitは行わない。
 - release artifactは承認SHA、全file digest、Worker version ID、DB schema version、設定差分、実行IDと時刻を紐付け。検証済み静的互換版と直近正常版を期限に依存しない非公開の保管先へ保存。保管先・実データ配置は04/09で確定（secretや生イベントをartifactへ含めない）。以前のversionが期限切れ/利用不可なら保全artifactを再配信し、確認・承認・readback。
 ## 3. D1復旧
 - 既存のD1データはないため初回DB構築は新規。将来のschema変更はadditive/expand-contractを基本。旧アプリとの互換維持期間を設け、破壊DDLは別承認。
