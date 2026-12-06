@@ -1,5 +1,5 @@
 # SET04-4 — 本番昇格・承認・運用手順
-Status: GUARD IMPLEMENTED / TEST PENDING / actual production forbidden until SET08
+Status: SET04 WORK COMPLETE / STATIC HANDOFF GUARD UNIT PASS / production gates open until SET08
 Date: 2026-12-06 JST
 ## 決定
 - GitHub Actionsは品質検証・候補生成・証跡まで。prod deploy credentialは開発repoに置かない。本人管理の独立端末でGitHub read権限と短期のprod個別Worker tokenを使用。本人の操作なしにprod公開される経路を作らない。Environment secret/reviewerはGitHub Free privateでは利用不可、branch保護も制約がある。main書込主体を限定。repoをprivateにするのは08dの別承認。スマホのみの独立実行経路は未確立。端末経路を採用（未実演）。別実行repoが必要なら別合意。
@@ -14,7 +14,7 @@ Date: 2026-12-06 JST
 | gate | 現在 | 未完了 |
 | --- | --- | --- |
 | C01 | 通常CIにCF deploy credentialなし、prod workflowなし | 秘密・権限設定の独立棚卸し、Private後再確認 |
-| C02 | offline guard実装、試験pending | 実main候補のlive verify、動的候補用契約 |
+| C02 | static-only guard合成19/19 PASS | 実main候補のlive verify、動的候補用契約 |
 | C03 | Staging個別tokenで正の操作成功 | prod/D1負試験（05/07）、未完了中は常設token禁止 |
 | C04 | 固定prebuilt生成・CLI Staging配信成功 | 認証済み全資材hash、通常forceなしupload、prodは08 |
 | C05 | 匿名保護40/40、秘密の出力抑止 | Access service tokenを使った認証済みQAと漏洩確認（07） |
@@ -28,3 +28,6 @@ GitHub Free private: compute $12/月（標準Linux $0.006/minなら約2000分）
 - https://developers.cloudflare.com/cf/projects/
 ## 境界
 この工程は本番実行ではない。04の作業完了と公開前の受入gateを区別。D1/prod/DNS/Pages/mainの変更なし。05に進める条件は現行Staging保全、公開・計測禁止、未検証gateの台帳引継ぎ。保持365日は提案のまま。
+
+## 実装・検証結果
+run47644581024/job146066455368 success、合成19/19（正常1・拒否18）。ZIP/manifest/file改変、余剰/パストラバーサル、別環境/preview/binding混入、承認期限、main移動、CI失敗/別branch、artifact期限/別run/digest不整合を拒否。承認記録の本人性は独立端末管理による。テストは合成であり実main候補/動的候補の承認・本番deployを実証していない。現repo public/default mainをreadback、Private化なし。通常CI保持3/7日をfeature上変更（main未変更）。別run47644580904/47644580953は確認時進行中、合格未主張。04の作業としては終了、05のBE/DB詳細設計へ進行可能。03/04の短期credential失効、永続の非公開保全先、通常CLI昇格、認証済みQA、権限境界、main向け候補workflow、費用/Private実測を公開前の未完了gateとして維持。01-7のドメイン記載/公式version保持根拠を訂正した。
