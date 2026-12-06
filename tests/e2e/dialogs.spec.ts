@@ -19,6 +19,9 @@ test('T09: LINK and related links are separate, safe, and preserve position',asy
   await enter(page);await page.locator('#next').click();
   await page.locator('#connect').click();const layer=page.locator('#linkLayer');await expect(layer).toBeVisible();
   await expect(page.locator('#detailLayer')).toBeHidden();await expect(layer.locator('a')).toHaveCount(2);
+  await expect(layer.locator('a')).toHaveText(['開く','開く']);
+  await expect(layer.locator('.link-mark[data-icon="article"] svg')).toHaveCount(1);
+  await expect(layer.locator('.link-mark[data-icon="message"] svg')).toHaveCount(1);
   await expect(layer.locator('a').first()).toHaveAttribute('href','https://example.com/');
   await expect(layer.locator('a').first()).toHaveAttribute('rel','noopener noreferrer');
   await expect(layer.locator('a').first()).toHaveAttribute('target','_blank');
@@ -28,7 +31,15 @@ test('T09: LINK and related links are separate, safe, and preserve position',asy
   await page.locator('#closeLinks').click();await expect(page.locator('#connect')).toBeFocused();
   await expect(page.locator('#index')).toHaveText('02 / 05');
   await page.locator('#detail').click();await expect(page.locator('#detailTitle')).toHaveText('文章');
-  await expect(page.locator('#detailLayer .related-links a')).toHaveCount(1);await page.keyboard.press('Escape');
+  const related=page.locator('#detailLayer .related-links details');
+  await expect(related).not.toHaveAttribute('open','');
+  const link=related.getByRole('link',{name:'検証用リンク（新しいタブで開く）',includeHidden:true});
+  await expect(link).toBeHidden();
+  await related.locator('summary').click();await expect(link).toBeVisible();
+  await expect(link).toHaveText('検証用リンク');await expect(link).toHaveAttribute('href','https://example.org/');
+  await expect(link).toHaveAttribute('target','_blank');await expect(link).toHaveAttribute('rel','noopener noreferrer');
+  await page.keyboard.press('Escape');await page.locator('#detail').click();
+  await expect(related).not.toHaveAttribute('open','');await page.keyboard.press('Escape');
   await expect(page.locator('#detail')).toBeFocused();
 });
 test('T06/T08/T10/T11: single exhibit, long content, safe text and scroll',async({page})=>{

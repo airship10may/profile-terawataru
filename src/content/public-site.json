@@ -1,8 +1,8 @@
 {
   "status": "approved",
   "approval": {
-    "reference": "2026-12-05 提出原稿の公開前チェック済み・受入確認後の07e.2着手指示。公開デプロイの承認とは別。 07f後の本人指示に基づき、提出済みの公開内容の範囲でリード文7件を推敲。最終公開承認は未取得。",
-    "contentSha256": "cf286eb7f1315d47b1c680004bb27e8898172aea2039a213ef8652fad05056e4"
+    "reference": "v1.1.0 M04/M05/M07: 本人の指定文言・LINKアイコン変更と01着手指示。既存公開原稿の残りは維持。公開承認は別ゲート。",
+    "contentSha256": "43480ee34eb2f793cfc2ca9a211cbbe4f07d0e8172333d080e6cbfa12bb5c020"
   },
   "content": {
     "title": "Atelier | てらわたる",
@@ -28,7 +28,7 @@
           {
             "kind": "heading",
             "content": [
-              "てら わたるとは"
+              "寺 航 (てら わたる)"
             ]
           },
           {
@@ -185,7 +185,7 @@
           {
             "kind": "paragraph",
             "content": [
-              "学生時代は陸上競技の長距離種目をやっていました。社会人になってから再開し、過去の自分に誇れるように再び記録に挑戦しています。"
+              "学生時代は陸上競技の長距離種目をやっていました。社会人になってから再開しました。過去の自分に誇れるように記録に挑戦しています。"
             ]
           },
           {
@@ -481,11 +481,13 @@
     "links": [
       {
         "label": "note",
-        "url": "https://note.com/shiny_echium241"
+        "url": "https://note.com/shiny_echium241",
+        "icon": "article"
       },
       {
         "label": "X",
-        "url": "https://x.com/derako_0907"
+        "url": "https://x.com/derako_0907",
+        "icon": "message"
       }
     ]
   }

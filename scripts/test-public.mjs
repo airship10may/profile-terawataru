@@ -71,13 +71,24 @@ try{
       const bodyText=await body.innerText();
       for(const text of blockTexts(e.body))check(bodyText.includes(text),'Missing body '+e.id);
       const sections=layer.locator('details');
-      check(await sections.count()===(e.sections?.length??0),'Section count mismatch');
+      check(await sections.count()===(e.sections?.length??0)+(e.links?.length?1:0),'Section count mismatch');
+      check(await layer.locator('details[open]').count()===0,'Disclosure initially open');
       for(const [j,s] of (e.sections??[]).entries()){
         const el=sections.nth(j);check(await el.locator('summary').innerText()===s.title,'Section title mismatch');
         check(await el.getAttribute('open')===null,'Section initially open');
         await el.locator('summary').click();const actual=await el.innerText();
         for(const text of blockTexts(s.body))check(actual.includes(text),'Missing section content '+e.id);
         if(e.id==='exhibit-01')check(await el.locator('tbody tr').count()===7,'Profile table row count');
+      }
+      if(e.links?.length){
+        const related=layer.locator('.related-links details');
+        check(await related.locator('summary').innerText()==='関連リンク','Related summary mismatch');
+        check(await related.getAttribute('open')===null,'Related links initially open');
+        check(await related.locator('a:visible').count()===0,'Collapsed links visible');
+        await related.locator('summary').click();
+        const names=await related.locator('a').allTextContents();
+        check(JSON.stringify(names)===JSON.stringify(e.links.map(l=>l.label)),'Related title anchor mismatch');
+        check(await related.locator('a:visible').count()===e.links.length,'Related links not visible');
       }
       const box=await layer.locator('.paper').boundingBox();
       check(box&&box.x>=-0.5&&box.y>=-0.5&&box.x+box.width<=width+.5&&box.y+box.height<=height+.5,'Dialog out of viewport '+e.id);
@@ -92,6 +103,9 @@ try{
     }
     await page.locator('#connect').click();const urls=await page.locator('#linkLayer a').evaluateAll(els=>els.map(a=>a.href));
     check(JSON.stringify(urls)===JSON.stringify(content.links.map(l=>new URL(l.url).href)),'LINK mismatch');
+    check((await page.locator('#linkLayer a').allTextContents()).every(s=>s==='開く'),'LINK action text mismatch');
+    check(JSON.stringify(await page.locator('#linkLayer .link-mark').evaluateAll(nodes=>nodes.map(n=>n.dataset.icon)))===JSON.stringify(content.links.filter(l=>l.icon).map(l=>l.icon)),'LINK icon mismatch');
+    check(await page.locator('#linkLayer .link-mark svg[aria-hidden="true"]').count()===content.links.filter(l=>l.icon).length,'LINK icon missing');
     await page.keyboard.press('Escape');await page.reload();await page.waitForFunction(()=>document.querySelector('#base')?.inert===false&&document.querySelector('#entrance')?.hidden===true);check(await page.locator('#welcome').isHidden(),'Return visit guide repeated');
     check(!errors.length,'Browser errors: '+errors.join(', '));await context.close();
   }

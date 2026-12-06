@@ -1,7 +1,7 @@
 import type { Exhibit } from '../content/types';
 import { createPaperDialog } from './dialog';
 import { element } from './dom';
-import { renderBlocks,renderLinkRows } from './rich-text';
+import { renderBlocks,renderRelatedLinks } from './rich-text';
 
 // 展示の詳細を毎回入力から再構築。折りたたみは標準details、初期は閉じた状態。
 export function createExhibitDetail(onClose:()=>void){
@@ -19,10 +19,13 @@ export function createExhibitDetail(onClose:()=>void){
       dialog.body.append(sections);
     }
     if(exhibit.links?.length){
-      const rows=element('section','related-links');
-      rows.setAttribute('aria-label','関連リンク');
-      const heading=element('h3','','関連リンク');rows.append(heading);
-      if(renderLinkRows(rows,exhibit.links)>0)dialog.body.append(rows);
+      const rows=element('div','detail-sections related-links');
+      const disclosure=element('details');
+      const summary=element('summary','','関連リンク');
+      const body=element('div','section-content');
+      if(renderRelatedLinks(body,exhibit.links)>0){
+        disclosure.append(summary,body);rows.append(disclosure);dialog.body.append(rows);
+      }
     }
     if(exhibit.artwork.credit)dialog.body.append(element('p','paper-note',exhibit.artwork.credit));
     dialog.reset();

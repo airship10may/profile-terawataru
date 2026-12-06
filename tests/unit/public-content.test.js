@@ -25,6 +25,8 @@ describe('release manifest',()=>{
   it('rejects unlisted public files',()=>{writeFileSync(join(root,'public/unapproved.txt'),'test');expect(()=>validatePublicManifest(approved(content),root)).toThrow('unlisted');});
   it('rejects modified OGP',()=>{writeFileSync(join(root,'public/assets/ogp.jpg'),'wrong');expect(()=>validatePublicManifest(approved(content),root)).toThrow('OGP hash mismatch');});
   it.each(['javascript:alert(1)','https://example.com/','https://sub.example.org/','https://localhost/',''])('rejects invalid or placeholder link %s',url=>{content.links[0].url=url;expect(()=>validatePublicManifest(approved(content),root)).toThrow();});
+  it.each(['link','article','message'])('accepts the declared icon %s',icon=>{content.links[0].icon=icon;expect(validatePublicManifest(approved(content),root)).toEqual(content);});
+  it('rejects unknown link icon',()=>{content.links[0].icon='unknown';expect(()=>validatePublicManifest(approved(content),root)).toThrow('.icon');});
   it('rejects invalid nested link',()=>{content.exhibits[0].body[0].content=[{kind:'link',text:'危険',url:'javascript:alert(1)'}];expect(()=>validatePublicManifest(approved(content),root)).toThrow();});
   it('rejects placeholder text',()=>{content.exhibits[0].title='【記入】';expect(()=>validatePublicManifest(approved(content),root)).toThrow();});
   it('rejects unknown fields',()=>{content.privateNote='not public';expect(()=>validatePublicManifest(approved(content),root)).toThrow('unknown field');});

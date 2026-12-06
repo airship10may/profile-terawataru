@@ -56,7 +56,7 @@ function links(items,path,required=false){
   list(items,path,required);
   for(const [i,item] of items.entries()){
     const p=path+'.'+i;object(item,['label','url','note','icon'],p);string(item.label,p+'.label');url(item.url,p+'.url');
-    optional(item.note,p+'.note');optional(item.icon,p+'.icon');
+    optional(item.note,p+'.note');if(item.icon!==undefined)assert(['link','article','message'].includes(item.icon),p+'.icon');
   }
 }
 function readAsset(root,path){

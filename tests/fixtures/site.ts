@@ -16,7 +16,7 @@ export const fixtureExhibits: readonly Exhibit[] = [
 // 基準モックの仮案内。本人の確定原稿ではない。
 export const fixtureWelcome = ['ようこそ、Atelierへ。ここは、てらわたるという人を知っていただくための場所です。','額縁の絵には、それぞれ異なるテーマがあります。展示の解説ボードから、詳しい紹介を読めます。','どうぞ、ご自由にご覧ください。左右の矢印で展示を切り替えられます。'] as const;
 
-export const fixtureLinks:readonly ExternalLink[]=[{label:'note',url:'https://example.com/'},{label:'X',url:'https://example.org/'}];
+export const fixtureLinks:readonly ExternalLink[]=[{label:'note',url:'https://example.com/',icon:'article'},{label:'X',url:'https://example.org/',icon:'message'}];
 export const stressExhibit:Exhibit={
   id:'fixture-stress',title:'長い展示タイトルの検証用テキスト'.repeat(2),lead:'長い紹介文の検証。'.repeat(10),
   artwork:{src:artwork,alt:'検証用の絵'},
