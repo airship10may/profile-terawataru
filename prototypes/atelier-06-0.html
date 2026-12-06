@@ -537,9 +537,9 @@ el('counter-number').textContent=total.toLocaleString('ja-JP');
 el('counter-number').classList.toggle('long',total>=1000000);
 base.inert=true;
 function status(){
-  el('privacy-status').textContent=stopped?'停止中':eligible?'計測中':'計測できません';
+  el('privacy-status').textContent=stopped?'停止中':eligible&&success?'計測中':'計測できません';
   el('privacy-toggle').textContent=stopped?'計測を許可する':'計測を停止する';
-  el('setting-help').textContent=stopped?'このブラウザからの新たな計測は停止しています。再び許可しても、利用条件を満たす場合に限り計測します。':eligible?'計測を停止すると、このブラウザからの新たな記録の送信を停止します。':'利用条件を満たさないため、現在は計測していません。停止設定はいつでも変更できます。';
+  el('setting-help').textContent=stopped?'このブラウザからの新たな計測は停止しています。再び許可しても、利用条件を満たす場合に限り計測します。':eligible&&success?'計測を停止すると、このブラウザからの新たな記録の送信を停止します。':'利用条件や通信状態により、現在は計測を確認できません。停止設定はいつでも変更できます。';
 }
 function render(){
   for(const step of steps){

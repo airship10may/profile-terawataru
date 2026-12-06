@@ -22,3 +22,6 @@ Basis: DESIGN.md v1.1, COMPONENTS.md, 01-5/01-6, 05-5. 本人の従前指示: �
 prototypes/atelier-06-0.html: 既存CSSをコピーして追加差分だけ末尾に配置、既存6素材参照。scripts/build-06-0-mock.mjs: 承認済み画像を埋込したオフライン単一HTMLとレビュー用indexを作る。scripts/check-06-0-mock.mjs: 6画面、18 screenshots、見出し/カウンターと入室/Privacy衝突、44px、focus/escape、停止/許可、失敗/条件不明/再訪/多桁、pause/skip/reduced motion、外部通信なしを検証。既存実製品は一切変更しない。RoomのLINK/案内/詳細・左右はモック非対象（disabled）、展示01のみ、入室先はroom固定で初回案内を再現しない。プライバシー設定はモックのメモリのみ、storage/telemetry APIなし。確認用indexから各scenarioを開く。実際のデータ収集や保持・削除処理はない。
 ## 4. Gate
 本人に確認してもらうのは位置・文字・+1演出・privacy左下と紙面・停止/再許可文言。05-5 P01〜P03、法令/正式noticeは引続き未承認。モックに対する明示承認前にsrc/実UI/API変更しない。06-1はP01〜P03の判断後。mockは独立review artifactのみ、main/staging/prod/DNS/D1/計測変更なし。通常CIと別のread-only mock QA。
+
+## 自己査読追記
+初回モック試験で正常経路は通過。通信失敗ケースのモーダル状態を「計測できません」に修正し、停止・通信遅延・適用条件不明それぞれの状態表示を追加検証。製品の既存入室先フォーカス契約は維持（mockでは未実装操作をdisabledにしているためprivacy-roomへ仮復帰）。

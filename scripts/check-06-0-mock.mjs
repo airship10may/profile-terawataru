@@ -45,7 +45,11 @@ try{
  }
  const p=await browser.newPage({viewport:{width:320,height:568}});
  for(const c of ['late','disabled','unavailable']){
-   await p.goto(url+'?case='+c+'&hold=1');assert(!(await p.locator('#counter').isVisible()));await p.locator('#enter').click();assert(await p.locator('#privacy-room').isVisible());
+   await p.goto(url+'?case='+c+'&hold=1');assert(!(await p.locator('#counter').isVisible()));
+   await p.locator('#privacy-entry').click();
+   assert.equal(await p.locator('#privacy-status').textContent(),c==='disabled'?'停止中':'計測できません');
+   await p.locator('#close-privacy').click();
+   await p.locator('#enter').click();assert(await p.locator('#privacy-room').isVisible());
  }
  await p.goto(url+'?case=returning&hold=1');assert(await p.locator('#counter').isVisible());assert(!(await p.locator('#counter-plus').isVisible()));
  await p.goto(url+'?case=large&hold=1');assert(await p.locator('#counter').isVisible());assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
