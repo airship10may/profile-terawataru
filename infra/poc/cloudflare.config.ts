@@ -3,7 +3,8 @@ import { target } from "./targets.mjs";
 export default defineConfig(({ mode }) => ({
   worker: {
     name: target(mode),
-    compatibilityDate: "2026-12-06",
+    // Pinned to the newest date supported by the tested workerd binary.
+    compatibilityDate: "2026-11-26",
     entrypoint: "./worker.ts",
     workersDev: false,
     previewUrls: false,
