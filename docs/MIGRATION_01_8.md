@@ -11,7 +11,7 @@ Base: 96906f5c9d42d9d3cc4f203e777cb94e500a9a2d
 | DB | D1 SQLite、Binding、SQL/DDL Git管理、ORMなし、visitor/event 1:Nを候補 |
 | 環境 | Local/CIローカル、staging/prod専用Worker/DB/limiter、2 Workers/2 D1想定 |
 | アクセス | stagingはWorker全体Access、許可利用者/CIのみ、別名無効化/迂回試験。prod一般公開 |
-| URL | atelier.10may.net（購入待ち）、staging workers.dev。root/OGP/canonical変更 |
+| URL | atelier.10may.net（取得確認済み、未公開）、staging workers.dev。root/OGP/canonical変更 |
 | 構成 | cf CLI、cloudflare.config.ts、非秘密宣言＋初期化スクリプト、Terraform全面導入なし |
 | CI/CD | GitHub Actions既存QA、prebuilt候補、SHA/manifest検証、明示承認、prod資格情報はrepo外 |
 | 行動分析 | E01〜07、30分session、SQL/D1 Console、分析画面なし |
@@ -45,7 +45,7 @@ CMS/認証基盤/R2/KV/分析画面/他アプリ移行なし。方式の合意�
 | 02-3 | 設定・デプロイCLI・環境/権限分離のPoC、最小リソースと構成管理 | 実バージョン/設定schema/asset routing/prebuilt、分離の負の試験。D1は必要な段階でのみ作成、prod生データなし |
 | 02-4 | 本番ドメイン取得判断・DNS/custom domain準備 | 10may.netの空き・実価格確認済み、本人の購入操作。承認前購入禁止。未決なら本番設定のみ保留、stagingは続行 |
 | 02-5 | 構築結果・実測・再現手順・残課題の統合 | Access/環境設定・権限・費用・CLI・疎通証跡。03へ渡す検証済みstaging、prod未公開 |
-02-2/3は必要最小限の無害な検証。新規リソース作成の範囲を超える管理設定、既存リソース変更、課金、公開、削除、権限拡張は別承認。制約で実施不能ならBLOCKEDを記録し、迂回しない。02-4は本番custom domain設定の直前。02-1〜3までドメインなしで進行可能。2026-12-06更新: 10may.net承認、購入は本人操作待ち（02-4参照）。
+02-2/3は必要最小限の無害な検証。新規リソース作成の範囲を超える管理設定、既存リソース変更、課金、公開、削除、権限拡張は別承認。制約で実施不能ならBLOCKEDを記録し、迂回しない。02-4は本番custom domain設定の直前。02-1〜3までドメインなしで進行可能。2026-12-06更新: 10may.net本人購入・登録確認済み、DNS/公開routeは08で適用（02-4参照）。
 ## 4. 後続ゲート
 - 03: 静的配信の従来QA全量、baseline画像/原稿一致、差分allowlist、Access実測。04: prebuiltと承認・資格情報・private制約、静的縮退資材保全。
 - 05: DB物理モデル/集計SQL/データサイズ、保持365日案/カウンター定義/法令適用・非識別判定/削除と再登録/冪等・時間、api制限を確定。06-0: カウンターUIと左側Privacyのモック・本人合意。07: E/C/A/S/Mの全受入、独立査読・実機・支援技術の未実施を明示し、P0/P1未解消は公開不可。
