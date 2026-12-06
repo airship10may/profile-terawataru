@@ -1,0 +1,179 @@
+{
+  "schema": 1,
+  "contentSha256": "30bb259426dcd6cee3c765fce916c7cf37e0fde4941d8b26818b74425be47bf2",
+  "exhibits": [
+    {
+      "id": "exhibit-01",
+      "sections": [
+        {
+          "id": "exhibit-01-profile",
+          "kind": "section",
+          "title": "プロフィール"
+        }
+      ],
+      "links": []
+    },
+    {
+      "id": "exhibit-02",
+      "sections": [
+        {
+          "id": "exhibit-02-career",
+          "kind": "section",
+          "title": "業務経歴"
+        },
+        {
+          "id": "exhibit-02-technical-interests",
+          "kind": "section",
+          "title": "技術領域・関心"
+        }
+      ],
+      "links": []
+    },
+    {
+      "id": "exhibit-03",
+      "sections": [
+        {
+          "id": "exhibit-03-running-record",
+          "kind": "section",
+          "title": "ランニングの記録"
+        },
+        {
+          "id": "exhibit-03-related-links",
+          "kind": "related"
+        }
+      ],
+      "links": [
+        {
+          "id": "marathon-8byte",
+          "source": "related",
+          "label": "【フルマラソン】人生に最後に残るのは、たった8 byteだ。"
+        }
+      ]
+    },
+    {
+      "id": "exhibit-04",
+      "sections": [
+        {
+          "id": "exhibit-04-recommended-articles",
+          "kind": "section",
+          "title": "おすすめの記事"
+        }
+      ],
+      "links": [
+        {
+          "id": "shumai-bento",
+          "source": "inline",
+          "sectionId": "exhibit-04-recommended-articles",
+          "label": "【文学フリマ】シウマイ弁当。上から取るか、横から取るか。"
+        },
+        {
+          "id": "colored-pencil",
+          "source": "inline",
+          "sectionId": "exhibit-04-recommended-articles",
+          "label": "『違和感』をなぞる色鉛筆"
+        },
+        {
+          "id": "kyoto-walk",
+          "source": "inline",
+          "sectionId": "exhibit-04-recommended-articles",
+          "label": "【京都散策】変わる街、変わらない緑"
+        }
+      ]
+    },
+    {
+      "id": "exhibit-05",
+      "sections": [
+        {
+          "id": "exhibit-05-aloha-shirt",
+          "kind": "section",
+          "title": "自分だけのアロハシャツ(noteに記載)"
+        },
+        {
+          "id": "exhibit-05-coordination",
+          "kind": "section",
+          "title": "トータルコーディネートのアドバイス経験"
+        },
+        {
+          "id": "exhibit-05-related-links",
+          "kind": "related"
+        }
+      ],
+      "links": [
+        {
+          "id": "aloha-article",
+          "source": "related",
+          "label": "君だけの「アロハ」は、君を少し外側へ連れていく"
+        },
+        {
+          "id": "coordination-article",
+          "source": "related",
+          "label": "命の恩人に、4万円でコーディネートを任された話"
+        }
+      ]
+    },
+    {
+      "id": "exhibit-06",
+      "sections": [
+        {
+          "id": "exhibit-06-works",
+          "kind": "section",
+          "title": "制作物・取り組み"
+        },
+        {
+          "id": "exhibit-06-related-links",
+          "kind": "related"
+        }
+      ],
+      "links": [
+        {
+          "id": "chrono-planner",
+          "source": "related",
+          "label": "ChronoPlanner"
+        }
+      ]
+    },
+    {
+      "id": "exhibit-07",
+      "sections": [
+        {
+          "id": "exhibit-07-favorites",
+          "kind": "section",
+          "title": "好きなもの"
+        },
+        {
+          "id": "exhibit-07-related-links",
+          "kind": "related"
+        }
+      ],
+      "links": [
+        {
+          "id": "apple-article",
+          "source": "related",
+          "label": "まあるいりんご、丸かじり"
+        },
+        {
+          "id": "peach-parfait",
+          "source": "related",
+          "label": "【夏の始まり】そうだ、桃パフェを食べよう"
+        },
+        {
+          "id": "autumn-article",
+          "source": "related",
+          "label": "秋に懸想し、秋を詠う。"
+        }
+      ]
+    }
+  ],
+  "common": [
+    {
+      "id": "common-note",
+      "source": "common",
+      "label": "note"
+    },
+    {
+      "id": "common-x",
+      "source": "common",
+      "label": "X"
+    }
+  ]
+}

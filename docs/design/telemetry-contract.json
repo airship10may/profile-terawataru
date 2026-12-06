@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "basePath": "/api/v1",
+  "limits": {
+    "bodyBytes": 16384,
+    "batchEvents": 20,
+    "queueEvents": 40,
+    "sessionIdleMs": 1800000,
+    "requestAgeMs": 120000,
+    "futureSkewMs": 30000,
+    "receiptRetentionMs": 300000,
+    "durationMaxMs": 1800000,
+    "requestTimeoutMs": 3000,
+    "retryAttempts": 2,
+    "flushIntervalMs": 2000
+  },
+  "commonEventFields": [
+    "eventId",
+    "type",
+    "pageId"
+  ],
+  "events": {
+    "enter": {
+      "required": [],
+      "optional": []
+    },
+    "exhibit_view": {
+      "required": [
+        "exhibitId",
+        "viewId",
+        "displayOrigin"
+      ],
+      "optional": []
+    },
+    "detail_open": {
+      "required": [
+        "exhibitId",
+        "viewId",
+        "detailId"
+      ],
+      "optional": []
+    },
+    "section_open": {
+      "required": [
+        "exhibitId",
+        "viewId",
+        "detailId",
+        "sectionId"
+      ],
+      "optional": []
+    },
+    "link_click": {
+      "required": [
+        "linkId",
+        "source"
+      ],
+      "optional": [
+        "exhibitId",
+        "viewId",
+        "detailId",
+        "sectionId"
+      ]
+    },
+    "exhibit_duration": {
+      "required": [
+        "exhibitId",
+        "viewId",
+        "durationMs",
+        "capped"
+      ],
+      "optional": []
+    }
+  },
+  "displayOrigins": [
+    "auto",
+    "selected",
+    "resume"
+  ],
+  "linkSources": [
+    "common",
+    "related",
+    "inline"
+  ],
+  "endpoints": [
+    {
+      "method": "GET",
+      "path": "/eligibility",
+      "db": false
+    },
+    {
+      "method": "POST",
+      "path": "/sessions",
+      "db": true
+    },
+    {
+      "method": "POST",
+      "path": "/events",
+      "db": true
+    }
+  ],
+  "errorCodes": {
+    "400": "INVALID_REQUEST",
+    "403": "COLLECTION_DISABLED_OR_ORIGIN",
+    "404": "NOT_FOUND",
+    "405": "METHOD_NOT_ALLOWED",
+    "409": "SESSION_EXPIRED_OR_CONFLICT",
+    "413": "BODY_TOO_LARGE",
+    "415": "UNSUPPORTED_MEDIA_TYPE",
+    "429": "RATE_LIMITED",
+    "503": "UNAVAILABLE"
+  }
+}
