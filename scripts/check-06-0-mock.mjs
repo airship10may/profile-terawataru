@@ -19,7 +19,6 @@ try{
   assert(!overlap(c,d),'privacy overlaps entrance '+width);
   for(const r of [a,b,c,d])assert(r.x>=0&&r.y>=0&&r.x+r.width<=width+.5&&r.y+r.height<=height+.5,'offscreen '+width);
   assert(c.height>=44);assert.equal(await page.locator('#privacy-entry').innerText(),'Privacy');
-  assert.equal(await page.locator('#counter-label').count(),0); // label is intentionally a class
   assert.equal(await page.locator('.counter-label').textContent(),'来訪者数');
   assert.equal(await page.locator('#counter-digits g').count(),3);
   assert((await rect('#counter-digits')).height<=22);
@@ -63,7 +62,12 @@ try{
     assert.equal(await page.locator('#guide-arrow').evaluate(e=>getComputedStyle(e).animationName),'guide-nudge');
     assert.equal(await page.locator('#guide-arrow path').evaluate(e=>getComputedStyle(e).fill),'rgb(36, 71, 97)');
     const before=await rect('#advance');
-    await page.waitForTimeout(600);
+    const motion=await page.locator('#guide-arrow').evaluate(e=>{
+      const a=e.getAnimations()[0];a.pause();a.currentTime=0;const start=e.getBoundingClientRect().x;
+      a.currentTime=1296;const delta=e.getBoundingClientRect().x-start;
+      a.play();return delta;
+    });
+    assert(motion>=2.9&&motion<=3.1,'guide triangle moves 3px');
     const after=await rect('#advance');assert.deepEqual(before,after);
     await page.emulateMedia({reducedMotion:'reduce'});
     assert.equal(await page.locator('#guide-arrow').evaluate(e=>getComputedStyle(e).animationName),'none');

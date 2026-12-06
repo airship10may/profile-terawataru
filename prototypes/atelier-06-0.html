@@ -626,7 +626,7 @@ const welcomeSteps=[{"message":"どうも、寺 航(てら わたる)と申し�
 let guideIndex=0;
 const measures=welcomeSteps.map(()=>{const p=document.createElement('p');p.className='speech-measure';p.setAttribute('aria-hidden','true');el('speech-stack').prepend(p);return p});
 function updateGuide(){
- welcome.classList.toggle('compact-guide',compact.matches);el('guide-skip').hidden=compact.matches;el('guide-arrow').hidden=!compact.matches;el('advance-label').hidden=compact.matches;
+ welcome.classList.toggle('compact-guide',compact.matches);el('guide-skip').hidden=compact.matches;el('guide-arrow').toggleAttribute('hidden',!compact.matches);el('advance-label').hidden=compact.matches;
  const label=guideIndex===welcomeSteps.length-1?'展示へ':'次へ';el('advance').setAttribute('aria-label',label);el('advance-label').textContent=label+' →';
  const text=step=>compact.matches?(step.mobileMessage||step.message):step.message;
  measures.forEach((p,i)=>p.textContent=text(welcomeSteps[i]));el('speech').textContent=text(welcomeSteps[guideIndex]);
