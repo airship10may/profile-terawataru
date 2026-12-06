@@ -1,9 +1,9 @@
 # Atelier v2.0.0 — 基盤更改・行動分析の計画
-Status: SET00 COMPLETE / SET01-1 APPROVED / SET01-2 APPROVED IN PRINCIPLE (domain name deferred) / SET01-3 DESIGNED / SET01-4 READY
+Status: SET00 COMPLETE / SET01-1 APPROVED / SET01-2 APPROVED IN PRINCIPLE (domain name deferred) / SET01-3 DESIGNED / SET01-4 DESIGNED / SET01-5 READY
 Date: 2026-12-06 JST
 基準: [MIGRATION_00.md](MIGRATION_00.md) / Issue #4
 ## 目的と境界
-Cloudflareへの配信基盤更改、Private repository化、来訪者カウンター、閲覧行動分析。v1.1.0の展示体験・既存機能・原稿・画像・静的配信を維持する。静的配信を主、APIを従とする。Workers Static Assets＋Workers＋D1を01-1で採用決定。詳細は[MIGRATION_01_1.md](MIGRATION_01_1.md)。URL方針は[MIGRATION_01_2.md](MIGRATION_01_2.md)で概ね合意（.com、名称保留）。環境分離設計は[MIGRATION_01_3.md](MIGRATION_01_3.md)。本番ドメイン設定前に取得判断を本人へ提示する。原稿/絵画/案内済み状態は現行の静的ファイル/localStorageのまま。CMS、ログイン、分析画面、R2、別DB、他アプリの移行は対象外。分析はまずSQLで行う。費用は原則無料、独自ドメイン・有料枠は別途合意。
+Cloudflareへの配信基盤更改、Private repository化、来訪者カウンター、閲覧行動分析。v1.1.0の展示体験・既存機能・原稿・画像・静的配信を維持する。静的配信を主、APIを従とする。Workers Static Assets＋Workers＋D1を01-1で採用決定。詳細は[MIGRATION_01_1.md](MIGRATION_01_1.md)。URL方針は[MIGRATION_01_2.md](MIGRATION_01_2.md)で概ね合意（.com、名称保留）。環境分離設計は[MIGRATION_01_3.md](MIGRATION_01_3.md)。CI/CD・構成管理・権限設計は[MIGRATION_01_4.md](MIGRATION_01_4.md)。本番ドメイン設定前に取得判断を本人へ提示する。原稿/絵画/案内済み状態は現行の静的ファイル/localStorageのまま。CMS、ログイン、分析画面、R2、別DB、他アプリの移行は対象外。分析はまずSQLで行う。費用は原則無料、独自ドメイン・有料枠は別途合意。
 ## 作業セット
 | SET | 内容 | 完了条件 |
 | --- | --- | --- |

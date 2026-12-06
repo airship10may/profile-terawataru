@@ -1,5 +1,5 @@
 # SET01-3 — 環境分離・アクセス制御
-Status: DESIGNED / SET01-4 READY (2026-12-06 JST)
+Status: DESIGNED / SET01-4 DESIGNED (2026-12-06 JST)
 Basis: 01-1承認、01-2方針合意（.com名称保留）。本書は設計、リソース未作成。
 ## 1. 環境一覧
 | 項目 | Local / CI | Staging | Production |
@@ -36,6 +36,6 @@ E05 staging API障害/DBエラー/429でも静的閲覧・入室が継続。
 E06 local/CIの単体・E2Eがremote productionなしで完走。CI秘密は外部リクエスト/証跡へ混入しない。
 E07 production release gateでmain・承認SHA・候補照合を維持。無料枠共有のためstaging負荷試験の上限を設ける。
 ## 5. 未決・次工程
-- 01-4: cf CLI（新規Cloudflare構成の推奨）等の実装手段、GitHub Actions/secret/environment機能のプラン差、CIと本番承認、IaC粒度。
+- 01-4: [MIGRATION_01_4.md](MIGRATION_01_4.md)で設計。Free/privateで環境secret/強制承認を前提にせず、本番資格情報は開発repo外。個別Worker権限とDB Binding分離の実効性を検証。
 - 02: workers.dev初期設定、Zero Trust初期設定、実際のAccess policy/接続権限、契約確認。本番custom domain設定前に本人へ.com取得の判断を依頼。名称/購入は未確定。
 - 本書での実測はNOT RUN。Cloudflare公式: https://developers.cloudflare.com/workers/configuration/cloudflare-access/ ; https://developers.cloudflare.com/workers/configuration/routing/workers-dev/ ; https://developers.cloudflare.com/workers/versions-and-deployments/version-urls/ ; https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/ ; https://developers.cloudflare.com/workers/local-development/bindings-per-env/ 。Cloudflareの環境別Binding/varsは明示的に管理する。
