@@ -582,7 +582,7 @@ button:disabled { opacity: .35; cursor: default; }
 <main class="room" id="room">
 <div class="room-base" id="base">
 <header class="sign"><div class="brand"><img class="brand-avatar" src="../src/assets/portrait.webp" alt=""><span class="mark">Atelier</span></div><button class="quiet" type="button" disabled>♧ LINK</button></header>
-<section class="display" aria-label="展示（モック）"><div class="art"><img class="artwork-image" src="../public/assets/exhibits/exhibit-01.webp" alt="既存の展示01"><img class="frame-asset" src="../src/assets/frame.webp" alt=""></div><div class="nav"><button disabled aria-label="前へ">‹</button><span class="index">01 / 07</span><button disabled aria-label="次へ">›</button></div><div class="caption-panel caption-panel--compact-titles"><span class="pin pin-l"></span><span class="pin pin-r"></span><div class="num">EXHIBIT 01</div><h1><span>てら わたるについて</span></h1><p class="tagline">偏愛を、言葉と仕組みに。走り、書き、つくる。心が動いたものを、少しずつ自分なりの形にしています。</p><button class="detailbtn" disabled>詳細を見る</button></div></section>
+<section class="display" aria-label="展示（モック）"><div class="art"><img class="artwork-image" src="../public/assets/exhibits/exhibit-01.webp" alt="既存の展示01"><img class="frame-asset" src="../src/assets/frame.webp" alt=""></div><div class="nav"><button disabled aria-label="前へ">‹</button><span class="index">01 / 07</span><button disabled aria-label="次へ">›</button></div><div class="caption-panel caption-panel--compact-titles"><span class="pin pin-l"></span><span class="pin pin-r"></span><div class="num">EXHIBIT 01</div><h1 id="room-title" tabindex="-1"><span>てら わたるについて</span></h1><p class="tagline">偏愛を、言葉と仕組みに。走り、書き、つくる。心が動いたものを、少しずつ自分なりの形にしています。</p><button class="detailbtn" disabled>詳細を見る</button></div></section>
 <footer class="foot"><button id="privacy-room" class="privacy-trigger" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5c0 4.6 3.1 7.8 7.5 10 4.4-2.2 7.5-5.4 7.5-10V6L12 3Z"/><path d="M9 12l2 2 4-4"/></svg><span>Privacy</span></button><button id="guide-replay" type="button">案内をもう一度</button></footer></div>
 <section id="entrance" class="layer entrance" aria-label="Atelierへの入口" role="dialog" aria-modal="true">
 <span class="entrance-label">Atelier</span>
@@ -692,7 +692,7 @@ function render(){
 }
 function enter(){
   if(phase==='finished')return;
-  phase='finished';cancelAnimationFrame(frame);entrance.hidden=true;base.inert=false;el('privacy-room').focus({preventScroll:true});
+  phase='finished';cancelAnimationFrame(frame);entrance.hidden=true;base.inert=false;el('room-title').focus({preventScroll:true});
 }
 function tick(t){
   if(phase==='finished')return;

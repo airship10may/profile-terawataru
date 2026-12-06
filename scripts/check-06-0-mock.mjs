@@ -30,6 +30,8 @@ try{
   await page.screenshot({path:resolve(root,'screenshots',width+'x'+height+'-entrance.png')});
   await page.locator('#enter').click();
   assert(await page.locator('#privacy-room').isVisible());
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'room-title');
+  assert(!(await page.locator('#privacy-room').evaluate(e=>e.matches(':focus-visible'))));
   assert(await page.locator('.artwork-image').evaluate(i=>i.complete&&i.naturalWidth>0));
   assert((await rect('#privacy-room')).height>=44);
   assert.equal(await page.locator('#privacy-room').innerText(),'Privacy');
