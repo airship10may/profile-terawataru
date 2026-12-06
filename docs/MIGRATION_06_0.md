@@ -1,5 +1,5 @@
 # SET06-0 — カウンター・プライバシー UI/UX設計案
-Status: REVISION 3 MOCK CANDIDATE / USER VISUAL REVIEW PENDING / IMPLEMENTATION BLOCKED
+Status: REVISION 3 MOCK QA PASS / USER VISUAL REVIEW PENDING / IMPLEMENTATION BLOCKED
 Date: 2026-12-06 JST
 Basis: DESIGN.md v1.1, COMPONENTS.md, 01-5/01-6, 05-5. 本人の従前指示: 入口右上カウンター、初回来訪ブラウザのみ+1、足跡上端到達と連動、左側アイコン＋「プライバシー」、任意モーダル・停止/再有効化、強制表示なし。既存の絵・壁・額縁・紙面・足跡・展示原稿を使用する。新規画像生成なし。Mockは公開アプリに入れない。
 ## 1. UI候補
@@ -43,3 +43,5 @@ prototypes/atelier-06-0.html: 既存CSSをコピーして追加差分だけ末�
 - Privacyは展示室footer左端だけ。入口DOMから削除し、入口内のPrivacy開閉・一時停止/再開契約は撤回する。既存の入室演出/即時skip/軽減は維持。展示室Privacyは前案より濃く青みのある#91b7d6、背景との可読性確保のため同系暗色#2c4052を操作領域に薄い小面として使用（枠線/強いCTAなし、文字コントラスト4.5以上を検証）。
 - モーダルから独立した「記録の削除・お問い合わせ」項目を除去する案。表示していない削除対応を約束しない。既存の「保存・取り扱い」collapseに停止≠既存記録の自動削除、氏名等から特定できない旨を明記。現状はrandom browser IDのみで本人の問い合わせと対応付けられない。独立削除credentialは別案であり未実装・未承認。P02/P03を勝手に廃止しない。法令等によって必要な場合は正式notice/問い合わせ・本人確認手段の確定が必要。入口Privacy撤去によって通知より先に収集する恐れがあるため、初回来訪の入口登録・カウンター表示を許容する通知/同意の適法性を別途検証し、不明なら収集無効・数字非表示。合法かつ通知要件を満たす場合だけ従来の先行登録を採用。入口での実データ収集を新たに承認したとは扱わない。
 - compact案内の最初の2文を本人の指定通り差替え。PC通常案内は不変、3〜5文・青三角アニメーション・全文最大高さの共有は維持。正式実装時は承認原稿とcontentSha256を正規手順で更新（現在mockのみ）。6画面×5種類=30 screenshots。入口Privacy不存在、展示室操作と色、2 collapseのみ、指定案内文、長文時の紙面寸法・矢印との干渉、既存回帰を検証。未承認事項は継続。src/実環境は変更しない。
+
+改訂3最終結果: [run47653795324](https://github.com/airship10may/profile-terawataru/actions/runs/47653795324) mock試験成功、対象ccff592、job146095504299、artifact15989147325（SHA256 a74a0f8b99525bcdc2221237b45f317ceae4199008ae2cf31bad96c88d913cb6）。6 viewport×5画面30 screenshots、入口Privacy不存在、展示室のPrivacy開閉・2 collapse・停止/再許可・指定文言2ステップと紙面寸法・既存動作回帰を確認。Privacy色の計算コントラスト約5.07:1。ZIP取得/展開/ハッシュ照合・390×844の5画面目視済み。実製品/実機・正式通知と保持/削除契約は未確定、他CIの完了とは区別する。改訂3の実物確認待ち。src/本番/staging/実収集は未変更。
