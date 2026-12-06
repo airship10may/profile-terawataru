@@ -12,7 +12,7 @@ try{
    await page.addScriptTag({path:process.env.AXE_PATH});
    const result=await page.evaluate(async()=>window.axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}}));
    results.push({width,height,state,version:result.testEngine.version,violations:result.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.map(n=>({target:n.target,failureSummary:n.failureSummary}))})),incomplete:result.incomplete.map(v=>({id:v.id,nodes:v.nodes.map(n=>({target:n.target,summary:n.failureSummary}))}))});
-   await page.screenshot({path:join(out,width+'-'+state+'.png')});
+   await page.screenshot({path:join(out,width+'x'+height+'-'+state+'.png')});
   }
   await page.goto(address);
   await page.locator('#enter').waitFor({state:'visible'});
@@ -20,7 +20,7 @@ try{
   await audit('entrance');
   if(await page.locator('#entrance').isVisible())await page.locator('#enter').click();
   await page.locator('#welcome').waitFor({state:'visible'});
-  await audit('welcome');await page.locator('#skip').click();
+  for(let i=1;i<=5;i++){await audit('welcome-'+i);await page.locator('#advance').click();}
   await audit('room');await page.locator('#detail').click();await audit('detail-closed');
   for(const s of await page.locator('#detailLayer summary').all())await s.click();
   await audit('detail-expanded');await page.keyboard.press('Escape');
@@ -49,7 +49,7 @@ try{
    },selector);
    stress.push({width,height,state,...observation});await page.screenshot({path:join(out,width+'x'+height+'-large-'+state+'.png'),fullPage:true});
   }
-  await measure('welcome','.dialogue');await page.locator('#skip').click();
+  for(let i=1;i<=5;i++){await measure('welcome-'+i,'.dialogue');await page.locator('#advance').click();}
   for(let i=0;i<7;i++){
    await measure('room-'+(i+1),'.caption-panel');
    if(i<6)await page.locator('#next').click();

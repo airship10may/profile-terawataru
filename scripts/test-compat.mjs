@@ -39,7 +39,13 @@ try{
           await page.locator('#welcome').waitFor({state:'visible',timeout:10000});
         }else await page.locator('#welcome').waitFor({state:'visible'});
         check(await page.locator('#base').evaluate(el=>el.inert),'Guide background not inert');
-        await page.locator('#skip').click();
+        for(const step of content.welcomeSteps){
+          check(await page.locator('#speech').innerText()===step.message,'Guide text mismatch');
+          check(await page.locator('#welcome').getAttribute('data-spotlight')===(step.spotlight??'none'),'Guide spotlight mismatch');
+          if(step.spotlight)check(await page.locator('.welcome-spotlight').isVisible(),'Spotlight missing');
+          await page.locator('#advance').click();
+        }
+        check(await page.locator('#welcome').isHidden(),'Guide did not finish');
         for(const [i,e] of content.exhibits.entries()){
           check(await page.locator('#title').innerText()===e.title,'Exhibit title mismatch');
           await page.locator('#detail').focus();await page.keyboard.press('Enter');

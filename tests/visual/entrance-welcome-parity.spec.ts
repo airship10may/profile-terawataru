@@ -42,6 +42,28 @@ for(const [width,height] of sizes){
     for(const state of ['entrance','welcome'] as const){
       if(state==='welcome'){
         await baseline.evaluate(()=>(window as unknown as {show:(s:string)=>void}).show('welcome'));
+        // 旧案内の画像を履歴として保全し、変更した案内領域だけを独立した期待仕様に揃える。
+        await info.attach('historical-welcome',{body:await baseline.screenshot({animations:'allow'}),contentType:'image/png'});
+        await baseline.evaluate(()=>{
+          const p=document.querySelector('#speech')!,stack=document.createElement('div');stack.className='speech-stack';p.before(stack);
+          for(const message of ['ようこそ、Atelierへ。ここは、てらわたるという人を知っていただくための場所です。','額縁の絵には、それぞれ異なるテーマがあります。展示の解説ボードから、詳しい紹介を読めます。','どうぞ、ご自由にご覧ください。左右の矢印で展示を切り替えられます。']){
+            const measure=document.createElement('p');measure.textContent=message;measure.style.visibility='hidden';stack.append(measure);
+          }
+          stack.append(p);
+        });
+        await baseline.addStyleTag({content:`
+          #welcome{align-items:flex-start;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:20px;overflow:hidden;}
+          #welcome .portrait{align-self:flex-start;margin-top:8px;position:relative;z-index:1;}
+          #welcome .dialogue{z-index:1;max-height:calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
+          #welcome .speech-stack{display:grid;min-width:0;}
+          #welcome .speech-stack p{grid-area:1/1;align-self:start;min-width:0;}
+          #welcome .dialog-actions .next{min-width:min(100%,100px);}
+          @media(max-width:480px) and (orientation:portrait){
+            #welcome{padding:max(10px,env(safe-area-inset-top)) 12px 12px;gap:8px;}
+            #welcome .portrait{width:44px;height:44px;}
+            #welcome .dialogue{padding:12px;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
+          }
+        `});
         if(await page.locator('#entrance').isVisible())await page.locator('#enter').click();
         await expect(page.locator('#welcome')).toBeVisible();
       }

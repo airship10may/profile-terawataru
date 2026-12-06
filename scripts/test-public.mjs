@@ -30,7 +30,7 @@ const server=createServer((req,res)=>{
   }catch{res.writeHead(404).end();}
 });
 await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok);});
-const report=[],captionReport=[],mobileReport=[];let browser;
+const report=[],captionReport=[],mobileReport=[],guideReport=[];let browser;
 const inlineText=items=>items.map(x=>typeof x==='string'?x:x.text).join('');
 const blockTexts=blocks=>blocks.flatMap(b=>b.kind==='list'?b.items.map(inlineText):b.kind==='table'?[...b.headers,...b.rows.flat()]:[inlineText(b.content)]);
 const urlsIn=blocks=>blocks.flatMap(b=>b.kind==='table'?[]:(b.kind==='list'?b.items:[b.content]).flatMap(items=>items.filter(v=>typeof v==='object'&&v.kind==='link').map(v=>v.url)));
@@ -43,7 +43,33 @@ try{
     page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
     const address='http://127.0.0.1:'+server.address().port+base;
     await page.goto(address);await page.locator('#welcome').waitFor({state:'visible'});
-    for(const text of content.welcomeSteps){check(await page.locator('#speech').innerText()===text,'Welcome text mismatch');await page.locator('#advance').click();}
+    await page.evaluate(()=>document.fonts.ready);
+    let firstGuide;
+    for(const [i,step] of content.welcomeSteps.entries()){
+      check(await page.locator('#speech').innerText()===step.message,'Welcome text mismatch');
+      check(await page.locator('#welcome').getAttribute('data-spotlight')===(step.spotlight??'none'),'Welcome spotlight mismatch');
+      check(await page.locator('#base').evaluate(el=>el.inert),'Welcome background active');
+      await page.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));
+      const g=await page.evaluate(spot=>{
+        const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};
+        const card=rect('.dialogue'),advance=rect('#advance'),skip=rect('#skip'),speech=rect('#speech');
+        const target=spot?rect(spot==='caption'?'.caption-panel':'.nav'):null;
+        const hole=spot?rect('.welcome-spotlight'):null;
+        const overlaps=target&&!(card.right<=target.x||card.x>=target.right||card.bottom<=target.y||card.y>=target.bottom);
+        return {card,advance,skip,speech,target,hole,overlaps,height:innerHeight,width:innerWidth,scrollY};
+      },step.spotlight);
+      const same=(a,b)=>['x','y','w','h'].every(k=>Math.abs(a[k]-b[k])<=1);
+      firstGuide??=g;check(same(g.card,firstGuide.card)&&same(g.advance,firstGuide.advance)&&same(g.skip,firstGuide.skip),'Guide geometry shifted '+width+'x'+height+' step '+(i+1)+' '+JSON.stringify(g));
+      check(g.card.x>=-.5&&g.card.y>=-.5&&g.card.right<=width+.5&&g.card.bottom<=height+.5,'Guide card outside viewport');
+      check(g.advance.bottom<=g.card.bottom+.5&&g.skip.bottom<=g.card.bottom+.5,'Guide controls clipped');
+      if(step.spotlight){
+        check(!await page.locator('.welcome-spotlight').isHidden(),'Spotlight hidden '+step.spotlight+' '+width+'x'+height);
+        check(!g.overlaps&&g.target.y>=-.5&&g.target.bottom<=height+.5&&g.hole.x<=g.target.x+.5&&g.hole.y<=g.target.y+.5&&g.hole.right>=g.target.right-.5&&g.hole.bottom>=g.target.bottom-.5,'Guide target obstructed '+width+'x'+height+' '+step.spotlight+' '+JSON.stringify(g));
+      }
+      guideReport.push({width,height,step:i+1,spotlight:step.spotlight??null,...g});
+      if(width===390||width===1440||width===320||height===390)await page.screenshot({path:join(out,width+'x'+height+'-guide-'+(i+1)+'.png')});
+      await page.locator('#advance').click();
+    }
     check(await page.locator('#welcome').isHidden(),'Welcome not dismissed');
     await page.evaluate(()=>document.fonts.ready);
     let referenceHeight;
@@ -77,7 +103,7 @@ try{
         check(layout.controls.every(c=>c.height>=44&&c.width>=44),'Mobile target too small '+e.id);
         check(layout.boxes[0].height<=52,'Mobile header too tall');
       }
-      if(width===1440||width===390)await page.screenshot({path:join(out,width+'-'+e.id+'-room.png'),fullPage:true});
+      if(width===1440||width===390)await page.screenshot({path:join(out,width+'x'+height+'-'+e.id+'-room.png'),fullPage:true});
       await page.locator('#detail').click();const layer=page.locator('#detailLayer');await layer.waitFor({state:'visible'});
       check(await page.locator('#detailTitle').innerText()===e.title,'Detail title mismatch');
       const body=layer.locator('.paper-body');
@@ -106,7 +132,7 @@ try{
       const box=await layer.locator('.paper').boundingBox();
       check(box&&box.x>=-0.5&&box.y>=-0.5&&box.x+box.width<=width+.5&&box.y+box.height<=height+.5,'Dialog out of viewport '+e.id);
       check(await body.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Body horizontal overflow '+e.id);
-      if(width===1440||width===390){await body.evaluate(el=>{el.scrollTop=0;});await page.screenshot({path:join(out,width+'-'+e.id+'-detail.png')});}
+      if(width===1440||width===390){await body.evaluate(el=>{el.scrollTop=0;});await page.screenshot({path:join(out,width+'x'+height+'-'+e.id+'-detail.png')});}
       const expected=[...(e.links??[]).map(l=>l.url),...urlsIn(e.body),...(e.sections??[]).flatMap(s=>urlsIn(s.body))].map(u=>new URL(u).href).sort();
       const actual=(await layer.locator('a[href]').evaluateAll(els=>els.map(a=>a.href))).sort();
       check(JSON.stringify(actual)===JSON.stringify(expected),'Related link mismatch '+e.id);
@@ -123,4 +149,4 @@ try{
     check(!errors.length,'Browser errors: '+errors.join(', '));await context.close();
   }
   console.log('Actual production: '+report.length+'/'+(sizes.length*content.exhibits.length)+' exhibit/viewport checks PASS; metadata, assets, welcome, table, links, fixture exclusion');
-}finally{writeFileSync(join(out,'report.json'),JSON.stringify(report,null,2));writeFileSync(join(out,'caption-layout.json'),JSON.stringify(captionReport,null,2));writeFileSync(join(out,'mobile-layout.json'),JSON.stringify(mobileReport,null,2));await browser?.close();await new Promise(ok=>server.close(ok));}
+}finally{writeFileSync(join(out,'report.json'),JSON.stringify(report,null,2));writeFileSync(join(out,'caption-layout.json'),JSON.stringify(captionReport,null,2));writeFileSync(join(out,'mobile-layout.json'),JSON.stringify(mobileReport,null,2));writeFileSync(join(out,'guide-layout.json'),JSON.stringify(guideReport,null,2));await browser?.close();await new Promise(ok=>server.close(ok));}
