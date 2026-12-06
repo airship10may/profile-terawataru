@@ -1,5 +1,5 @@
 # SET05-5 — BE/DB統合設計査読・SET06引渡し
-Status: SELF-REVIEW COMPLETE / final CI confirmation pending / SET06-0 UI design only ready
+Status: SELF-REVIEW COMPLETE / SQLITE AND LOCAL D1 PASS / SET05 WORK COMPLETE / SET06-0 UI DESIGN ONLY READY (conditional gates)
 Date: 2026-12-06 JST
 Baseline: 2621ef1e4dc632c4f8475e7ac87139d5d8345ac3; revised design candidate 9b174554eb62120044a7409fe3e9cc57a02ff312. Source/UI/main/Cloudflare resources unchanged. This is a self-review, not independent audit.
 ## 1. 採用設計と優先順位
@@ -51,3 +51,8 @@ R51/52/53/54/55は設計修正済み、CIで確認。R56/57/58/59/60は条件付
 06-0は先行可能、06-1以降はP01/P02/P03とUI合意の影響を反映して開始。法適用未確認では実収集不可。07には既存04-4 C01〜C07、通常CLI新規upload/認証済み全資材hash/権限負試験・D1分離・動的release guard拡張・prod独立端末/保全、A01〜A09、実機/独立査読、負荷/復旧を残す。08は本番新URL/旧URL停止/Private化/計測開始を別承認。09は運用実測・費用・削除/復旧runbook。
 ## 6. 完了条件
 設計正本・A01〜A09 trace・査読指摘・未承認事項・06計画を保存。設計CI確認後SET05の作業を完了、06-0のみREADY。独立査読は未実施。main/Staging/production/DNS/D1/実UI変更なし。承認を推測しない。
+
+## 7. 最終検証記録
+- [DB design run47649345765](https://github.com/airship10may/profile-terawataru/actions/runs/47649345765) success。対象9b174554。SQLite job146081567366 46/46 PASS（05-4の40件＋6件）。local D1 job146081567153 PASS（counter欠落時既存/replay rollback、既存batch/alias/集計/削除）。Cloudflare PoC local run47649345752 success。通常CI run47649345882: in_progress/pending at record time。05-4通常CI run47648869738 success。
+- 05-5容量再計測: 2,000sessions/40,000events 21,909,504B、5,000sessions/100,000events 54,800,384B、増分10,964B/session。50/day×365 raw 200,086,187B＋日次47,085行 2,469,888B＝202,556,075B (約202.6MB)、250MB予算まで約47.4MB。alias/credential/将来拡張を除く合成SQLite外挿。7 active days実集計＋358日のrow shape複製。前工程201.6MBから更新。local D1 archive 2 queries/1,178 reads/121 writes、sweep 4 queries/188 reads/26 writes（21 enterの小規模fixture）。実cloud費用/負荷保証ではない。
+- SET05作業完了。06-0は本人UI指示・mock合意のみ開始可能。P01〜P03は承認前、実装/公開のゲートを維持。独立査読・実機・実D1・法適用確認は未実施。
