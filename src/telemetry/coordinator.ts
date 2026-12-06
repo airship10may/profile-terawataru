@@ -19,7 +19,7 @@ export function createCoordinator(o:CoordinatorOptions){
  const enabled=o.enabled===true&&o.releaseId.length===40&&/^[a-f0-9]{40}$/.test(o.releaseId);
  let status:Status='idle',generation=0,controller=new AbortController(),visitor:string|undefined,session:SessionResult|undefined,pageId:string|undefined;
  let lastActivity=0,queue:Item[]=[],sending=0,work:Promise<void>|undefined,refresh=false,started=false,suspended=false,disposed=false,changing=false,changeVersion=0,failedStop=false;
- let hiding=false;
+ let hiding=false,renewing=false;
  let timer:ReturnType<typeof setInterval>|undefined,unsub:()=>void=()=>{};
  let entranceOpen=true,entranceStarted=0,counter:Readonly<SessionResult>|null=null,initialRegistration=true;
  let saved=true;
@@ -28,7 +28,7 @@ export function createCoordinator(o:CoordinatorOptions){
  function setStatus(s:Status){status=s;publish()}
  const current=(g:number)=>!disposed&&g===generation&&!controller.signal.aborted;
  function invalidate(s:Status,clearCounter=true){
-   generation++;controller.abort();controller=new AbortController();
+   generation++;renewing=false;controller.abort();controller=new AbortController();
    visitor=undefined;session=undefined;pageId=undefined;queue=[];if(clearCounter)counter=null;setStatus(s);
  }
  function uuid(){const x=id();if(!validId(x))throw Error('Invalid local ID');return x}
@@ -167,21 +167,23 @@ export function createCoordinator(o:CoordinatorOptions){
    }catch{return false}
  }
  function activity(){
-   if(!enabled||!started||disposed||suspended||hiding||changing||failedStop)return;
-   if(status==='idle'){if(work)refresh=true;else startRegistration();return}
-   if(status!=='active')return;
-   try{if(!expired())return}catch{invalidate('unavailable');return}
+   if(!enabled||!started||disposed||suspended||hiding||changing||failedStop)return false;
+   if(status==='idle'){if(work)refresh=true;else startRegistration();return false}
+   if(status!=='active'||renewing)return false;
+   try{if(!expired())return true}catch{invalidate('unavailable');return false}
    // Caller is a real new operation/display resume, never a heartbeat.
    // Allow observer to finish the old view, then at most one bounded old-session batch.
+   renewing=true;
    const endingGeneration=generation;
    try{o.onSessionEnding?.()}catch{}
-   if(!current(endingGeneration)||status!=='active'||changing||!visitor||!session)return;
-   if(work){invalidate('idle',false);initialRegistration=false;refresh=true;return}
+   if(!current(endingGeneration)||status!=='active'||changing||!visitor||!session)return false;
+   if(work){invalidate('idle',false);initialRegistration=false;refresh=true;return false}
    const g=generation,v=visitor!,s=session!;
    launch(async()=>{
      await transmit(g,v,s);
      if(current(g)){invalidate('idle',false);initialRegistration=false;refresh=true}
    });
+   return false;
  }
  async function setPreference(allow:boolean):Promise<boolean>{
    if(disposed||!enabled)return false;

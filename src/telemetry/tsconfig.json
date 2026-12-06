@@ -1,1 +1,1 @@
-{"extends":"../../tsconfig.json","include":["./*.ts","../../tests/unit/telemetry-transport.test.ts","../../tests/unit/telemetry-coordinator.test.ts"]}
+{"extends":"../../tsconfig.json","include":["./*.ts","../../tests/unit/telemetry-transport.test.ts","../../tests/unit/telemetry-coordinator.test.ts","../../tests/unit/telemetry-observer.test.ts"]}
