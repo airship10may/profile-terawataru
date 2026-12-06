@@ -1,16 +1,33 @@
-name: Atelier DB design spike (SQLite only)
+name: Atelier DB design (SQLite and local D1)
 on:
   push:
     branches: ['feature/atelier-v2.0.0']
-    paths: ['docs/design/**','tests/design/**','.github/workflows/db-design.yml']
+    paths: ['docs/design/**','tests/design/**','migrations/**','infra/poc/d1-physical-spike.mjs','.github/workflows/db-design.yml']
 permissions:
   contents: read
 jobs:
   sqlite:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
       - run: python3 -m unittest discover -s tests/design -v
+      - run: python3 tests/design/measure_capacity.py
+  d1-local:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.23.5'
+      - run: python3 tests/design/ddl_statements.py > infra/poc/ddl-statements.json
+      - run: |
+          cd infra/poc
+          echo '94fb2a0ef3667ec5c28f413480a858f052824d4ca6add1bc765155aafa872be1  package-lock.json' | sha256sum -c -
+          npm ci --no-audit --no-fund
+          node d1-physical-spike.mjs

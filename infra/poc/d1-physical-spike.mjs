@@ -1,0 +1,38 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {randomUUID,createHash} from 'node:crypto';
+import {Miniflare} from 'miniflare';
+const root=new URL('../../',import.meta.url);
+const ddl=JSON.parse(readFileSync(new URL('infra/poc/ddl-statements.json',root)));
+const session=JSON.parse(readFileSync(new URL('docs/design/session-batch.json',root)));
+const event=readFileSync(new URL('docs/design/event-insert.sql',root),'utf8');
+const uid=randomUUID,hash=x=>createHash('sha256').update(x).digest('hex');
+const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("local-only")}}',compatibilityDate:'2026-11-19',d1Databases:{DB:'local-telemetry-design'}});
+try{
+  const db=await mf.getD1Database('DB');
+  await db.batch(ddl.map(s=>db.prepare(s)));
+  const bind=(sql,args)=>db.prepare(sql).bind(...args.slice(0,Math.max(0,...[...sql.matchAll(/\?(\d+)/g)].map(x=>Number(x[1])))));
+  const key=hash(uid()),rid=uid(),now=10000000;
+  const open=async(k,r,t)=>db.batch(session.map(s=>bind(s,[k,r,t,uidCandidate,hash(k+r)])));
+  let uidCandidate=uid();
+  const reg=await open(key,rid,now);
+  const row=reg.at(-1).results[0];
+  assert.equal(row.total_registrations,1);assert.equal(row.session_id,uidCandidate);
+  const sid=row.session_id;
+  uidCandidate=uid();
+  assert.equal((await open(key,rid,now+100)).at(-1).results[0].session_id,sid);
+  const make=(id=uid(),page=uid())=>[id,key,sid,'enter',now+1,'a'.repeat(40),page,null,null,null,null,null,null,null,null,null,hash(page)];
+  const a=make(),b=[...a];b[0]=uid();
+  const result=await db.batch([a,a,b,b].map(x=>db.prepare(event).bind(...x)));
+  assert.deepEqual(result.map(x=>x.results.length),[1,0,0,0]);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM visitor_events').first()).n,1);
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM event_aliases').first()).n,1);
+  const fresh=make(),bad=[...fresh];bad[16]='f'.repeat(64);
+  await assert.rejects(db.batch([fresh,bad].map(x=>db.prepare(event).bind(...x))));
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM visitor_events').first()).n,1);
+  const many=await db.batch(Array.from({length:20},()=>db.prepare(event).bind(...make())));
+  assert.equal(many.reduce((n,x)=>n+x.results.length,0),20);
+  const sum=xs=>({queries:xs.length,rows_read:xs.reduce((n,x)=>n+(x.meta?.rows_read??0),0),rows_written:xs.reduce((n,x)=>n+(x.meta?.rows_written??0),0)});
+  console.log('D1_LOCAL_META '+JSON.stringify({register:sum(reg),new20:sum(many),duplicateTrial:sum(result)}));
+  console.log('D1 local binding batch/RETURNING/alias/rollback/20 events PASS');
+}finally{await mf.dispose();}
