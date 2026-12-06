@@ -28,3 +28,5 @@ Basis: 01-5/01-6/05-1〜3、本人の50 sessions/dayを多い側の設計基準�
 run47648259401 SQLite PASS (旧D1 spikeのみ)。run47648547649 D1 local job146079068415 は既存登録/イベント試験PASS後、analyticsのcompound SELECT項数制約で停止。metric CTEを9項以下のmaterialized groupに分割し再試験。容量fixtureは50sessions/day×100 active days＋265 empty daysのarchiveを計測する形へ改善。実cloudへの変更なし。
 
 Attempt 2 run47648644957 D1 local job146079377199 still exceeded compound SELECT limit; further split every metric compound into at most 3 terms, combine in materialized groups. Local SQLite unit step passed. Re-run both.
+
+Attempt 3 run47648760199/job146079728761 local D1 PASS: original registration/event tests plus daily archive/invalid JSON atomic rollback/duplicate finalize/retention guard/cascade/counter preservation. Local meta archive 2 queries/1,428 read/114 written (21 enter events), sweep 4 queries/188 read/26 written. Capacity harness switched from repeatedly executing 365 large reports to executing seven real active-day reports, then cloning their nonempty aggregate row shapes for storage-only estimate of 365 days. Aggregate read costs at 50/day and large raw DB remain 07 measurement gates.

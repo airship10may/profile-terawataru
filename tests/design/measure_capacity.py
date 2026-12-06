@@ -31,17 +31,24 @@ with tempfile.TemporaryDirectory() as td:
     slope=(samples[1]["bytes"]-samples[0]["bytes"])/3000
     print("CAPACITY "+json.dumps({"samples":samples,"bytesPerAdditionalSession":round(slope),"projected100PerDay365Bytes":round(slope*36500),"projected500PerDay365Bytes":round(slope*182500),"dbstat":sizes}))
     assert db.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
-    # Estimate archive overhead using the actual report shape across 100 active days
-    # and 265 empty days; values/registry turnover can change real size.
+    # Execute the real report on seven active days, then reuse those aggregate
+    # row shapes for the remaining 358 days (capacity only, not a SQL correctness test).
+    # All 365 days use nonempty metric values, rather than assuming empty days.
     db.executescript(DDL)
     base_pages=db.execute("PRAGMA page_count").fetchone()[0]
-    for i in range(365):
+    for i in range(7):
         start=START+i*DAY
         with db:
             db.execute(OPS["finalizeMarker"],(start,start+3*DAY,start+3*DAY,"a"*64))
             db.execute(OPS["archiveInsertPrefix"]+SQL,(start,start+DAY,start+3*DAY,REG))
+    for i in range(7,365):
+        start=START+i*DAY
+        representative=START+(i%7)*DAY
+        with db:
+            db.execute(OPS["finalizeMarker"],(start,start+3*DAY,start+3*DAY,"a"*64))
+            db.execute("INSERT INTO daily_metrics SELECT ?,metric,dimension_id,subdimension_id,value,denominator FROM daily_metrics WHERE day_start_ms=?",(start,representative))
     archive_bytes=(db.execute("PRAGMA page_count").fetchone()[0]-base_pages)*page_size
     archive_rows=db.execute("SELECT count(*) FROM daily_metrics").fetchone()[0]
-    print("CAPACITY_ARCHIVE "+json.dumps({"days":365,"rows":archive_rows,"additionalBytes":archive_bytes,"projected50PerDay365RawBytes":round(slope*18250),"projected50WithArchiveBytes":round(slope*18250)+archive_bytes,"note":"100 active days at 50 sessions/day, 265 empty days; aliases excluded"}))
+    print("CAPACITY_ARCHIVE "+json.dumps({"days":365,"rows":archive_rows,"additionalBytes":archive_bytes,"projected50PerDay365RawBytes":round(slope*18250),"projected50WithArchiveBytes":round(slope*18250)+archive_bytes,"note":"7 actual active-day reports at 50 sessions/day, copied aggregate shapes for remaining 358 days; aliases excluded"}))
     assert db.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
     db.close()
