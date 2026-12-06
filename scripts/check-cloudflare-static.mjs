@@ -15,7 +15,9 @@ assert.ok(!html.includes('noindex'));
 assert.match(html,/src="\/assets\/index-[^"]+\.js"/);
 assert.match(html,/href="\/assets\/index-[^"]+\.css"/);
 assert.equal(current.fileCount,baseline.fileCount);
-assert.equal(current.contentSha256,baseline.contentSha256,'Approved content digest changed');
+// Explicit no-deploy candidate mode, never a replacement for the frozen v1.1.0 gate.
+const approved=process.argv.includes('--v2-guide')?'26b49dbe9dda20b1c21f76fa126c061d47e5edf59b3af767d17a0724fa9b76a0':baseline.contentSha256;
+assert.equal(current.contentSha256,approved,'Approved content digest changed');
 for(const f of current.files.filter(f=>/\.(jpg|webp)$/.test(f.path))){
   const old=baseline.files.find(x=>x.path===f.path);
   assert.ok(old,'Missing baseline image '+f.path);

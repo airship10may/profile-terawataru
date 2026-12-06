@@ -48,7 +48,7 @@ try{
     await page.locator('#welcome').waitFor({state:'visible'});
     if(!(await page.locator('#speech').innerText()).includes('Synthetic mobile welcome'))throw Error('Public welcome missing');
     if(!await page.locator('#skip').isHidden())throw Error('Mobile skip unexpectedly visible');
-    if(await page.locator('#advance').innerText()!=='▷')throw Error('Mobile guide indicator missing');
+    if(!await page.locator('#advance .guide-arrow').isVisible())throw Error('Mobile guide indicator missing');
     await page.locator('.dialogue').click({position:{x:8,y:8}});
     if(!await page.locator('#welcome').isHidden())throw Error('Mobile guide not dismissed');
     if(await page.locator('#title').innerText()!=='Synthetic exhibit')throw Error('Public exhibit missing');

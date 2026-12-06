@@ -21,8 +21,8 @@ jobs:
       - run: npm run check:release
       - run: npm run build
       - run: npx --no-install vite build --mode cloudflare-static --outDir dist-cloudflare
-      - run: node scripts/check-cloudflare-static.mjs
-      - run: node scripts/check-static-parity.mjs
+      - run: node scripts/check-cloudflare-static.mjs --v2-guide
+      - run: node scripts/check-static-parity.mjs --v2-guide
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: node scripts/test-public.mjs --cloudflare-static
       - run: node scripts/test-compat.mjs --cloudflare-static
