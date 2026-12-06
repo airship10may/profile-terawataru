@@ -1,5 +1,5 @@
 # SET06-1 — BE契約確定・Worker骨格（実装前レビュー）
-Status: SET06-1a LOCAL CONTRACT CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
+Status: SET06-1a LOCAL CONTRACT QA PASS / CONDITIONAL DEVELOPMENT BASELINE / REAL COLLECTION BLOCKED
 Date: 2026-12-06 JST
 Basis: 05-2/05-3/05-4/05-5, 06-0 revision 4 approved. This document is a candidate, not the final contract.
 ## 1. 承認済みUIから確定した要求
@@ -31,3 +31,6 @@ T01 新規visitor=1加算、前/後の整合。T02 同一sessionの別request=fa
 - 未適用migration 0001候補にreceiptのnew_registration/total_registrationsを追加。成功応答はminimum 1（有効なvisitor登録を伴うため0は成功値ではない）、safe integer。receiptのexact retryはsnapshot固定。旧設計を上書きする。既存visitorのfirst_session_idと現在session_idの衝突を、visitor insertのBEFORE triggerで全体abort（ON CONFLICT DO NOTHINGの前に評価）。first_session_id unique indexで検索。既存receiptは最初のINSERT自体をskip。成功した新規visitorだけfirst_session_id=candidateを利用してreceiptに初回判定。旧receiptの同一digestは更新しない。候補衝突は503相当の内部エラー（06-1bで分類）、他人/別digestのreceipt衝突409。全7 statement/5 bind維持。削除後にvisitor自身も消えたfirst_idについては履歴を追加保存しない。
 - 既存のSQLite reference/physical/analytics/capacityとD1 spikeを更新。receipt返却3列・論理同時登録・再送固定値・同一session別request・衝突/履歴削除済first_id・上限rollbackを追加。容量とD1 meta再測定はCIで確認。Worker/API HTTPの実装は06-1b、時刻/region/opt-outの受付境界もそこで検証。06-2で実際のrepository adapter。
 - 変更はfeature branchの設計候補とlocal-only試験。現行DBが空/未適用であることを07で確認するまでmigration適用禁止。実Cloudflare/main/実データ収集変更なし。
+
+## 8. 06-1a 検証結果・引渡し
+[DB design run47658380809](https://github.com/airship10may/profile-terawataru/actions/runs/47658380809) success（対象35f50e0、SQLite job146110011067 51/51、D1 local job146110011413 PASS）。登録snapshot・初回/同一session別request・再送・既存/削除済first session候補衝突・safe integer上限・counter欠落rollback、既存分析・archive/sweep・event回帰PASS。並行タブはSQLite論理referenceの24並行試験（実D1の同時HTTP負荷試験は06-2/07）。D1 local register 7 queries/15 read/14 written、20 events 20 queries/140 read/100 written、50 sessions/day×114 writes=5700/day参考（実測課金値ではない）。archive 2 queries/1178 read/121 written、sweep 4 queries/188 read/26 written。容量: 2,000/40,000 21,999,616B、5,000/100,000 55,083,008B、追加11,028 B/session、50/day×365 raw 201,257,301B＋日次2,469,888B＝203,727,189B（約203.7MB、250MBまで約46.3MB、alias/credential除外・7日実集計形状を複製）。前回202.6MB→203.7MB。次は06-1bのHTTP/Worker骨格、strict validation・fail-closed・fake repo。06-1aのローカル契約候補の試験完了。最終運用承認/P04/実環境空確認/実収集は未解除。main/staging/prod/実D1未変更。
