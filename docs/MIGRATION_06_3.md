@@ -1,5 +1,5 @@
 # SET06-3 — FE計測基盤
-Status: SET06-3b COORDINATOR CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
+Status: SET06-3b COORDINATOR QA PASS / SET06-3c READY / REAL COLLECTION BLOCKED
 Date: 2026-12-06 JST
 ## 作業分割
 06-3a: storage + transport（今回）。06-3b: coordinator（eligibility, generation, session lifecycle, 40件queue/20件batch/2秒flush, stop/abort/跨tab再読込, pagehide keepalive）。06-3c: E01〜E07 observerとhook契約・可視時間・遷移/回帰、統合査読。06-4で既存controller/UIに接続。src/app/public-entry.tsはまだ変更しない。
@@ -23,3 +23,7 @@ Date: 2026-12-06 JST
 06-3b自己査読追記: 通知欠損で初回登録中にIDが変化した場合もcounterを再提示しない、初回pageshowは無視（suspended/hiding復帰のみ）、observer終了hook中の世代変更を再確認、clock異常で停止、非scalar/未知type/長すぎる文字列をqueue入口で拒否。2秒flush・旧duration猶予/超過・ID変化・通知後の遅延応答を追加試験。観測器のregistry照合と正確なevent shapeは06-3cで確定。
 
 追加試験run47662098968で54件中53件成功、1件失敗。失敗はmockResolved/ImplementationOnceで上書きしたfetchがfixtureの手動calls配列に記録されないためのテスト参照誤り。Vitestの全fetch mock.callsへ照合先を変更（期待する再登録先ID/初回counter非表示の条件は維持）。実装ロジック変更なし。再試験で判定する。
+
+## 06-3b 最終結果・引渡し
+[run47662177276](https://github.com/airship10may/profile-terawataru/actions/runs/47662177276) success、対象11520ae、job146121974454。strict型検査・Vitest 54/54（transport28＋coordinator26）・実Chromium IDB 2tab/24並行回帰PASS。初回/遅延/停止/再許可、ID変更・通知欠損・保存失敗、40件上限/inflight不変/20件batch/2秒flush/120秒期限、30分idle・旧duration猶予、409後の実操作再確立、pagehide keepalive/abort・pageshow復帰・destroyを確認。追加試験の参照不備修正後全合格。06-3a通常CI/static候補も成功確認。今回関連CI: Atelier CI (no deploy) 47662177248 in_progress; Atelier Cloudflare static candidate (no deploy) 47662177284 in_progress; Atelier telemetry boundary (local only) 47662177298 success; Atelier telemetry frontend (local only) 47662177276 success。未完了runはPASS扱いしない。
+06-3cではobserverを独立実装し、確定遷移E02〜07（E01はsession API）、generation変化時のview/detail再生成、可視時間・pause/resume・pagehide直前のduration確定、registryの厳密照合、初回enter一回と遡及なし、例外隔離を検証する。controllerへの接続は06-4。既にdispatch済みリクエストを取り消す保証なし、pagehide時のIDB/keepaliveはbest effort、BC不可時は送信前読込と定期読込で補う。実ブラウザ統合/実端末/法令・公開ゲートは残る。main/staging/prod/実DB/実計測は未変更。
