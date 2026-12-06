@@ -1,0 +1,22 @@
+name: Atelier staging access probe (anonymous)
+on:
+  push:
+    branches: ['feature/atelier-v2.0.0']
+    paths: ['infra/poc/check-access.mjs', '.github/workflows/staging-access-probe.yml']
+permissions:
+  contents: read
+jobs:
+  anonymous:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.23.5'
+      - name: Require anonymous Access rejection on each probe route
+        env:
+          ATELIER_STAGING_ORIGIN: ${{ secrets.ATELIER_STAGING_ORIGIN }}
+        run: node infra/poc/check-access.mjs
