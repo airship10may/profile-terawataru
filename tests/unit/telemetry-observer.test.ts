@@ -2,6 +2,12 @@ import {describe,it,expect,vi} from 'vitest';
 import {createObserver,type Exposure} from '../../src/telemetry/observer';
 import type {Observation,Snapshot} from '../../src/telemetry/coordinator';
 import {transition,initialState,type Action} from '../../src/app/state';
+import {createTelemetryRuntime} from '../../src/telemetry/runtime';
+import {createTransport,type EventsRequest} from '../../src/telemetry/transport';
+import type {Preference,TelemetryStorage} from '../../src/telemetry/storage';
+import {eventsInput} from '../../infra/telemetry/validation';
+import registry from '../../docs/design/telemetry-registry.json';
+import type {Registry} from '../../infra/telemetry/types';
 const activation={type:'click' as const,button:0,trusted:true};
 function fixture(initial:Exposure={screen:'entrance',exhibitId:'exhibit-03'},visible=true){
  let t=1000;let state:Snapshot={status:'active',generation:0,counter:null,preferenceSaved:true};
@@ -35,4 +41,38 @@ describe('observer contract',()=>{
  it('pagehide finalizes before suspension, bfcache resumes new view only',()=>{const f=fixture();f.move('room');f.advance(100);f.port.pagehide.mockImplementation(()=>{expect(f.events.at(-1)?.type).toBe('exhibit_duration');f.set({status:'suspended',generation:1})});f.o.pagehide();f.o.pagehide();f.advance(1000);f.port.pageshow.mockImplementation(()=>f.set({status:'active',generation:2}));f.o.pageshow(true);expect(f.port.pagehide).toHaveBeenCalledTimes(1);expect(f.events.at(-1)).toMatchObject({type:'exhibit_view',displayOrigin:'resume'});expect(f.events.filter(e=>e.type==='enter')).toHaveLength(1)});
  it('unknown registry identifiers and rejected enqueue never fabricate parent context',()=>{const f=fixture();f.port.record.mockImplementationOnce(()=>true).mockImplementationOnce(()=>false);f.move('room');f.move('detail');f.o.sectionChanged('unknown',true,true);f.o.linkActivated('unknown','related','exhibit-03-related-links',activation);expect(f.events.some(e=>e.type==='section_open'||e.type==='link_click')).toBe(false);f.move('room','unknown');expect(f.events.some(e=>e.exhibitId==='unknown')).toBe(false)});
  it('clock/record exception isolated, destroy once, no later events',()=>{const f=fixture();f.move('room');f.advance(-1);expect(()=>f.move('links')).not.toThrow();f.port.record.mockImplementation(()=>{throw Error('failed')});expect(()=>f.move('room')).not.toThrow();f.o.destroy();f.o.destroy();expect(f.port.destroy).toHaveBeenCalledTimes(1);const n=f.events.length;f.move('detail');expect(f.events.length).toBe(n)});
+});
+
+describe('observer and coordinator integration',()=>{
+ it('late activation during the guide counts the actual first exhibition as auto, not a backdated entry',()=>{const f=fixture();f.set({status:'checking'});f.move('welcome');f.set({status:'active'});f.move('room');expect(f.events).toHaveLength(1);expect(f.events[0]).toMatchObject({type:'exhibit_view',displayOrigin:'auto'})});
+ it('pagehide still suspends when timing fails',()=>{const f=fixture();f.move('room');f.advance(-1);f.o.pagehide();expect(f.port.pagehide).toHaveBeenCalledTimes(1);expect(f.events.some(e=>e.type==='exhibit_duration')).toBe(false)});
+ it('passes actual runtime batches through the backend DTO/registry validation',async()=>{
+   const release='a'.repeat(40),sessionId=crypto.randomUUID();let p:Preference={mode:'unset'},t=10000;const bodies:EventsRequest[]=[];
+   const store:TelemetryStorage={
+     read:async()=>p,acquire:async()=>{if(p.mode==='stopped')return null;if(!p.visitorId)p={mode:'allowed',visitorId:crypto.randomUUID()};return p.visitorId!},
+     setPreference:async allow=>{p=allow?{mode:'allowed'}:{mode:'stopped'}},subscribe:()=>()=>{},close:()=>{}
+   };
+   const fetcher:typeof fetch=async(path,init)=>{
+     if(String(path).endsWith('eligibility'))return Response.json({eligible:true});
+     if(String(path).endsWith('sessions'))return Response.json({sessionId,totalRegistrations:1,newRegistration:true});
+     const x=JSON.parse(String(init?.body)) as EventsRequest;
+     eventsInput(x,{origin:'https://atelier.invalid',enabled:true,legalApproved:true,current:{id:release,registry:registry as Registry,contentSha256:registry.contentSha256}},1000000+t);
+     bodies.push(x);return Response.json({accepted:x.events.length,duplicates:0});
+   };
+   const r=createTelemetryRuntime({enabled:true,releaseId:release,storage:store,transport:createTransport({fetcher,mono:()=>t}),mono:()=>t,wall:()=>1000000+t,initial:{screen:'entrance',exhibitId:'exhibit-03'}});
+   const change=(screen:Exposure['screen'],exhibitId='exhibit-03')=>r.transition({screen,exhibitId});
+   try{
+     r.start();await vi.waitFor(()=>expect(r.snapshot().status).toBe('active'),{interval:1});
+     await new Promise(res=>setTimeout(res,0));
+     change('welcome');change('room');t+=100;change('detail');
+     r.sectionChanged('exhibit-03-running-record',true,true);r.linkActivated('marathon-8byte','related','exhibit-03-related-links',activation);
+     change('room');change('links');r.linkActivated('common-note','common',undefined,activation);change('room');
+     change('room','exhibit-04');change('detail','exhibit-04');r.sectionChanged('exhibit-04-recommended-articles',true,true);r.linkActivated('shumai-bento','inline','exhibit-04-recommended-articles',activation);
+     r.flush();await vi.waitFor(()=>expect(bodies.length).toBe(1),{interval:1});
+     expect(new Set(bodies[0]?.events.map(e=>e.type)).size).toBe(6);
+     expect(bodies[0]?.sessionId).toBe(sessionId);expect(new Set(bodies[0]?.events.map(e=>e.pageId)).size).toBe(1);
+     const duration=bodies[0]?.events.find(e=>e.type==='exhibit_duration');expect(duration).toMatchObject({durationMs:100,capped:false});
+     await r.setPreference(false);change('room','exhibit-04');change('room','exhibit-05');r.flush();expect(bodies.length).toBe(1);
+   }finally{r.destroy()}
+ });
 });

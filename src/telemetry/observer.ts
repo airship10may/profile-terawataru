@@ -16,7 +16,7 @@ export function createObserver(o:ObserverOptions){
  const clock=o.mono??(()=>performance.now()),randomId=o.id??(()=>crypto.randomUUID());
  let exposure={...o.initial},visible=o.visible!==false,hiddenPage=false,disposed=false,entered=exposure.screen!=='entrance';
  let generation=-1,active=false,ending=false,view:View|undefined,detail:Detail|undefined;
- let pending:Origin='auto';
+ let pending:Origin='auto',firstExposure=visibleScreen(exposure.screen);
  const emit=(e:Observation)=>o.port.record(e);
  const time=()=>{const t=clock();if(!Number.isFinite(t)||t<0)throw Error('invalid clock');return t};
  const id=()=>{const s=randomId();if(!uuid(s))throw Error('invalid id');return s};
@@ -70,8 +70,9 @@ export function createObserver(o:ObserverOptions){
    // Committed transition only. No activity from welcome step redraws.
    const can=next.screen!=='entrance'&&activity();
    const move=old.exhibitId!==next.exhibitId;
-   if(move){finish();pending='selected'}
-   else if(!visibleScreen(next.screen))pause();
+   // Preserve the committed UI state even if duration measurement fails.
+   try{if(move){finish();pending='selected'}else if(!visibleScreen(next.screen))pause()}
+   catch{view=undefined;detail=undefined;pending=move?'selected':'resume'}
    if(old.screen==='detail'&&next.screen!=='detail')detail=undefined;
    exposure={...next};
    if(old.screen==='entrance'&&next.screen!=='entrance'){
@@ -79,6 +80,7 @@ export function createObserver(o:ObserverOptions){
      if(!entered){entered=true;if(can)emit({type:'enter'})}
      pending='auto';
    }
+   if(visibleScreen(next.screen)&&!firstExposure){firstExposure=true;if(!move)pending='auto'}
    if(!can||!allowed())return;
    const actualOpen=old.screen==='room'&&next.screen==='detail'&&!move;
    ensureView(pending);
@@ -90,7 +92,7 @@ export function createObserver(o:ObserverOptions){
  });}
  function visibility(isVisible:boolean){safe(()=>{
    if(visible===isVisible)return;
-   if(!isVisible){pause();visible=false;return}
+   if(!isVisible){try{pause()}finally{visible=false}return}
    visible=true;
    if(!hiddenPage&&visibleScreen(exposure.screen)&&activity())ensureView(pending);
  });}
@@ -114,15 +116,15 @@ export function createObserver(o:ObserverOptions){
    const e=exhibits.get(exposure.exhibitId);
    const link=e?.links.find(l=>l.id===linkId&&l.source===source);
    if(!link)return;
-   const expected=source==='related'?exposure.exhibitId+'-related-links':('sectionId' in link?link.sectionId:undefined);
+   const expected=source==='related'?exposure.exhibitId+'-related-links':('sectionId' in link&&typeof link.sectionId==='string'?link.sectionId:undefined);
    if(sectionId!==expected)return;
    if(!activity()||!view||!detail)return;
    emit({type:'link_click',exhibitId:view.exhibitId,viewId:view.id,detailId:detail.id,linkId,source,...(expected===undefined?{}:{sectionId:expected})});
  });}
- function sessionEnding(){safe(()=>{finish();ending=true;pending='resume'})}
+ function sessionEnding(){safe(()=>{try{finish()}finally{ending=true;pending='resume'}})}
  function pagehide(){safe(()=>{
    if(hiddenPage)return;
-   finish();hiddenPage=true;pending='resume';o.port.pagehide();
+   try{finish()}finally{hiddenPage=true;pending='resume';o.port.pagehide()}
  });}
  function pageshow(isVisible:boolean){safe(()=>{
    if(!hiddenPage)return;

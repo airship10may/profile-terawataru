@@ -31,3 +31,5 @@ Date: 2026-12-06 JST
 ## 06-3c observer候補
 - 独立observer.tsとruntime.tsを追加。UI確定遷移（screen/exhibitId）、ユーザー開封、信頼済みanchor click/auxclick、visibility、pagehide/pageshow、destroyをhook契約化。public-entry/controller/コンポーネントは変更なし。registry stable ID照合、共通/関連/inline contextのみ、自由文字列/URLを送らない。E01は既存session、E02入室一回、E03 auto/selected/resume、E04実開封、E05閉→開の本人操作、E06 link、E07 view終了。表示中のroom/detailだけperformance.now積算、guide/links/privacy/hidden pause、0と欠測区別、30分cap。late登録はresumeのみ、既存detailの新detailIdは親E04を捏造せずorphan扱い。失効時は旧context破棄、正常idleでは旧durationを先に確定。pagehideは終了→最後のbest effort、bfcache resume、destroyで終了/cleanup（配信は保証しない）。
 - Coordinator.activityの戻り値をcurrent generation利用可否とし、idle更新中に旧sessionへ新規操作を誤投入しない。renewing latchで二重終了抑止。runtimeが状態通知/終了hookをobserverへ接続。イベントhook呼出は表示確定後、実DOMへの接続・userInitiatedの取得とtoggleの初期化抑止・ID mappingは06-4で検証する。テストは合成状態・既存state reducer・模擬API、実データなし。
+
+初回run47662801487のstrict型検査でJSON推論によるsectionIdのunknown型を検出し、文字列判定を追加。追加査読で初回案内中のlate activationのauto区別、clock異常時も確定UI状態/hidden/pagehideを保持、sessionEndingのfinally処理を追加。runtime→実transport→backend eventsInputによる全6イベント種別の契約照合を追加（D1未接続のfake fetch、実DB結合は06-2で検証済み、製品全体は07）。
