@@ -10,7 +10,7 @@ Basis: SET00 frozen main c5b5ed1410c82ceca4e81a45822999c582022f91, release run 4
 | 04 | CI/CD・承認・prebuilt昇格・復旧検証 | 01-4のC01〜C07、実行経路の確立 |
 | 05/06 | DB/API・UI（06-0合意）・計測 | DBは環境分離、production収集default off |
 | 07 | 統合QA、法令・保持方針確定、staging復旧リハーサル | P0/P1なし、旧機能維持、失敗時閲覧継続 |
-| 08a | 本人による最終SHA・公開承認、prod用設定と候補照合 | .com登録、HTTPS、承認・権限・復旧資材確認 |
+| 08a | 本人による最終SHA・公開承認、prod用設定と候補照合 | 10may.net取得済み、HTTPS、承認・権限・復旧資材確認 |
 | 08b | Cloudflare本番に静的互換版（計測off）を用意し承認済みv2を配信、疎通後に計測を別判断で有効化 | 新URL・全展示・実機・privacy・API・旧資材復旧を確認 |
 | 08c | 本人管理の外部リンク更新、新旧並行期間 | 24時間を初期目安とするが固定SLAではない。異常なし/本人確認。十分な観測ができない場合は延長 |
 | 08d | 本人の別承認で旧Pages停止・旧workflow無効化・repo Private化 | 新URL/復旧手段/Private化後CIを確認、旧URL廃止によるリンク切れを了承 |
@@ -27,7 +27,7 @@ Basis: SET00 frozen main c5b5ed1410c82ceca4e81a45822999c582022f91, release run 4
 | DBスキーマ不整合 | 書込停止、前方互換を確認 | 非破壊の修正migration優先。破損時のみ承認付きD1復旧 |
 | DNS/TLS/Access/WAF不整合 | 該当環境の変更停止 | 設定差分/直前状態を復元、HTTPS・迂回経路を再確認 |
 | 秘密漏洩/誤環境操作 | token失効・書込停止・影響隔離 | 調査/必要な通知・再発防止・再承認。単純rollbackでは秘密を復旧しない |
-- Workers version rollbackはcode/assets/bindings等を戻すが、D1の中身・DNS/Access/WAF設定を自動復元しない。binding先リソース削除/変更によりrollbackできない場合がある。Cloudflareのversion保持は30日経過後も直近100versionおよび現行deployを例外として保持する仕様（2026-11-28公式文書）。rollback可能範囲は実地確認し、履歴だけに依存しない。新旧ページからのhashed asset/API version skewも07で検証。小規模なため初回は承認済み100%切替を採用し、段階的traffic splitは行わない。
+- Workers version rollbackはcode/assets/bindings等を戻すが、D1の中身・DNS/Access/WAF設定を自動復元しない。binding先リソース削除/変更によりrollbackできない場合がある。Cloudflareのversion保持は30日経過後も直近100versionおよび現行deployを例外として保持する仕様（2026-12-06公式仕様を再確認。ロールバック可能なのは直近100version）。rollback可能範囲は実地確認し、履歴だけに依存しない。新旧ページからのhashed asset/API version skewも07で検証。小規模なため初回は承認済み100%切替を採用し、段階的traffic splitは行わない。
 - release artifactは承認SHA、全file digest、Worker version ID、DB schema version、設定差分、実行IDと時刻を紐付け。検証済み静的互換版と直近正常版を期限に依存しない非公開の保管先へ保存。保管先・実データ配置は04/09で確定（secretや生イベントをartifactへ含めない）。以前のversionが期限切れ/利用不可なら保全artifactを再配信し、確認・承認・readback。
 ## 3. D1復旧
 - 既存のD1データはないため初回DB構築は新規。将来のschema変更はadditive/expand-contractを基本。旧アプリとの互換維持期間を設け、破壊DDLは別承認。
@@ -43,4 +43,4 @@ https://developers.cloudflare.com/changelog/post/2026-11-19-workers-pages-versio
 https://developers.cloudflare.com/d1/reference/time-travel/
 https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility
 ## 6. 未決・判断
-24時間並行期間、30分復旧目標、静的互換版の保全は設計者の提案。実行・公開・旧サイト停止・Private化・DB復元の許可ではない。.com名/購入、実行権限、prebuilt手段、保持期間・法令適合は後続のゲート。01-8で全体設計統合。main/Cloudflare/公開環境の変更なし。
+24時間並行期間、30分復旧目標、静的互換版の保全は設計者の提案。実行・公開・旧サイト停止・Private化・DB復元の許可ではない。取得済み10may.netの公開設定、実行権限、prebuilt手段、保持期間・法令適合は後続のゲート。01-8で全体設計統合。main/Cloudflare/公開環境の変更なし。

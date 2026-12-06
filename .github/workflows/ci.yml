@@ -32,6 +32,7 @@ jobs:
             playwright-report/
             test-results/
             public-qa/
+          retention-days: 3
           if-no-files-found: ignore
       # 合格した配信物だけをレビュー用に保存。Pagesのdeploy権限は与えない。
       - uses: actions/upload-artifact@v4
@@ -40,4 +41,5 @@ jobs:
           path: |
             dist/
             public-qa/dist-manifest.json
+          retention-days: 7
           if-no-files-found: error
