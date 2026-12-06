@@ -12,7 +12,7 @@ Basis: 01-5/01-6/05-1〜3、本人の50 sessions/dayを多い側の設計基準�
 - D1 atomic batch: marker INSERT + archive INSERT SELECT（retention-batch.json prefix＋analytics.sql）。事前にday/end/cutoff/clock/registry digestと既存schema、未確定日を検証。markerは一意、同日の再試行は既存markerとdigest/期限を照合しno-op、置換は禁止。不一致/失敗で停止。バッチ全体が成功した場合のみ確定。日次確定は一日ずつ、未確定日が期限に迫ればアラートし新規収集OFF。遅着イベントを後から過去snapshotへ反映しない。早期本人削除は優先（未確定日から消える）。凍結snapshotは個人との対応がない範囲で維持する案。
 - rawを保持期限から消した後に、親のない古い超長期sessionの子はraw分析ではorphanとなる場合がある。固定日次snapshotを優先し、再構成不可と表示。観測窓の制約を隠さない。日別の活動イベントは日別件数、cohort指標とは混ぜない。
 ## 3. 保持・容量・停止
-- 05-3実測10,822 B/20event session。365日×50/day=197,491,500 B（約197.5MB）、100/day約395MB。実測はSQLite、全session別visitor、aliasなし。250MBを設計注意予算（raw約197.5＋残り約52.5MB）、400MBを収集停止判断上限候補。500MB/DB Free上限に到達させない。50/dayは期待上限ではなく設計シナリオ。event/日、session/日、alias増、index、確定集計、freelistを含む実サイズを07/09観測。直近30日傾向から365日予測。250MB到達/予測超過で原因調査・本人判断、400MB予測/到達、write/read/req共有枠80%、集計失敗継続、削除停滞時は収集OFFを優先。自動有料化なし。DBファイルはDELETE後すぐ縮小するとは限らず、再利用/実sizeを確認。無断VACUUM/DB再作成なし。
+- 05-3実測10,822 B/20event session。365日×50/day=197,501,500 B（約197.5MB）、100/day約395MB。実測はSQLite、全session別visitor、aliasなし。250MBを設計注意予算（raw約197.5＋残り約52.5MB）、400MBを収集停止判断上限候補。500MB/DB Free上限に到達させない。50/dayは期待上限ではなく設計シナリオ。event/日、session/日、alias増、index、確定集計、freelistを含む実サイズを07/09観測。直近30日傾向から365日予測。250MB到達/予測超過で原因調査・本人判断、400MB予測/到達、write/read/req共有枠80%、集計失敗継続、削除停滞時は収集OFFを優先。自動有料化なし。DBファイルはDELETE後すぐ縮小するとは限らず、再利用/実sizeを確認。無断VACUUM/DB再作成なし。
 - 365日案は採用可能と評価するが保持期間そのものは明示承認待ち。raw eventは受信から365日、sessionは開始と最終活動が期限超過・全event/receipt削除後、visitorは最終活動から365日かつsessionなし、receiptは受信から5分以上。運用ログ原則7日以内、日次集計長期・累計維持（本人承認待ち）。期限延長を目的に不必要なID保持をしない。
 - local meta参考113 written rows/session（20 enter単一batch）×50=5,650/日、別batch/重複/集計/削除は別。Free account共有100,000 writes/day。実cloud課金値でない。小量staging実測07、アカウント使用量/実費用09。
 ## 4. 期限削除と失敗
@@ -23,3 +23,6 @@ Basis: 01-5/01-6/05-1〜3、本人の50 sessions/dayを多い側の設計基準�
 - Time Travel 7日（Free、既存01-6確認）を復旧候補とし、Worker version rollbackでD1が戻らないことを明示。削除復活防止: 先に計測OFF・復旧隔離、本人削除用の短期最小台帳（visitor hash＋削除時刻、別のアクセス制限された保管先、Time Travel窓＋1日候補）をDB削除前に耐久記録。復旧時は当該台帳の全件再適用、保持期限再適用、schema/外部キー/集計/カウンター照合、残存なし検証後のみ再開。保管先未確定。台帳が欠落/検証不能ならraw復元して公開しない（隔離のまま復旧又は本人承認でraw破棄）。過去集計/累計の復元が完全でない場合は非表示・復旧判断、数字を捏造しない。追加raw exportは初期不採用、必要なら暗号化/保持/削除/台帳窓を再設計。実環境復旧訓練07/09、管理権限境界と保管先は公開前必須gate。
 ## 6. 境界・検証
 - migrations候補/SQL/fixturesのみ。main/公開Staging/Cloudflare実DB/Worker/UI/計測は変更しない。SQLiteと固定Miniflare local bindingの試験。A07主要定義・cross-day・zero/missing・重複/親矛盾・archive atomicity・期限guard・cascade・counter維持を検証。実HTTP/実cloud負荷・運用・復旧・独立査読は未実施。05-5で01〜05の契約を整合し、残gate、本人合意事項、06-0へ引き渡す。
+
+## Attempt 1
+run47648259401 SQLite PASS (旧D1 spikeのみ)。run47648547649 D1 local job146079068415 は既存登録/イベント試験PASS後、analyticsのcompound SELECT項数制約で停止。metric CTEを9項以下のmaterialized groupに分割し再試験。容量fixtureは50sessions/day×100 active days＋265 empty daysのarchiveを計測する形へ改善。実cloudへの変更なし。

@@ -2,12 +2,13 @@
 import json,sqlite3,tempfile
 from pathlib import Path
 from test_physical_model import create,session,event,ingest,uid,hash_id
+from test_analytics import DDL,SQL,REG,OPS,START,DAY
 with tempfile.TemporaryDirectory() as td:
     path=Path(td)/"capacity.sqlite"
     db=sqlite3.connect(path);create(db)
     samples=[]
     for n in range(5000):
-        key=hash_id(uid());now=10000000+n*60000
+        key=hash_id(uid());now=START+(n//50)*DAY+(n%50)*60000+1000
         sid,_=session(db,key,uid(),now);p=uid()
         batch=[event(key,sid,now,"enter",p)]
         for i in range(4):
@@ -30,9 +31,8 @@ with tempfile.TemporaryDirectory() as td:
     slope=(samples[1]["bytes"]-samples[0]["bytes"])/3000
     print("CAPACITY "+json.dumps({"samples":samples,"bytesPerAdditionalSession":round(slope),"projected100PerDay365Bytes":round(slope*36500),"projected500PerDay365Bytes":round(slope*182500),"dbstat":sizes}))
     assert db.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
-    # Estimate archive overhead using the actual empty-day report shape plus
-    # sparse diagnostic rows; values/registry turnover can change real size.
-    from test_analytics import DDL,SQL,REG,OPS,START,DAY
+    # Estimate archive overhead using the actual report shape across 100 active days
+    # and 265 empty days; values/registry turnover can change real size.
     db.executescript(DDL)
     base_pages=db.execute("PRAGMA page_count").fetchone()[0]
     for i in range(365):
@@ -42,6 +42,6 @@ with tempfile.TemporaryDirectory() as td:
             db.execute(OPS["archiveInsertPrefix"]+SQL,(start,start+DAY,start+3*DAY,REG))
     archive_bytes=(db.execute("PRAGMA page_count").fetchone()[0]-base_pages)*page_size
     archive_rows=db.execute("SELECT count(*) FROM daily_metrics").fetchone()[0]
-    print("CAPACITY_ARCHIVE "+json.dumps({"days":365,"rows":archive_rows,"additionalBytes":archive_bytes,"projected50PerDay365RawBytes":round(slope*18250),"projected50WithArchiveBytes":round(slope*18250)+archive_bytes,"note":"mostly empty days, active-day diagnostics and aliases excluded"}))
+    print("CAPACITY_ARCHIVE "+json.dumps({"days":365,"rows":archive_rows,"additionalBytes":archive_bytes,"projected50PerDay365RawBytes":round(slope*18250),"projected50WithArchiveBytes":round(slope*18250)+archive_bytes,"note":"100 active days at 50 sessions/day, 265 empty days; aliases excluded"}))
     assert db.execute("PRAGMA integrity_check").fetchone()[0]=="ok"
     db.close()
