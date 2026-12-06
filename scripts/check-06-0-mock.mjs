@@ -18,12 +18,26 @@ try{
   assert(!overlap(a,b),'counter overlaps brand '+width);
   assert(!overlap(c,d),'privacy overlaps entrance '+width);
   for(const r of [a,b,c,d])assert(r.x>=0&&r.y>=0&&r.x+r.width<=width+.5&&r.y+r.height<=height+.5,'offscreen '+width);
-  assert(c.height>=44);
+  assert(c.height>=44);assert.equal(await page.locator('#privacy-entry').innerText(),'Privacy');
+  assert.equal(await page.locator('#counter-label').count(),0); // label is intentionally a class
+  assert.equal(await page.locator('.counter-label').textContent(),'来訪者数');
+  assert.equal(await page.locator('#counter-digits g').count(),3);
+  assert((await rect('#counter-digits')).height<=22);
+  assert(a.width<=112);
+  assert(await page.locator('#counter').evaluate(e=>e.classList.contains('caption-panel')&&getComputedStyle(e).backgroundColor==='rgb(228, 224, 214)'));
+
   await page.screenshot({path:resolve(root,'screenshots',width+'x'+height+'-entrance.png')});
   await page.locator('#privacy-entry').click();
   assert(await page.locator('#privacy').isVisible());
   assert.equal(await page.evaluate(()=>document.activeElement.id),'close-privacy');
+  assert.equal(await page.locator('#privacy-title').textContent(),'Privacy');
+  assert.equal(await page.locator('#privacy-disclosures details[open]').count(),0);
   await page.screenshot({path:resolve(root,'screenshots',width+'x'+height+'-privacy.png')});
+  for(const id of ['privacy-records','privacy-retention']){
+    await page.locator('#'+id+' summary').click();assert(await page.locator('#'+id).evaluate(e=>e.open));
+    assert(await page.locator('#'+id+' .section-content').isVisible());
+    await page.locator('#'+id+' summary').click();assert(!(await page.locator('#'+id).evaluate(e=>e.open)));
+  }
   await page.locator('#privacy-toggle').click();
   assert.equal(await page.locator('#privacy-status').textContent(),'停止中');
   assert(!(await page.locator('#counter').isVisible()));
@@ -40,6 +54,25 @@ try{
   assert.equal(await page.locator('#privacy-status').textContent(),'計測中');
   await page.locator('#close-privacy').click();
   assert.equal(await page.evaluate(()=>document.activeElement.id),'privacy-room');
+  assert.equal(await page.locator('#privacy-room').innerText(),'Privacy');
+  await page.locator('#guide-replay').click();
+  assert(await page.locator('#welcome').isVisible());
+  const compact=(width<=480&&height>width)||(width<=999&&height<=520&&width>height);
+  assert.equal(await page.locator('#guide-arrow').isVisible(),compact);
+  if(compact){
+    assert.equal(await page.locator('#guide-arrow').evaluate(e=>getComputedStyle(e).animationName),'guide-nudge');
+    assert.equal(await page.locator('#guide-arrow path').evaluate(e=>getComputedStyle(e).fill),'rgb(36, 71, 97)');
+    const before=await rect('#advance');
+    await page.waitForTimeout(600);
+    const after=await rect('#advance');assert.deepEqual(before,after);
+    await page.emulateMedia({reducedMotion:'reduce'});
+    assert.equal(await page.locator('#guide-arrow').evaluate(e=>getComputedStyle(e).animationName),'none');
+    await page.emulateMedia({reducedMotion:'no-preference'});
+  }
+  await page.screenshot({path:resolve(root,'screenshots',width+'x'+height+'-guide.png')});
+  for(let i=0;i<5;i++)await page.locator('#advance').click();
+  assert(!(await page.locator('#welcome').isVisible()));
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'guide-replay');
   assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
   await page.close();
  }
@@ -57,5 +90,5 @@ try{
  await p.goto(url+'?case=new');await p.locator('#counter').waitFor({state:'visible',timeout:8000});await p.locator('#entrance').waitFor({state:'hidden',timeout:5000});
  await p.emulateMedia({reducedMotion:'reduce'});await p.goto(url+'?case=new');await p.locator('#entrance').waitFor({state:'hidden',timeout:3000});
  await p.close();
- console.log('SET06-0 mock: 6 viewports, 18 screenshots, privacy focus/escape/toggle, hidden states, large count, pause/skip, timed entrance and reduced motion PASS');
+ console.log('SET06-0 mock: 6 viewports, 24 screenshots, privacy focus/escape/toggle, paper card/seven-segment numerals, disclosures, guide triangle and reduced motion, hidden states, large count, pause/skip, timed entrance and reduced motion PASS');
 }finally{await browser.close()}

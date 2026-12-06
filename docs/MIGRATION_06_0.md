@@ -1,5 +1,5 @@
 # SET06-0 — カウンター・プライバシー UI/UX設計案
-Status: MOCK QA PASS / USER REVIEW AND APPROVAL PENDING / IMPLEMENTATION BLOCKED
+Status: REVISION MOCK CANDIDATE / USER VISUAL REVIEW PENDING / IMPLEMENTATION BLOCKED
 Date: 2026-12-06 JST
 Basis: DESIGN.md v1.1, COMPONENTS.md, 01-5/01-6, 05-5. 本人の従前指示: 入口右上カウンター、初回来訪ブラウザのみ+1、足跡上端到達と連動、左側アイコン＋「プライバシー」、任意モーダル・停止/再有効化、強制表示なし。既存の絵・壁・額縁・紙面・足跡・展示原稿を使用する。新規画像生成なし。Mockは公開アプリに入れない。
 ## 1. UI候補
@@ -28,3 +28,9 @@ prototypes/atelier-06-0.html: 既存CSSをコピーして追加差分だけ末�
 
 ## 最終検証結果
 [run47650464065](https://github.com/airship10may/profile-terawataru/actions/runs/47650464065) success、job146085086260、対象5318093。Chromium 6 viewport・18 screenshot、counter/brand・privacy/enter衝突なし、44px、modal focus/Escape/停止/再許可、遅延・失敗・停止・条件不明の非表示と状態ラベル、再訪・多桁・pause/skip・通常入室/reduced motion、外部通信なし。既存素材6件埋込のstandalone HTML、review index、screenshotsをartifact15987782547に保存、ZIP取得・展開確認済み。初回版もrun47650332397でPASS。PC/縦スマホのスクリーンショットを目視確認。実ブラウザ製品/実機・拡大文字・支援技術・完全コントラスト評価は07で検証、通常CI/静的候補workflowは最終確認時進行中。SET05-5通常CI run47649345882 success確認。本人のモック確認・合意までは06-0未完了、06-1以降開始しない。src/既存UI/main/公開環境/D1/実計測に変更なし。
+
+## 06-0 改訂2（本人指示・方針承認済み、実物確認待ち）
+- 前掲の初版外観記述を以下で上書き。入口右上は既存caption-panelの紙素材・留め具・罫線色・影を流用する非操作の小型カード（PC幅112px、スマホ100px）。上段「来訪者数」11px、下段は7セグメントSVG（実描画高さ最大21px、モバイル19px、濃い青灰#304b5b）。外部フォント追加なし。桁数が増えても切り捨てず縮小。読み上げ用に累計数値と登録ブラウザの注記を持つ。+1は従前どおり小さく1秒（新規登録のみ、実装契約は別）。
+- 入口・展示室の導線を盾線画＋Privacyへ。入口#173448、展示室#b7cdddの落ち着いた青系。既存44px操作面を維持。モーダルタイトルもPrivacy、本文日本語。記録する情報・利用目的／保存・取り扱いは既存detail-sectionsとnative details/summaryを使用、初期閉、再開時閉。停止・再許可および削除・問い合わせ説明は常時表示。保持期間・文言は従前の承認待ちを維持。
+- 案内のコンパクト表示（縦スマホ・低高横向き）で▷を塗り三角のSVGに変更。既存案内操作色#244761、12px、1.8秒周期中の3px右移動のみ、ボタン自体/紙面は固定。reduced motionでは停止。PC通常案内の文字ボタンは変更しない。モックは既存welcome CSS・5ステップの実原稿を再利用し、案内再表示/専用scenarioを追加。既存製品のスポットライト/スクロール復帰は本実装時にそのまま維持する（モックは簡略再現）。
+- 6画面×4種類=24画像、カード/数字/折りたたみ/案内の操作・動き軽減を既存試験へ追加。方針に対する承認は受領、改訂モックを本人が確認するまでは06-0の実装移行ゲートを開かない。製品src・環境・データ収集変更なし。

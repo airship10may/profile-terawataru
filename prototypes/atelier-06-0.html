@@ -462,21 +462,90 @@ button:disabled { opacity: .35; cursor: default; }
 .related-link-note {display:block;color:#5a626a;}
 
 
+/* 左下の案内人と紙面。素材は展示解説板と同じものを利用する。 */
+.welcome {justify-content:flex-start;align-items:flex-end;padding-bottom:max(28px,env(safe-area-inset-bottom));gap:12px;}
+.welcome .portrait {width:64px;height:64px;flex:none;align-self:flex-end;border-radius:50%;background:#eecf73;border:1px solid #f2e4b8;display:grid;place-items:center;overflow:hidden;box-shadow:0 3px 9px #1116;}
+.welcome .portrait img {width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.12);border-radius:50%;}
+.welcome .dialogue {width:min(100%,540px);min-width:0;padding:18px 20px;position:relative;isolation:isolate;background:#eeeae0;color:#26303b;border:1px solid #bdb6a6;box-shadow:6px 15px 40px #10141a91;border-radius:3px;max-height:calc(100dvh - 56px);overflow:auto;overscroll-behavior:contain;}
+.welcome .dialogue::before {content:"";position:absolute;inset:0;background-image:url("../src/assets/paper.webp");background-size:215px;opacity:.23;mix-blend-mode:multiply;pointer-events:none;z-index:-1;}
+.welcome .dialogue strong {font-size:12px;color:#3c5a76;letter-spacing:.06em;}
+.welcome .dialogue p {font-size:14px;line-height:1.8;margin:9px 0 10px;overflow-wrap:anywhere;}
+.welcome .dialog-actions {display:flex;justify-content:space-between;gap:10px;align-items:center;}
+.welcome .dialog-actions button {border:0;background:none;color:#2e567a;min-height:44px;padding:8px;font-size:13px;}
+.welcome .dialog-actions .next {background:#244761;color:#fff;padding:8px 16px;border-radius:2px;}
+@media(max-width:360px){.welcome{gap:8px;padding:10px 12px max(22px,env(safe-area-inset-bottom));}.welcome .portrait{width:44px;height:44px;}.welcome .dialogue{padding:12px;}}
+
+/* 拡大文字でも案内の次へ・スキップを欠落させない。 */
+.welcome .dialog-actions {flex-wrap:wrap;}
+.welcome .dialog-actions button {max-width:100%;overflow-wrap:anywhere;}
+
+/* M02/M03: 安定した紙面を上側に置き、展示の操作対象を遮らない。 */
+.welcome {align-items:flex-start;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:20px;overflow:hidden;}
+.welcome .portrait {align-self:flex-start;margin-top:8px;position:relative;z-index:1;}
+.welcome .dialogue {z-index:1;max-height:calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
+.welcome .speech-stack {display:grid;min-width:0;}
+.welcome .speech-stack p {grid-area:1/1;align-self:start;min-width:0;}
+.welcome .speech-measure {visibility:hidden;pointer-events:none;}
+.welcome .dialog-actions .next {min-width:min(100%,100px);}
+.welcome.has-spotlight {background:transparent;}
+.welcome-spotlight {position:absolute;pointer-events:none;z-index:0;border-radius:5px;box-shadow:0 0 0 200vmax #0a172b91;outline:1px solid #f6e1ad99;}
+@media(max-width:480px) and (orientation:portrait){
+  .welcome {padding: max(10px,env(safe-area-inset-top)) 12px 12px;gap:8px;}
+  .welcome .portrait {width:44px;height:44px;}
+  .welcome .dialogue {padding:12px;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
+}
+
+/* 横向きは紙面の上下を詰め、実原稿の解説板全体が見える高さを確保する。 */
+@media(max-height:520px) and (orientation:landscape){
+  .welcome {padding:8px 16px;}
+  .welcome .dialogue {padding:8px 16px;max-height:calc(100dvh - 16px);}
+  .welcome .speech-stack p {margin:4px 0 6px;line-height:1.65;}
+}
+
+/* 03b: アイコンと紙面は同一グループで垂直中央揃え。展示室のCSSは変更しない。 */
+.welcome-group {display:flex;align-items:center;gap:12px;width:100%;min-width:0;max-height:100%;}
+.welcome .portrait {align-self:center;margin-top:0;}
+@media(min-width:1000px) and (min-height:521px){
+  .welcome {align-items:flex-end;padding-bottom:max(28px,env(safe-area-inset-bottom));}
+  /* 中央の左右ナビと重ならない左側余白の範囲で従来の540pxを上限とする。 */
+  .welcome .dialogue {width:min(540px,calc(50vw - 205px));}
+}
+.welcome.compact-guide .welcome-group {gap:8px;}
+.welcome.compact-guide .portrait {width:44px;height:44px;}
+/* 03c: 通常のボタン行を廃し、紙面全体を一つの操作面にする。右下の▷は操作の手掛かりのみ。 */
+.welcome.compact-guide .dialogue {display:grid;grid-template-rows:auto 1fr auto;min-height:112px;padding:10px 14px;row-gap:4px;}
+.welcome.compact-guide .dialogue strong {line-height:1.3;}
+.welcome.compact-guide .speech-stack p {margin:0;line-height:1.65;}
+.welcome.compact-guide .dialog-actions {min-height:16px;}
+.welcome.compact-guide .dialog-actions .next {position:absolute;inset:0;width:100%;height:100%;min-width:0;min-height:44px;max-width:none;display:flex;align-items:flex-end;justify-content:flex-end;padding:8px 12px;border-radius:2px;background:transparent;color:#244761;font-size:18px;line-height:1;touch-action:manipulation;z-index:1;}
+.welcome.compact-guide .dialog-actions .next:focus-visible {outline-offset:-3px;}
+.welcome.compact-guide .dialog-actions .next:active {background:#2447610a;}
+@media(max-width:480px) and (orientation:portrait){
+  .welcome {align-items:flex-end;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));}
+}
+@media(max-width:999px) and (max-height:520px) and (orientation:landscape){
+  .welcome.compact-guide .dialogue {max-height:calc(100dvh - 16px);}
+}
+
 /* SET06-0 review-only delta. Not part of src or the application build. */
 .entrance .step {animation:none!important}
 .entrance .trail {height:77%}
 .entrance-label {z-index:1}
-.counter {position:absolute;inset-block-start:max(6%,calc(env(safe-area-inset-top) + 12px));inset-inline-end:max(clamp(16px,4vw,56px),env(safe-area-inset-right));display:grid;justify-items:end;text-align:right;gap:3px;max-width:min(39vw,220px);color:#20394e;pointer-events:none}
-.counter-label {font-size:11px;letter-spacing:.06em;line-height:1.4}
-.counter-number {font:400 clamp(22px,3vw,32px)/1.1 Georgia,serif;font-variant-numeric:tabular-nums;letter-spacing:.025em;overflow-wrap:anywhere;max-width:100%}
-.counter-number.long {font-size:17px}
-.counter-plus {font:400 13px/1.25 Georgia,serif;color:#28536c}
+.counter.caption-panel {position:absolute;inset-block-start:max(6%,calc(env(safe-area-inset-top) + 12px));inset-inline-end:max(clamp(16px,4vw,56px),env(safe-area-inset-right));display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:none;justify-items:center;align-content:center;text-align:center;gap:5px;width:112px;max-width:40vw;padding:11px 10px 8px;color:#304b5b;cursor:default;pointer-events:none;box-shadow:2px 4px 8px #10182235;transition:none}
+.counter.caption-panel .pin {top:5px;width:3px;height:3px}.counter.caption-panel .pin-l{left:5px}.counter.caption-panel .pin-r{right:5px}
+.counter-label {font-size:11px;letter-spacing:.08em;line-height:1.4}
+.counter-readout {position:relative;width:100%;min-width:0;display:grid;justify-items:center;padding-bottom:11px}
+.counter-number {display:block;width:100%;height:21px;max-width:100%;color:#304b5b;overflow:visible}
+.counter-plus {position:absolute;bottom:0;right:0;font:400 10px/1 Georgia,serif;color:#36576a}
+.counter-sr {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.counter-caption {font-size:11px;color:#45545e}
+
 .counter.reveal {animation:ink-appear .28s ease-out both}
 @keyframes ink-appear {from{opacity:0}to{opacity:1}}
 .privacy-trigger {display:inline-flex;align-items:center;gap:7px;min-height:44px;border:0;background:none;color:inherit;font-size:12px;padding:8px 0;letter-spacing:.025em}
 .privacy-trigger svg {flex:none}
-.entrance .privacy-trigger {position:absolute;inset-inline-start:max(clamp(16px,4vw,56px),env(safe-area-inset-left));bottom:max(24px,calc(env(safe-area-inset-bottom) + 8px));color:#20394e}
-.foot .privacy-trigger {margin-left:0;margin-right:auto;font-size:12px}
+.entrance .privacy-trigger {position:absolute;inset-inline-start:max(clamp(16px,4vw,56px),env(safe-area-inset-left));bottom:max(24px,calc(env(safe-area-inset-bottom) + 8px));color:#173448}
+.foot .privacy-trigger {margin-left:0;margin-right:auto;font-size:12px;color:#b7cddd}
 .privacy-paper {padding:24px clamp(18px,4vw,36px);margin:auto;max-width:min(calc(100% - 32px),560px);max-height:min(calc(100dvh - 32px),620px);width:100%;border:1px solid #bdb6a6}
 .privacy-paper:not([open]) {display:none}
 .privacy-paper::backdrop {background:#0a172b91}
@@ -493,30 +562,37 @@ button:disabled { opacity: .35; cursor: default; }
 .privacy-paper .paper-body ul {padding-left:1.4em}
 .privacy-paper .paper-body .preview-note {font-size:12px;color:#566775;margin-top:12px}
 .privacy-paper .close:focus-visible,.privacy-paper .setting-button:focus-visible {outline-color:#15384f}
-@media(max-width:480px){.counter{inset-block-start:max(62px,calc(env(safe-area-inset-top) + 54px));gap:2px}.counter-number{font-size:24px}.counter-number.long{font-size:16px}.counter-label{font-size:11px}.entrance .privacy-trigger{bottom:max(78px,calc(env(safe-area-inset-bottom) + 62px))}.privacy-paper{padding:16px 18px}.privacy-paper .paper-head{padding-bottom:4px}}
-@media(max-height:520px) and (min-width:481px){.counter{inset-block-start:max(16px,env(safe-area-inset-top))}.privacy-paper{padding:12px 20px}.privacy-paper .paper-head{padding-bottom:4px}}
+@media(max-width:480px){.counter.caption-panel{inset-block-start:max(62px,calc(env(safe-area-inset-top) + 54px));width:100px;padding:10px 8px 7px;gap:4px}.counter-number{height:19px}.entrance .privacy-trigger{bottom:max(78px,calc(env(safe-area-inset-bottom) + 62px))}.privacy-paper{padding:16px 18px}.privacy-paper .paper-head{padding-bottom:4px}}
+@media(max-height:520px) and (min-width:481px){.counter.caption-panel{inset-block-start:max(16px,env(safe-area-inset-top))}.privacy-paper{padding:12px 20px}.privacy-paper .paper-head{padding-bottom:4px}}
 @media(prefers-reduced-motion:reduce){.counter.reveal{animation:none}}
+/* The guide keeps the full native-button hit area; only its blue triangle moves. */
+.welcome.compact-guide .guide-arrow {width:12px;height:12px;display:block;flex:none;color:#244761;animation:guide-nudge 1.8s ease-in-out infinite;transform-origin:center}
+@keyframes guide-nudge {0%,58%,100%{transform:translateX(0)} 72%{transform:translateX(3px)} 86%{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.welcome.compact-guide .guide-arrow{animation:none;transform:none}}
+.welcome .guide-arrow[hidden]{display:none!important}
+.privacy-paper .detail-sections {margin:12px 0 16px}
+
 </style></head>
 <body>
 <main class="room" id="room">
 <div class="room-base" id="base">
 <header class="sign"><div class="brand"><img class="brand-avatar" src="../src/assets/portrait.webp" alt=""><span class="mark">Atelier</span></div><button class="quiet" type="button" disabled>♧ LINK</button></header>
 <section class="display" aria-label="展示（モック）"><div class="art"><img class="artwork-image" src="../public/assets/exhibits/exhibit-01.webp" alt="既存の展示01"><img class="frame-asset" src="../src/assets/frame.webp" alt=""></div><div class="nav"><button disabled aria-label="前へ">‹</button><span class="index">01 / 07</span><button disabled aria-label="次へ">›</button></div><div class="caption-panel caption-panel--compact-titles"><span class="pin pin-l"></span><span class="pin pin-r"></span><div class="num">EXHIBIT 01</div><h1><span>てら わたるについて</span></h1><p class="tagline">偏愛を、言葉と仕組みに。走り、書き、つくる。心が動いたものを、少しずつ自分なりの形にしています。</p><button class="detailbtn" disabled>詳細を見る</button></div></section>
-<footer class="foot"><button id="privacy-room" class="privacy-trigger" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5c0 4.6 3.1 7.8 7.5 10 4.4-2.2 7.5-5.4 7.5-10V6L12 3Z"/><path d="M9 12l2 2 4-4"/></svg><span>プライバシー</span></button><button disabled>案内をもう一度</button></footer></div>
+<footer class="foot"><button id="privacy-room" class="privacy-trigger" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5c0 4.6 3.1 7.8 7.5 10 4.4-2.2 7.5-5.4 7.5-10V6L12 3Z"/><path d="M9 12l2 2 4-4"/></svg><span>Privacy</span></button><button id="guide-replay" type="button">案内をもう一度</button></footer></div>
 <section id="entrance" class="layer entrance" aria-label="Atelierへの入口" role="dialog" aria-modal="true">
 <span class="entrance-label">Atelier</span>
 <svg class="trail" viewBox="0 0 160 500" aria-hidden="true"><defs><g id="shoe" fill="currentColor"><path d="M-6.6-9.5C-9.5-15-8-23.8-3-26C1.2-28.5 7.4-25.9 8.2-20C8.9-15.5 5.9-11.1 4-7.2L3.3-3.4L-4.9-3.6Z"/><path d="M-4.9 1.2Q0 .4 4.5 1.7L4.4 8.8Q.1 12-4.8 9Z"/></g></defs><g id="steps"><g class="step" data-start="0" data-end="5.04"><use href="#shoe" transform="translate(68 466) rotate(-6) scale(1 1)"/></g><g class="step" data-start="0.52" data-end="5.18"><use href="#shoe" transform="translate(91 421) rotate(8) scale(-1 1)"/></g><g class="step" data-start="1.01" data-end="5.32"><use href="#shoe" transform="translate(66 370) rotate(-9) scale(1 1)"/></g><g class="step" data-start="1.58" data-end="5.46"><use href="#shoe" transform="translate(92 326) rotate(5) scale(-1 1)"/></g><g class="step" data-start="2.06" data-end="5.60"><use href="#shoe" transform="translate(69 273) rotate(-5) scale(1 1)"/></g><g class="step" data-start="2.58" data-end="5.74"><use href="#shoe" transform="translate(94 226) rotate(10) scale(-1 1)"/></g><g class="step" data-start="3.04" data-end="5.88"><use href="#shoe" transform="translate(67 179) rotate(-7) scale(1 1)"/></g><g class="step" data-start="3.59" data-end="6.02"><use href="#shoe" transform="translate(91 127) rotate(6) scale(-1 1)"/></g><g class="step" data-start="4.08" data-end="6.16"><use href="#shoe" transform="translate(70 83) rotate(-4) scale(1 1)"/></g><g class="step" data-start="4.6" data-end="6.30"><use href="#shoe" transform="translate(92 33) rotate(8) scale(-1 1)"/></g></g></svg>
-<div class="counter" id="counter" hidden aria-live="polite" aria-atomic="true"><span class="counter-label">来訪ブラウザ数</span><span class="counter-number" id="counter-number">128</span><span class="counter-plus" id="counter-plus" aria-hidden="true" hidden>+1</span></div>
-<button id="privacy-entry" class="privacy-trigger" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5c0 4.6 3.1 7.8 7.5 10 4.4-2.2 7.5-5.4 7.5-10V6L12 3Z"/><path d="M9 12l2 2 4-4"/></svg><span>プライバシー</span></button>
+<div class="counter caption-panel" id="counter" hidden aria-live="polite" aria-atomic="true"><span class="pin pin-l" aria-hidden="true"></span><span class="pin pin-r" aria-hidden="true"></span><span class="counter-label" title="登録されたブラウザの累計。実人数ではありません。">来訪者数</span><div class="counter-readout"><span class="counter-sr" id="counter-number">128</span><svg class="counter-number" id="counter-digits" viewBox="0 0 60 32" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg><span class="counter-plus" id="counter-plus" aria-hidden="true" hidden>+1</span></div></div>
+<button id="privacy-entry" class="privacy-trigger" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4.5 6v5c0 4.6 3.1 7.8 7.5 10 4.4-2.2 7.5-5.4 7.5-10V6L12 3Z"/><path d="M9 12l2 2 4-4"/></svg><span>Privacy</span></button>
 <button id="enter" class="enter" type="button">入室する →</button>
 </section>
+<section id="welcome" class="layer welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-name" aria-describedby="speech" hidden><div class="welcome-spotlight" hidden aria-hidden="true"></div><div class="welcome-group"><div class="portrait"><img src="../src/assets/portrait.webp" alt=""></div><div class="dialogue"><strong id="welcome-name">てら わたる</strong><div class="speech-stack" id="speech-stack"><p id="speech" aria-live="polite"></p></div><div class="dialog-actions"><button id="guide-skip" type="button">案内をスキップ</button><button class="next" id="advance" type="button" aria-label="次へ"><span id="advance-label">次へ →</span><svg class="guide-arrow" id="guide-arrow" viewBox="0 0 12 12" aria-hidden="true" hidden><path d="M1 1 L11 6 L1 11 Z" fill="currentColor"/></svg></button></div></div></div></section>
 <dialog class="paper privacy-paper" id="privacy" aria-labelledby="privacy-title">
-<div class="paper-head"><h2 id="privacy-title">プライバシー</h2><button class="close" id="close-privacy" type="button" aria-label="プライバシーを閉じる">×</button></div>
+<div class="paper-head"><h2 id="privacy-title">Privacy</h2><button class="close" id="close-privacy" type="button" aria-label="プライバシーを閉じる">×</button></div>
 <div class="paper-body" id="privacy-body" tabindex="0">
 <p>このAtelierでは、展示をよりよくするため、来訪や閲覧の記録を利用する場合があります。設定にかかわらず、すべての展示をご覧いただけます。</p>
 <section class="privacy-settings" aria-labelledby="settings-title"><h3 id="settings-title">閲覧の計測</h3><div class="status-line"><span class="status-value" id="privacy-status" role="status">計測中</span><button class="setting-button" type="button" id="privacy-toggle">計測を停止する</button></div><p id="setting-help">計測を停止すると、このブラウザからの新たな記録の送信を停止します。</p></section>
-<h3>記録する情報・利用目的</h3><p>ブラウザに付与したランダムな識別子、来訪・展示表示・解説の開封・リンクのクリック・展示の滞在時間を、来訪数の把握と展示の改善に利用します。実人数、実際の読了や外部サイト到達を表すものではありません。</p>
-<h3>保存・取り扱い</h3><p>閲覧記録は365日、ブラウザ識別子は最終活動から365日を予定しています。個人との対応をなくした集計値は長期保持する案です。処理にはCloudflareを利用します。IPアドレスやブラウザの指紋、入力内容はアプリの記録に保存しません。</p>
+<div class="detail-sections" id="privacy-disclosures"><details id="privacy-records"><summary>記録する情報・利用目的</summary><div class="section-content"><p>ブラウザに付与したランダムな識別子、来訪・展示表示・解説の開封・リンクのクリック・展示の滞在時間を、来訪数の把握と展示の改善に利用します。実人数、実際の読了や外部サイト到達を表すものではありません。</p></div></details><details id="privacy-retention"><summary>保存・取り扱い</summary><div class="section-content"><p>閲覧記録は365日、ブラウザ識別子は最終活動から365日を予定しています。個人との対応をなくした集計値は長期保持する案です。処理にはCloudflareを利用します。IPアドレスやブラウザの指紋、入力内容はアプリの記録に保存しません。</p></div></details></div>
 <h3>記録の削除・お問い合わせ</h3><p>計測の停止は、既に保存された記録の削除とは異なります。削除方法と問い合わせ先は、正式公開前に確定します。</p>
 <p class="paper-note preview-note">確認用モック：保存期間・削除手順・公開文言は未承認です。実際の計測・保存・外部送信は行いません。</p>
 </div></dialog></main>
@@ -533,8 +609,40 @@ let stopped=scenario==='disabled',eligible=scenario!=='unavailable',success=scen
 let elapsed=hold?4820:0,previous=null,phase='walking',revealed=false,deadlinePassed=false,opener=null,frame=0,outside=false;
 const end=6680,deadline=4820;
 const total=scenario==='large'?1234567890123456:128;
-el('counter-number').textContent=total.toLocaleString('ja-JP');
-el('counter-number').classList.toggle('long',total>=1000000);
+// Seven-segment numerals are original SVG geometry, not an external font or network asset.
+const digits=total.toLocaleString('ja-JP');
+el('counter-number').textContent=digits+'（登録ブラウザの累計）';
+const segmentPaths=['M4 1H16L19 3 16 5H4L1 3Z','M17 6 20 3 22 6V14L20 16 17 13Z','M17 19 20 16 22 19V27L20 30 17 27Z','M4 28H16L19 30 16 32H4L1 30Z','M0 19 2 16 5 19V27L2 30 0 27Z','M0 6 2 3 5 6V13L2 16 0 14Z','M4 14H16L19 16 16 18H4L1 16Z'];
+const mapping=['012345','12','01643','01236','5612','05623','056234','012','0123456','012356'];
+const svg=el('counter-digits'),ns='http://www.w3.org/2000/svg';let digitX=0;
+for(const ch of digits){const group=document.createElementNS(ns,'g');group.setAttribute('transform','translate('+digitX+' 0)');
+ if(ch===','){const comma=document.createElementNS(ns,'path');comma.setAttribute('d','M1 27H5V30L2 33H0L2 30H1Z');comma.setAttribute('fill','currentColor');group.append(comma);digitX+=9}
+ else {for(const i of mapping[Number(ch)]){const path=document.createElementNS(ns,'path');path.setAttribute('d',segmentPaths[Number(i)]);path.setAttribute('fill','currentColor');group.append(path)}digitX+=26}
+ svg.append(group);
+}
+svg.setAttribute('viewBox','0 0 '+(digitX-4)+' 34');
+const welcome=el('welcome'),compact=matchMedia('(max-width:480px) and (orientation:portrait), (max-width:999px) and (max-height:520px) and (orientation:landscape)');
+const welcomeSteps=[{"message":"どうも、寺 航(てら わたる)と申します。Atelierへようこそ。","mobileMessage":"ようこそ、私のアトリエへ。"},{"message":"ここでは、私を知ってもらうために、私の構成要素を絵画として紹介しています。","mobileMessage":"絵ごとに、異なるテーマを込めています。"},{"message":"額縁の絵には、それぞれ異なるテーマがあります。展示の解説ボードから、詳しい紹介を読めます。","spotlight":"caption","mobileMessage":"気になる展示は、解説ボードから詳しく読めます。"},{"message":"左右の矢印で展示を切り替えられます。ご自由にご覧ください。","spotlight":"navigation","mobileMessage":"左右の矢印で、展示を切り替えられます。"},{"message":"それでは、どうぞよしなに。良い時間を。","mobileMessage":"それでは、どうぞよしなに。"}];
+let guideIndex=0;
+const measures=welcomeSteps.map(()=>{const p=document.createElement('p');p.className='speech-measure';p.setAttribute('aria-hidden','true');el('speech-stack').prepend(p);return p});
+function updateGuide(){
+ welcome.classList.toggle('compact-guide',compact.matches);el('guide-skip').hidden=compact.matches;el('guide-arrow').hidden=!compact.matches;el('advance-label').hidden=compact.matches;
+ const label=guideIndex===welcomeSteps.length-1?'展示へ':'次へ';el('advance').setAttribute('aria-label',label);el('advance-label').textContent=label+' →';
+ const text=step=>compact.matches?(step.mobileMessage||step.message):step.message;
+ measures.forEach((p,i)=>p.textContent=text(welcomeSteps[i]));el('speech').textContent=text(welcomeSteps[guideIndex]);
+ const target=welcomeSteps[guideIndex].spotlight==='caption'?document.querySelector('.display .caption-panel'):welcomeSteps[guideIndex].spotlight==='navigation'?document.querySelector('.nav'):null;
+ const spot=welcome.querySelector('.welcome-spotlight');spot.hidden=!target;welcome.classList.toggle('has-spotlight',!!target);
+ if(target){const r=target.getBoundingClientRect();Object.assign(spot.style,{left:Math.max(0,r.left-5)+'px',top:Math.max(0,r.top-5)+'px',width:Math.min(innerWidth,r.width+10)+'px',height:Math.min(innerHeight,r.height+10)+'px'})}
+}
+function openGuide(){guideIndex=0;base.inert=true;welcome.hidden=false;updateGuide();el('advance').focus({preventScroll:true})}
+function closeGuide(){welcome.hidden=true;base.inert=false;el('guide-replay').focus({preventScroll:true})}
+el('guide-replay').addEventListener('click',openGuide);
+el('guide-skip').addEventListener('click',closeGuide);
+el('advance').addEventListener('click',()=>{if(++guideIndex===welcomeSteps.length)closeGuide();else updateGuide()});
+compact.addEventListener('change',()=>{if(!welcome.hidden){updateGuide();el('advance').focus({preventScroll:true})}});
+window.addEventListener('resize',()=>{if(!welcome.hidden)updateGuide()});
+welcome.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();closeGuide()}else if(e.key==='Tab'){const targets=compact.matches?[el('advance')]:[el('guide-skip'),el('advance')];const i=targets.indexOf(document.activeElement);e.preventDefault();targets[(i+(e.shiftKey?-1:1)+targets.length)%targets.length].focus()}});
+
 base.inert=true;
 function status(){
   el('privacy-status').textContent=stopped?'停止中':eligible&&success?'計測中':'計測できません';
@@ -571,7 +679,7 @@ function tick(t){
 }
 function openPrivacy(e){
   if(phase==='fading'||privacy.open)return;
-  opener=e.currentTarget;status();privacy.showModal();el('privacy-body').scrollTop=0;el('close-privacy').focus();
+  opener=e.currentTarget;status();for(const d of privacy.querySelectorAll('details'))d.open=false;privacy.showModal();el('privacy-body').scrollTop=0;el('close-privacy').focus();
 }
 function closePrivacy(){if(privacy.open)privacy.close()}
 privacy.addEventListener('close',()=>{previous=null;opener?.focus({preventScroll:true});});
@@ -583,6 +691,6 @@ el('privacy-entry').addEventListener('click',openPrivacy);el('privacy-room').add
 el('privacy-toggle').addEventListener('click',()=>{stopped=!stopped;counter.hidden=true;el('counter-plus').hidden=true;status();});
 el('enter').addEventListener('click',enter);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!privacy.open&&phase==='walking')enter()});
-if(scenario==='room'){enter()}else{render();el('enter').focus({preventScroll:true});if(!hold)frame=requestAnimationFrame(tick)}
+if(scenario==='room'||scenario==='guide'){enter();if(scenario==='guide')openGuide()}else{render();el('enter').focus({preventScroll:true});if(!hold)frame=requestAnimationFrame(tick)}
 status();
 </script></body></html>
