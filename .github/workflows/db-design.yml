@@ -1,0 +1,16 @@
+name: Atelier DB design spike (SQLite only)
+on:
+  push:
+    branches: ['feature/atelier-v2.0.0']
+    paths: ['docs/design/**','tests/design/**','.github/workflows/db-design.yml']
+permissions:
+  contents: read
+jobs:
+  sqlite:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s tests/design -v
