@@ -1,0 +1,26 @@
+name: Atelier SET07 offline dynamic config
+on:
+  push:
+    branches: ['feature/atelier-v2.0.0']
+    paths: ['infra/set07-isolated/**','infra/telemetry/**','docs/design/**','.github/workflows/set07-config.yml']
+permissions:
+  contents: read
+jobs:
+  no-deploy-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      - run: |
+          cp infra/poc/package.json infra/poc/package-lock.json infra/set07-isolated/
+          cd infra/set07-isolated
+          echo '94fb2a0ef3667ec5c28f413480a858f052824d4ca6add1bc765155aafa872be1  package-lock.json' | sha256sum -c -
+          npm ci --no-audit --no-fund
+          npx --no-install cf build --mode set07-offline
+          node check-output.mjs
+          rm -rf .cloudflare/output

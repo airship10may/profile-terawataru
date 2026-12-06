@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {readFileSync,readdirSync,statSync} from 'node:fs';
+import {join} from 'node:path';
+const root='.cloudflare/output/v1',top=JSON.parse(readFileSync(join(root,'config.json'),'utf8'));
+assert.equal(top.buildContext?.mode,'set07-offline');
+const files=readdirSync(root,{recursive:true}).filter(x=>x.endsWith('.json')&&statSync(join(root,x)).isFile());
+const metadata=files.map(x=>readFileSync(join(root,x),'utf8')).join('\n');
+for(const value of ['atelier-set07-offline-do-not-deploy','00000000-0000-4000-8000-000000000007','COLLECTION_ENABLED','LEGAL_APPROVED','MAINTENANCE_APPROVED','COUNTRY_ALLOWLIST','RL_ELIGIBILITY_IP','RL_SESSION_IP','RL_SESSION_VISITOR','RL_EVENTS_IP','RL_EVENTS_VISITOR','RL_EVENT_COUNT_IP','RL_EVENT_COUNT_VISITOR','*/5 * * * *'])assert.ok(metadata.includes(value),value+' missing from build output');
+for(const forbidden of ['atelier-staging','atelier-production','atelier.10may.net'])assert.ok(!metadata.includes(forbidden),'Unexpected live target');
+console.log('SET07_CONFIG_BUILD_PASS offline-only / D1 / 7 rate bindings / cron / default OFF');
