@@ -1,5 +1,5 @@
 # SET06-5 — 運用処理・設定
-Status: SET06-5a MAINTENANCE QA PASS / SET06-5b READY / REAL COLLECTION BLOCKED
+Status: SET06-5a MAINTENANCE QA PASS / SET06-5b MONITOR CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
 Date: 2026-12-07 JST
 ## 作業分割
 - 06-5a 集計/期限削除の内部adapter・local D1試験。
@@ -14,3 +14,6 @@ Date: 2026-12-07 JST
 
 ## 06-5a 最終判定
 [maintenance run47669629448](https://github.com/airship10may/profile-terawataru/actions/runs/47669629448) success、対象74bb57b、job146145476916。strict型検査・実Miniflare local D1試験PASS。3日分の確定、同一marker再試行no-op・異なるSHA拒否、JST日境界/48h観測猶予、cross-day activity分離、集計SQL異常時rollback、無承認/不正limit/clock逆行/registry重複・SHA不一致拒否、欠落marker/基準sessions metric欠損でraw全体削除停止、保持超過未確定日の再集計拒否、receipt単独掃除3件、107 raw eventsを100+7件に分割、alias cascade・session/visitor3件削除、累計3と確定集計の維持、再掃除0件を確認。破損からの復旧試験は合成データの事前保存値のみを戻したもので本番復旧の保証ではない。初回型不整合修正済み。06-4末尾の通常CI47668776724 success確認。今回の関連CI: Atelier telemetry boundary (local only) 47669629534 success; Atelier telemetry HTTP and D1 (local only) 47669629467 success; Atelier CI (no deploy) 47669629516 in_progress; Atelier telemetry maintenance (local only) 47669629448 success; Atelier Cloudflare PoC (local only) 47669629460 success; Atelier browser to D1 (local only) 47669629545 success。未完了はPASS扱いしない。06-5aは内部adapterまで（実cron/実停止連動なし）。実環境での監視/安全停止連動・実行間clock・履歴registry網羅・並行管理操作の排除・全metric整合・alias/大規模SQL read/write/CPU予算・障害復旧は06-5b〜d/07で検証する。保持期限超過でarchiveBlockedとなった場合の実運用復旧/削除判断を放置しない。実DB・公開Worker・main/staging/prod/実収集未変更。
+
+## 06-5b 監視・停止判定候補
+monitor.ts（純粋判定）とmonitor-store.ts（D1内部state CAS）を追加。0003_operational_state.sql候補は初期停止のsingleton・revision・最大16KiBの集計済み数値/固定code JSONのみ（ID・任意textなし）。他adapterとのCAS競合時は失敗、勝手に上書きしない。実計測許可とは別の内部判定であり、06-5cで実adapterへ接続。欠損/破損/DB不達・期限切れ/時刻逆行は許可false。監視間隔5分候補、最大15分の鮮度lease、UTC日境界で前日quotaを流用しない。共有枠は設計値 read5M/write100k/Worker requests100kを使用、80%到達で停止。実account/plan/取得API/遅延/共有枠は07で確認。quota同日逆行は停止。250MB注意/400MB停止（実測または予測）。UTC日別最新sampleを32件以下で保持、29〜31日間のDB物理sizeの正の純増から将来365日線形外挿（保守的シナリオであり保持/費用保証ではない）、29日未満は予測未算出。archive throughは最新連続確定日（JST day-3d）をschedulerが証明する前提、1日遅れ注意/2日停止、未確定削除guardは即停止、集計/削除連続失敗2回停止、raw sweep 26h注意/36h停止、receipt sweep15/30分、残raw24h・receipt30分継続で停止。閾値・leaseは未承認の運用候補で07調整。監視状態は自動解除なし、最新健全sample+明示承認（注意ありなら別途ack）でのみ解除。新規環境も停止から開始。公開API/cron/外部監視未接続、sourceの認証/鮮度/欠測/停止とD1書込の競合は06-5cで実装・検証。read/write予算への監視自体の影響は07。旧raw容量試験は0001/2を維持し0003は独立試験で適用、追加容量は07再評価。
