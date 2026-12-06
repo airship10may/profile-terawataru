@@ -8,6 +8,7 @@ for(const [width,height] of [[1440,900],[1024,768],[768,1024],[844,390],[390,844
    const trigger=page.locator('#privacy-room'),layer=page.locator('#privacy'),status=page.locator('#privacy-status');
    expect(await page.locator('#entrance #privacy-room').count()).toBe(0);
    expect(await trigger.evaluate(e=>{const s=getComputedStyle(e);return [s.color,s.backgroundColor,s.borderTopWidth,e.getBoundingClientRect().height]})).toEqual(['rgb(145, 183, 214)','rgba(0, 0, 0, 0)','0px',44]);
+   expect(await trigger.locator('span').evaluate(e=>getComputedStyle(e).textShadow)).toContain('rgb(27, 44, 58)');
    const a=(await trigger.boundingBox())!,b=(await page.locator('#guide').boundingBox())!;
    expect(a.x>=0&&a.x+a.width<=width&&a.x+a.width<=b.x).toBe(true);
    await trigger.scrollIntoViewIfNeeded();await info.attach('room-privacy',{body:await page.screenshot(),contentType:'image/png'});

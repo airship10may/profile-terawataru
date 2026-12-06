@@ -17,8 +17,10 @@
 @media (max-width:480px) and (orientation:portrait) { .foot { padding-top: 2px; } }
 
 /* SET06-4c: only text and shield; the exhibition wall stays visible. */
-.foot-left{display:inline-flex;align-items:center;min-width:0;gap:8px}
+.foot-left{display:inline-flex;align-items:center;min-width:0;gap:8px;flex:1 1 0}
 .foot .privacy-trigger{display:inline-flex;align-items:center;gap:7px;margin-left:-6px;margin-right:auto;min-height:44px;padding:8px 6px;color:#91b7d6;background:transparent;border:0;border-radius:2px;letter-spacing:.025em;font-size:12px;white-space:nowrap}
-.privacy-trigger svg{flex:none}
+.privacy-trigger svg{flex:none;filter:drop-shadow(0 0 1px #1b2c3a)}
+/* Keep approved blue and transparent button; a narrow dark glyph halo improves legibility on the textured wall. */
+.foot .privacy-trigger span{text-shadow:-1px 0 #1b2c3a,1px 0 #1b2c3a,0 -1px #1b2c3a,0 1px #1b2c3a;}
 .fixture-footer-label{min-width:0;overflow-wrap:anywhere}
-@media(max-width:480px){.fixture-footer-label{font-size:9px;letter-spacing:0}.foot-left{gap:4px}}
+@media(max-width:480px){.foot-left{gap:4px}}
