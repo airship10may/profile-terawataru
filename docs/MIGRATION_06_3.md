@@ -19,3 +19,5 @@ Date: 2026-12-06 JST
 - メモリqueue40（inflight含む）、batch20/16KiB、古い未送信破棄、2sまたは満杯、120s期限、1inflight。送信payloadは固定、各retry直前にIDB/世代/年齢/idleを照合。409で旧session/queue破棄、次実操作で再登録、未知障害は停止。通常idle30分、durationのみ2分猶予、受理済み非durationを確認できる場合のみ保守的に活動時刻更新。heartbeatなし。idle時はonSessionEnding hookで旧view確定機会、旧batch最大1回→再確立。送信中は旧queueを破棄する安全側の縮退（未達許容）。
 - counterは初回の成功値のみ、入口開始4.82s未満・入口閉鎖前。再確立/再許可で更新しない。停止で破棄。pagehideはinflightなし時のみ正本照合して最後のkeepalive一回、inflight中は中断/破棄。pageshowは世代更新、新session論理request（サーバ側canonical）。destroyでabort/timer/unsubscribe/storage close。非同期IDBがpagehideで完了しない場合は未送信許容。observer/controllerは06-3c/06-4。
 - fake fetch/IDB fixture、strict tsc。既存製品UI・公開Worker・実収集は未接続。追加検証後結果記録。
+
+06-3b自己査読追記: 通知欠損で初回登録中にIDが変化した場合もcounterを再提示しない、初回pageshowは無視（suspended/hiding復帰のみ）、observer終了hook中の世代変更を再確認、clock異常で停止、非scalar/未知type/長すぎる文字列をqueue入口で拒否。2秒flush・旧duration猶予/超過・ID変化・通知後の遅延応答を追加試験。観測器のregistry照合と正確なevent shapeは06-3cで確定。

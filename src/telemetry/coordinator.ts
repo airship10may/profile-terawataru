@@ -40,7 +40,7 @@ export function createCoordinator(o:CoordinatorOptions){
    try{
      const p=await o.storage.read();
      if(!current(g)||changing||failedStop||suspended)return false;
-     if(!matches(p,v)){invalidate(p.mode==='stopped'?'stopped':'idle');refresh=p.mode!=='stopped';return false}
+     if(!matches(p,v)){initialRegistration=false;invalidate(p.mode==='stopped'?'stopped':'idle');refresh=p.mode!=='stopped';return false}
      return true;
    }catch{if(current(g))invalidate('unavailable');return false}
  }
@@ -144,7 +144,7 @@ export function createCoordinator(o:CoordinatorOptions){
  function tick(){if(disposed||suspended||hiding||changing)return;void inspect();flush()}
  function start(){
    if(started||disposed)return;
-   started=true;entranceStarted=finiteTime();
+   started=true;try{entranceStarted=finiteTime()}catch{setStatus('unavailable');return}
    if(!enabled){setStatus('unavailable');return}
    unsub=o.storage.subscribe(onPreference);
    timer=setInterval(tick,LIMIT.flushIntervalMs);
@@ -158,6 +158,8 @@ export function createCoordinator(o:CoordinatorOptions){
      // Copy known flat fields only. Unknown keys are rejected, not forwarded.
      const allowed=['type','exhibitId','viewId','detailId','sectionId','linkId','source','displayOrigin','durationMs','capped'];
      if(Object.keys(observation).some(k=>!allowed.includes(k)))return false;
+     if(!['enter','exhibit_view','detail_open','section_open','link_click','exhibit_duration'].includes(observation.type))return false;
+     if(Object.entries(observation).some(([k,v])=>v!==undefined&&(k==='durationMs'?typeof v!=='number'||!Number.isSafeInteger(v)||v<0||v>LIMIT.durationMaxMs:k==='capped'?typeof v!=='boolean':typeof v!=='string'||v.length>64||!/^[a-z0-9_-]+$/.test(v))))return false;
      if(queue.length+sending>=LIMIT.queueEvents){if(queue.length)queue.shift();else return false}
      queue.push({event,at});
      if(queue.length>=LIMIT.batchEvents&&!work&&!expired())flush();
@@ -167,10 +169,13 @@ export function createCoordinator(o:CoordinatorOptions){
  function activity(){
    if(!enabled||!started||disposed||suspended||hiding||changing||failedStop)return;
    if(status==='idle'){if(work)refresh=true;else startRegistration();return}
-   if(status!=='active'||!expired())return;
+   if(status!=='active')return;
+   try{if(!expired())return}catch{invalidate('unavailable');return}
    // Caller is a real new operation/display resume, never a heartbeat.
    // Allow observer to finish the old view, then at most one bounded old-session batch.
+   const endingGeneration=generation;
    try{o.onSessionEnding?.()}catch{}
+   if(!current(endingGeneration)||status!=='active'||changing||!visitor||!session)return;
    if(work){invalidate('idle',false);initialRegistration=false;refresh=true;return}
    const g=generation,v=visitor!,s=session!;
    launch(async()=>{
@@ -208,7 +213,7 @@ export function createCoordinator(o:CoordinatorOptions){
    });
  }
  function pageshow(){
-   if(disposed||!started||!enabled)return;
+   if(disposed||!started||!enabled||(!suspended&&!hiding))return;
    hiding=false;suspended=false;restart('idle');
  }
  function destroy(){
