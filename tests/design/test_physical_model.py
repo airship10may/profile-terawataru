@@ -9,11 +9,14 @@ def uid():return str(uuid.uuid4())
 def hash_id(v):return hashlib.sha256(v.encode()).hexdigest()
 def bind(sql,args):return args[:max(map(int,re.findall(r"\?(\d+)",sql)),default=0)]
 def create(db):db.execute("PRAGMA foreign_keys=ON");db.executescript(DDL)
-def session(db,key,rid,now,candidate=None,dg=None):
+def session_response(db,key,rid,now,candidate=None,dg=None):
     args=[key,rid,now,candidate or uid(),dg or hash_id(key+rid)]
     with db:
         for s in SESSION:cur=db.execute(s,bind(s,args))
         return cur.fetchone()
+def session(db,key,rid,now,candidate=None,dg=None):
+    # Historical analytics/capacity tests consume only the first two fields.
+    return session_response(db,key,rid,now,candidate,dg)[:2]
 def event(key,sid,now,kind="enter",page=None,**kw):
     d={"event_id":uid(),"page_id":page or uid(),"release_id":"a"*40,"exhibit_id":None,"view_id":None,"detail_id":None,"section_id":None,"link_id":None,"source":None,"origin":None,"duration":None,"capped":None,**kw}
     dg=hash_id(json.dumps([sid,kind]+[v for k,v in d.items() if k!="event_id"],sort_keys=True))
@@ -38,8 +41,39 @@ class Physical(unittest.TestCase):
         old=self.sid
         active=session(self.db,self.key,uid(),self.now+1800000)[0]
         self.assertNotEqual(old,active)
-        self.assertEqual(session(self.db,self.key,uid(),self.now+1800001,candidate=old),(active,1))
+        with self.assertRaisesRegex(sqlite3.IntegrityError,"SESSION_CANDIDATE_COLLISION"):
+            session(self.db,self.key,uid(),self.now+1800001,candidate=old)
         self.assertEqual(self.db.execute("SELECT current_session_id FROM visitors").fetchone()[0],active)
+    def test_receipt_stable_response(self):
+        self.assertEqual(session_response(self.db,self.key,self.rid,self.now+1),(self.sid,1,1))
+        self.assertEqual(session_response(self.db,self.key,uid(),self.now+2),(self.sid,1,0))
+        other=hash_id(uid());other_rid=uid()
+        other_sid,total,new=session_response(self.db,other,other_rid,self.now+3)
+        self.assertEqual((total,new),(2,1))
+        self.assertEqual(session_response(self.db,self.key,self.rid,self.now+4),(self.sid,1,1))
+        self.assertEqual(session_response(self.db,other,other_rid,self.now+5),(other_sid,2,1))
+        self.assertEqual(session_response(self.db,self.key,uid(),self.now+6),(self.sid,2,0))
+        sid,total,new=session_response(self.db,self.key,uid(),self.now+1800006)
+        self.assertNotEqual(sid,self.sid);self.assertEqual((total,new),(2,0))
+    def test_retained_first_id_collision_after_session_delete(self):
+        with self.db:self.db.execute("DELETE FROM sessions WHERE session_id=?",(self.sid,))
+        for key in (self.key,hash_id(uid())):
+            with self.assertRaisesRegex(sqlite3.IntegrityError,"SESSION_CANDIDATE_COLLISION"):
+                session_response(self.db,key,uid(),self.now+1,candidate=self.sid)
+        self.assertEqual(self.rows("sessions"),0)
+        self.assertEqual(self.rows("visitors"),1)
+        self.assertEqual(self.db.execute("SELECT total_registrations FROM visitor_counter").fetchone()[0],1)
+    def test_counter_overflow_rolls_back(self):
+        with self.db:self.db.execute("UPDATE visitor_counter SET total_registrations=9007199254740991")
+        with self.assertRaises(sqlite3.IntegrityError):
+            session_response(self.db,hash_id(uid()),uid(),self.now+1)
+        self.assertEqual(self.rows("visitors"),1);self.assertEqual(self.rows("sessions"),1)
+        self.assertEqual(self.rows("session_open_receipts"),1)
+        self.assertEqual(self.db.execute("SELECT total_registrations FROM visitor_counter").fetchone()[0],9007199254740991)
+    def test_live_session_candidate_collision_other_visitor(self):
+        with self.assertRaisesRegex(sqlite3.IntegrityError,"SESSION_CANDIDATE_COLLISION"):
+            session_response(self.db,hash_id(uid()),uid(),self.now+1,candidate=self.sid)
+        self.assertEqual(self.rows("visitors"),1)
     def test_receipt_conflict(self):
         with self.assertRaisesRegex(sqlite3.IntegrityError,"RECEIPT_CONFLICT"):session(self.db,hash_id(uid()),self.rid,self.now)
         self.assertEqual(self.rows("visitors"),1)

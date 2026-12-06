@@ -40,3 +40,6 @@ run47645918065/job146070697411 success。05-1の8件＋05-2の12件、計20/20 P
 
 ## SET05-5 整合追記
 semantic keyはdetailIdも対象。親照合にreleaseIdを加える（同一pageのbuild SHAは不変）。counter singleton異常は既存visitor/receipt replayもDB batchをabort、503。機械可読limits/semanticIdentity/policiesを更新。[MIGRATION_05_5.md](MIGRATION_05_5.md)の削除credential案は承認前、現API/DDLに未追加。06-1開始前に反映判断。
+
+## 06-1a 応答契約の変更候補
+同一requestの成功時snapshotをreceiptに保持し、totalRegistrationsとnewRegistrationを固定して返す。現在値を再取得しない。成功値は1以上safe integer。詳細・承認範囲は[MIGRATION_06_1.md](MIGRATION_06_1.md)。

@@ -1,5 +1,5 @@
 # SET06-1 — BE契約確定・Worker骨格（実装前レビュー）
-Status: PRE-IMPLEMENTATION REVIEW / UI APPROVED / P01–P03 DECISION PENDING / CODE NOT STARTED
+Status: SET06-1a LOCAL CONTRACT CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
 Date: 2026-12-06 JST
 Basis: 05-2/05-3/05-4/05-5, 06-0 revision 4 approved. This document is a candidate, not the final contract.
 ## 1. 承認済みUIから確定した要求
@@ -25,3 +25,9 @@ P04 法適用/通知/問い合わせ/対象地域/データ処理先の実確認
 T01 新規visitor=1加算、前/後の整合。T02 同一sessionの別request=false。T03 30分境界の再訪=false。T04 同一requestの再送時に別visitorの加算があっても元response不変。T05 別digest/visitor衝突409・rollback。T06 candidateと過去first_session_id衝突・現在session ID衝突で誤新規/書込みなし。T07 singleton欠落・safe integer上限で503/rollback。T08 request期限切れとreceipt expiry。T09 disabled/opt-out/未確認regionで登録しない。T10 UIへの値欠落・異常値は----、新規演出一度、非ブロック（06-3/4）。
 ## 6. 現時点
 06-0完了。06-1は本レビューと契約差分/承認事項の整理まで。P01–P03の決定がないため実装未開始。正式なDDL・API・Worker・frontend・実DB・デプロイ・環境構成・実データには変更なし。初期計測OFFを維持。
+
+## 7. 06-1a 実装候補（2026-12-06）
+本人から前回の推奨案提示後に「次に進んでください」と指示。P01〜P03はその案をローカル開発用前提として採用する。保持365日・log7日・250MB注意/400MB停止・累計非減算、credential/公開削除APIなし、raw exportなし、隔離復旧と期限再適用。個別削除の必要性/独立台帳の必要性はP04と連動して公開前確定。最終的な運用承認・法的適合・実計測開始を推認しない。必要と判明すればcredential/台帳設計を追加するまで収集OFF。
+- 未適用migration 0001候補にreceiptのnew_registration/total_registrationsを追加。成功応答はminimum 1（有効なvisitor登録を伴うため0は成功値ではない）、safe integer。receiptのexact retryはsnapshot固定。旧設計を上書きする。既存visitorのfirst_session_idと現在session_idの衝突を、visitor insertのBEFORE triggerで全体abort（ON CONFLICT DO NOTHINGの前に評価）。first_session_id unique indexで検索。既存receiptは最初のINSERT自体をskip。成功した新規visitorだけfirst_session_id=candidateを利用してreceiptに初回判定。旧receiptの同一digestは更新しない。候補衝突は503相当の内部エラー（06-1bで分類）、他人/別digestのreceipt衝突409。全7 statement/5 bind維持。削除後にvisitor自身も消えたfirst_idについては履歴を追加保存しない。
+- 既存のSQLite reference/physical/analytics/capacityとD1 spikeを更新。receipt返却3列・論理同時登録・再送固定値・同一session別request・衝突/履歴削除済first_id・上限rollbackを追加。容量とD1 meta再測定はCIで確認。Worker/API HTTPの実装は06-1b、時刻/region/opt-outの受付境界もそこで検証。06-2で実際のrepository adapter。
+- 変更はfeature branchの設計候補とlocal-only試験。現行DBが空/未適用であることを07で確認するまでmigration適用禁止。実Cloudflare/main/実データ収集変更なし。

@@ -103,7 +103,7 @@ class Contract(unittest.TestCase):
 SCHEMA="""
 CREATE TABLE visitors(k TEXT PRIMARY KEY,first_session TEXT NOT NULL,last_seen INTEGER NOT NULL);
 CREATE TABLE sessions(id TEXT PRIMARY KEY,k TEXT NOT NULL REFERENCES visitors(k),started INTEGER NOT NULL,last_activity INTEGER NOT NULL,kind TEXT NOT NULL);
-CREATE TABLE receipts(id TEXT PRIMARY KEY,k TEXT NOT NULL REFERENCES visitors(k),session TEXT NOT NULL REFERENCES sessions(id),digest TEXT NOT NULL,received INTEGER NOT NULL);
+CREATE TABLE receipts(id TEXT PRIMARY KEY,k TEXT NOT NULL REFERENCES visitors(k),session TEXT NOT NULL REFERENCES sessions(id),digest TEXT NOT NULL,received INTEGER NOT NULL,total INTEGER NOT NULL,new INTEGER NOT NULL);
 CREATE TABLE counter(id INTEGER PRIMARY KEY,total INTEGER NOT NULL);
 INSERT INTO counter VALUES(1,0);
 CREATE TRIGGER visitor_count AFTER INSERT ON visitors BEGIN UPDATE counter SET total=total+1 WHERE id=1; END;
@@ -115,10 +115,10 @@ def open_session(path,k,rid,created,now,release="a"*40):
     try:
         db.execute("PRAGMA foreign_keys=ON")
         db.execute("BEGIN IMMEDIATE")
-        old=db.execute("SELECT k,session,digest FROM receipts WHERE id=?",(rid,)).fetchone()
+        old=db.execute("SELECT k,session,digest,total,new FROM receipts WHERE id=?",(rid,)).fetchone()
         if old:
             require(old[0]==k and old[2]==dg)
-            sid=old[1]
+            sid,total,new=old[1],old[3],old[4]
         else:
             v=db.execute("SELECT first_session FROM visitors WHERE k=?",(k,)).fetchone()
             last=db.execute("SELECT id,last_activity FROM sessions WHERE k=? ORDER BY started DESC,rowid DESC LIMIT 1",(k,)).fetchone()
@@ -130,9 +130,10 @@ def open_session(path,k,rid,created,now,release="a"*40):
             else:
                 sid=candidate;db.execute("INSERT INTO sessions VALUES(?,?,?,?,?)",(sid,k,now,now,"returning" if v else "first"))
             db.execute("UPDATE visitors SET last_seen=max(last_seen,?) WHERE k=?",(now,k))
-            db.execute("INSERT INTO receipts VALUES(?,?,?,?,?)",(rid,k,sid,dg,now))
-        total=db.execute("SELECT total FROM counter WHERE id=1").fetchone()[0]
-        db.commit();return sid,total
+            total=db.execute("SELECT total FROM counter WHERE id=1").fetchone()[0]
+            new=not bool(v)
+            db.execute("INSERT INTO receipts VALUES(?,?,?,?,?,?,?)",(rid,k,sid,dg,now,total,int(new)))
+        db.commit();return sid,total,bool(new)
     except BaseException:
         db.rollback();raise
     finally:db.close()
@@ -163,6 +164,11 @@ class SessionModel(unittest.TestCase):
         with sqlite3.connect(self.path) as db:db.execute("DELETE FROM receipts")
         with self.assertRaises(ValueError):self.open(self.t+300001,r,self.t)
         self.assertEqual(self.query("SELECT count(*) FROM sessions"),[(1,)])
+    def test_snapshot_survives_other_registration(self):
+        r=uid();a=self.open(self.t,r)
+        b=self.open(self.t+1,k=uid())
+        self.assertEqual(a[1:],(1,True));self.assertEqual(b[1:],(2,True))
+        self.assertEqual(self.open(self.t+2,r,self.t),a)
     def test_request_collision(self):
         r=uid();self.open(self.t,r)
         with self.assertRaises(ValueError):self.open(self.t,r,k=uid())
@@ -170,13 +176,14 @@ class SessionModel(unittest.TestCase):
         self.assertEqual(self.query("SELECT total FROM counter"),[(1,)])
     def test_clock_bounds_and_regression(self):
         a=self.open(self.t)
-        self.assertEqual(self.open(self.t-1),a)
+        self.assertEqual(self.open(self.t-1),(a[0],a[1],False))
         self.assertEqual(self.query("SELECT last_activity FROM sessions"),[(self.t,)])
         with self.assertRaises(ValueError):self.open(self.t,created=self.t+30001)
     def test_concurrent_tabs(self):
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
             results=list(pool.map(lambda _:self.open(self.t),range(24)))
-        self.assertEqual(len(set(results)),1)
+        self.assertEqual(len(set(r[0] for r in results)),1)
+        self.assertEqual(sum(r[2] for r in results),1)
         self.assertEqual(self.query("SELECT count(*) FROM receipts"),[(24,)])
         self.assertEqual(self.query("SELECT count(*) FROM sessions"),[(1,)])
     def test_concurrent_same_request(self):

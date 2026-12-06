@@ -1,4 +1,4 @@
--- SET05-3 candidate migration. Apply only to explicitly verified empty telemetry DB.
+-- SET05-3 / SET06-1a candidate migration. Apply only to explicitly verified empty telemetry DB.
 CREATE TABLE visitor_counter (
  id INTEGER PRIMARY KEY CHECK(id=1),
  total_registrations INTEGER NOT NULL CHECK(typeof(total_registrations)='integer' AND total_registrations BETWEEN 0 AND 9007199254740991)
@@ -12,6 +12,7 @@ CREATE TABLE visitors (
  current_session_id TEXT CHECK(current_session_id IS NULL OR length(current_session_id)=36)
 );
 CREATE INDEX visitors_last_seen ON visitors(last_seen_at_ms);
+CREATE UNIQUE INDEX visitors_first_session ON visitors(first_session_id);
 CREATE TRIGGER count_new_visitor AFTER INSERT ON visitors BEGIN
  UPDATE visitor_counter SET total_registrations=total_registrations+1 WHERE id=1;
  SELECT CASE WHEN changes()<>1 THEN RAISE(ABORT,'COUNTER_MISSING') END;
@@ -25,6 +26,15 @@ CREATE TABLE sessions (
  UNIQUE(visitor_key,session_id)
 );
 CREATE INDEX sessions_started ON sessions(started_at_ms);
+-- Fires even on the existing-visitor INSERT ... ON CONFLICT DO NOTHING path.
+-- Exact receipt retries skip this statement. A fresh server-generated candidate
+-- must not reuse any live session or first-session ID retained by a visitor.
+CREATE TRIGGER registration_candidate_guard BEFORE INSERT ON visitors
+WHEN EXISTS(SELECT 1 FROM visitors WHERE first_session_id=NEW.first_session_id)
+  OR EXISTS(SELECT 1 FROM sessions WHERE session_id=NEW.first_session_id)
+BEGIN
+ SELECT RAISE(ABORT,'SESSION_CANDIDATE_COLLISION');
+END;
 CREATE TRIGGER clear_session_pointer AFTER DELETE ON sessions BEGIN
  UPDATE visitors SET current_session_id=NULL WHERE visitor_key=OLD.visitor_key AND current_session_id=OLD.session_id;
 END;
@@ -34,6 +44,8 @@ CREATE TABLE session_open_receipts (
  session_id TEXT NOT NULL,
  request_digest TEXT NOT NULL CHECK(length(request_digest)=64 AND request_digest NOT GLOB '*[^0-9a-f]*'),
  received_at_ms INTEGER NOT NULL CHECK(typeof(received_at_ms)='integer' AND received_at_ms>=0),
+ new_registration INTEGER NOT NULL CHECK(typeof(new_registration)='integer' AND new_registration IN(0,1)),
+ total_registrations INTEGER NOT NULL CHECK(typeof(total_registrations)='integer' AND total_registrations BETWEEN 1 AND 9007199254740991),
  FOREIGN KEY(visitor_key,session_id) REFERENCES sessions(visitor_key,session_id) ON DELETE CASCADE
 );
 CREATE INDEX receipts_session ON session_open_receipts(visitor_key,session_id);

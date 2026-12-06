@@ -152,9 +152,44 @@
       "counterAfterDeletion",
       "deletionCredential",
       "recoveryLedger",
-      "ui",
       "legalEligibility",
       "productionEnable"
-    ]
+    ],
+    "localImplementationBaseline": {
+      "retentionDays": 365,
+      "logMaxDays": 7,
+      "capacityWarnBytes": 250000000,
+      "capacityStopBytes": 400000000,
+      "deletionCredential": false,
+      "rawExport": false,
+      "recovery": "isolated restore; reapply retention and any independently recorded deletions; do not expose if deletion ledger required but unavailable",
+      "status": "conditional development baseline; real collection and final retention/deletion/legal approvals remain gated"
+    }
+  },
+  "sessionResponse": {
+    "required": [
+      "sessionId",
+      "totalRegistrations",
+      "newRegistration"
+    ],
+    "sessionId": "canonical UUIDv4",
+    "totalRegistrations": {
+      "type": "safeInteger",
+      "min": 1,
+      "max": 9007199254740991,
+      "semantics": "snapshot at first successful logical request"
+    },
+    "newRegistration": {
+      "type": "boolean",
+      "semantics": "true only for the request that inserted the visitor"
+    },
+    "exactRetry": "same sessionId,totalRegistrations,newRegistration; no activity extension",
+    "candidate": "server-generated only; reject any existing session or retained first-session id",
+    "display": {
+      "minDigits": 4,
+      "unavailable": "----",
+      "arrivalMs": 4820,
+      "rollMs": 380
+    }
   }
 }

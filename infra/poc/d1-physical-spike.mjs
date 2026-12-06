@@ -18,7 +18,7 @@ try{
   let uidCandidate=uid();
   const reg=await open(key,rid,now);
   const row=reg.at(-1).results[0];
-  assert.equal(row.total_registrations,1);assert.equal(row.session_id,uidCandidate);
+  assert.equal(row.total_registrations,1);assert.equal(row.session_id,uidCandidate);assert.equal(row.new_registration,1);
   const sid=row.session_id;
   uidCandidate=uid();
   assert.equal((await open(key,rid,now+100)).at(-1).results[0].session_id,sid);
@@ -29,6 +29,9 @@ try{
   assert.equal((await db.prepare('SELECT last_activity_at_ms AS n FROM sessions').first()).n,now);
   assert.equal((await db.prepare('SELECT count(*) AS n FROM session_open_receipts').first()).n,1);
   await db.prepare('INSERT INTO visitor_counter VALUES(1,1)').run(); // synthetic test restoration only
+  // Preserve the original one-visitor analytics fixture by testing counter
+  // concurrency/snapshot/collision scenarios on an independent local binding later.
+  assert.deepEqual((await open(key,rid,now+103)).at(-1).results[0],row);
   const make=(id=uid(),page=uid())=>[id,key,sid,'enter',now+1,'a'.repeat(40),page,null,null,null,null,null,null,null,null,null,hash(page)];
   const a=make(),b=[...a];b[0]=uid();
   const result=await db.batch([a,a,b,b].map(x=>db.prepare(event).bind(...x)));
@@ -67,4 +70,24 @@ try{
   assert.equal((await db.prepare("SELECT value FROM daily_metrics WHERE metric='sessions'").first()).value,1);
   console.log('D1_ANALYTICS_META '+JSON.stringify({archive:sum(snap),sweep:sum(removed)}));
   console.log('D1 local analytics/atomic archive/retention guard/cascade PASS');
+  // After the archived cohort is removed, use fresh synthetic visitors.
+  const ka=hash(uid()),kb=hash(uid()),ra=uid(),rb=uid(),time=cutoff+1000;
+  uidCandidate=uid();const ca=uidCandidate;
+  const a1=(await open(ka,ra,time)).at(-1).results[0];
+  assert.deepEqual(a1,{session_id:ca,total_registrations:2,new_registration:1});
+  uidCandidate=uid();const b1=(await open(kb,rb,time+1)).at(-1).results[0];
+  assert.equal(b1.total_registrations,3);assert.equal(b1.new_registration,1);
+  uidCandidate=uid();assert.deepEqual((await open(ka,ra,time+2)).at(-1).results[0],a1);
+  uidCandidate=uid();const revisit=(await open(ka,uid(),time+3)).at(-1).results[0];
+  assert.deepEqual(revisit,{session_id:ca,total_registrations:3,new_registration:0});
+  uidCandidate=ca;await assert.rejects(open(ka,uid(),time+4));
+  await db.prepare('DELETE FROM sessions WHERE session_id=?').bind(ca).run();
+  await assert.rejects(open(ka,uid(),time+5));
+  await assert.rejects(open(hash(uid()),uid(),time+5));
+  assert.equal((await db.prepare('SELECT total_registrations FROM visitor_counter').first()).total_registrations,3);
+  await db.prepare('UPDATE visitor_counter SET total_registrations=9007199254740991').run();
+  uidCandidate=uid();await assert.rejects(open(hash(uid()),uid(),time+6));
+  assert.equal((await db.prepare('SELECT count(*) AS n FROM visitors').first()).n,2);
+  assert.equal((await db.prepare('SELECT total_registrations FROM visitor_counter').first()).total_registrations,9007199254740991);
+  console.log('D1 local stable receipt snapshot/new-registration/collision/overflow rollback PASS');
 }finally{await mf.dispose();}
