@@ -1,5 +1,5 @@
 name: Atelier SET04-3 prebuilt staging trial
-# One-shot gated trial, version upload then activation (attempt 3).
+# One-shot owner-approved API-to-CLI migration (attempt 4).
 on:
   push:
     branches: ['feature/atelier-v2.0.0']
@@ -65,12 +65,12 @@ jobs:
           mkdir -p .cloudflare/output
           cp -a ../../prebuilt-release/staging/.cloudflare/output/v1 .cloudflare/output/
           diff -qr .cloudflare/output/v1 ../../prebuilt-release/staging/.cloudflare/output/v1
-      - name: Explicit staging-only promotion
+      - name: One-time approved staging migration
         id: promote
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: node scripts/promote-staging-prebuilt.mjs --promote-staging
+        run: node scripts/promote-staging-prebuilt.mjs --one-time-api-to-cli-migration
       - name: Check every deployed path and disabled preview
         env:
           ATELIER_STAGING_ORIGIN: ${{ secrets.ATELIER_STAGING_ORIGIN }}
