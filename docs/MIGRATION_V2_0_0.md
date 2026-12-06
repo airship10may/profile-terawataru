@@ -1,5 +1,5 @@
 # Atelier v2.0.0 — 基盤更改・行動分析の計画
-Status: SET00 COMPLETE / SET01-1 APPROVED / SET01-2 APPROVED IN PRINCIPLE (domain name deferred) / SET01-3 DESIGNED / SET01-4 DESIGNED / SET01-5 APPROVED / SET01-6 DESIGNED / SET01-7 READY
+Status: SET00 COMPLETE / SET01-1 APPROVED / SET01-2 APPROVED IN PRINCIPLE (domain name deferred) / SET01-3 DESIGNED / SET01-4 DESIGNED / SET01-5 APPROVED / SET01-6 PRIVACY APPROVED / retention proposal pending / SET01-7 READY
 Date: 2026-12-06 JST
 基準: [MIGRATION_00.md](MIGRATION_00.md) / Issue #4
 ## 目的と境界
@@ -13,7 +13,7 @@ Cloudflareへの配信基盤更改、Private repository化、来訪者カウン�
 | 03 | 静的配信移行 | v1.1.0相当、base path/canonical/OGP/asset/ヘッダー、従来QAをCloudflareで検証 |
 | 04 | CI/CD | 既存ハーネス再利用、検証済み資材とSHAの紐付け、秘密管理、本番手動承認、ロールバック |
 | 05 | BE/DB設計 | 論理・物理モデル、DDL/migration、API契約、イベント定義・冪等性・データ保持・分析SQL |
-| 06 | 動的機能実装 | 06-0 カウンターUIの本人指示・モック確認・合意、後続でAPI/イベント収集/表示を実装、障害時の静的閲覧維持 |
+| 06 | 動的機能実装 | 06-0 カウンターUI・プライバシーUIの本人指示・モック確認・合意、後続でAPI/イベント収集/表示を実装、障害時の静的閲覧維持 |
 | 07 | 統合検証 | 既存回帰＋API/DB/並行更新/重複/失敗/負荷/不正入力/プライバシー・復旧/実機 |
 | 08 | 本番切替 | 新URL確認、旧URL対応、承認、Private化の順序と影響確認 |
 | 09 | 運用 | ログ/監視、SQL分析、保持・削除、DBバックアップ/復旧、費用/上限、引継ぎ |
