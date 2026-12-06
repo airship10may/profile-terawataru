@@ -1,5 +1,5 @@
 # SET01-2 — 公開URL・ドメイン設計
-Status: DRAFT / user decision pending (2026-12-06 JST)
+Status: APPROVED IN PRINCIPLE / domain name deferred (2026-12-06 JST)
 ## 選択肢
 A: workers.devを本番にも使用（ドメイン費用0、即時利用、zone WAF設定に制約、将来独自ドメインに移す際に再URL変更）。
 B: 個人開発共通の独自ドメインを取得/既存ドメイン活用（年次更新費用、Cloudflare zoneのWAF・rate limiting、アプリ別サブドメイン、ホスティングを変えてもURLを維持しやすい）。Cloudflare公式は本番にcustom domain/routeを推奨。
@@ -18,5 +18,9 @@ https://developers.cloudflare.com/registrar/faq/
 https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility
 https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site
 https://docs.github.com/en/pages/quickstart
-## 終了条件
-本番URL種別、ドメイン費用許容、staging保護、旧URLの扱いを合意後に01-3へ進む。00基準とmainを維持。今回の変更は設計文書のみ。
+## 合意・保留（2026-12-06 JST）
+- 本人が本番の共通独自ドメイン .com の取得方針と費用負担の方向性を了承。名称は本人検討中。前回概算は年約1,700円（為替・税等で変動）、購入時の実価格と空き状況は再確認する。
+- 本番は atelier.<共通ドメイン>、stagingはAccess保護workers.dev。具体的なhostnameは未確定。取得は実際の登録対象名・価格を本人が確定してから。今回購入しない。
+- 旧URLは新サイト確認後の廃止・本人管理リンク更新を基本案とし、実際の廃止・Private化は08で承認する。
+- SET01-3〜01-8、02のstaging構築は名称未決でも進行可。02で本番custom domain/DNS設定が必要になる直前に、取得判断を本人へ明示する。名前が決まらなければ本番公開を保留し、勝手な購入・仮ドメイン一般公開はしない。
+- 00基準とmain維持。今回の変更は設計文書のみ。
