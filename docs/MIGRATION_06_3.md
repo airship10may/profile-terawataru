@@ -21,3 +21,5 @@ Date: 2026-12-06 JST
 - fake fetch/IDB fixture、strict tsc。既存製品UI・公開Worker・実収集は未接続。追加検証後結果記録。
 
 06-3b自己査読追記: 通知欠損で初回登録中にIDが変化した場合もcounterを再提示しない、初回pageshowは無視（suspended/hiding復帰のみ）、observer終了hook中の世代変更を再確認、clock異常で停止、非scalar/未知type/長すぎる文字列をqueue入口で拒否。2秒flush・旧duration猶予/超過・ID変化・通知後の遅延応答を追加試験。観測器のregistry照合と正確なevent shapeは06-3cで確定。
+
+追加試験run47662098968で54件中53件成功、1件失敗。失敗はmockResolved/ImplementationOnceで上書きしたfetchがfixtureの手動calls配列に記録されないためのテスト参照誤り。Vitestの全fetch mock.callsへ照合先を変更（期待する再登録先ID/初回counter非表示の条件は維持）。実装ロジック変更なし。再試験で判定する。
