@@ -1,5 +1,5 @@
 # SET05-2 — API・イベント計測契約
-Status: CONTRACT BASELINE / LOCAL CONTRACT TEST PENDING
+Status: CONTRACT BASELINE / LOCAL CONTRACT TEST PASS
 Date: 2026-12-06 JST
 Basis: 01-5/01-6/05-1, controller.ts, exhibit-detail.ts, rich-text.ts, external-links.ts, public-site.json。05-1通常CI run47645110235、04-4通常CI run47644580904 success確認。
 ## 1. 境界・公開API
@@ -34,3 +34,6 @@ controller確定遷移後に独立telemetry observer、表示/フォーカス処
 WorkerはDB前でroute、Origin、eligibility、IPベース近似rate、schema、visitor別rateを検査。IPはCF-Connecting-IPを一時的に使用、永続化/ログ出力なし（欠損時は書込拒否）、namespaceを環境分離。register 10 req/min/IP+visitor、events 60 req/min/IP+visitor（01-6初期値）に加えイベント件数120/min/visitor・240/min/IPを上限候補（各event単位のlimiter消費、部分消費後の拒否許容、batch全部をDB前拒否）。eligibility 30/min/IPをcountの代替初期値。limiterは拠点単位近似で厳密な全世界上限ではない。逐次呼出コスト/CPU/共有IP・誤検知を07で実測、上限値は暫定。event 20×3分割でD1 query数/変数上限を検証しFree 50 query/invocation内で処理できる構造を05-3で選定。batch中に一部書込成功を返さない。prepared SQL、内部error非公開。DB停止でも静的配信継続。ログにID/body/IP/URL/認証情報なし。
 ## 6. 検証と引渡し
 docs/design/telemetry-contract.json は機械可読な設計台帳（OpenAPI最終版ではない）、tests/design/test_telemetry_contract.py はregistry網羅・型別shape・セッション境界/receipt/同時登録のローカル設計スパイク。05-3で実DDL、D1 batch/制約/物理index、05-4で保持/分析SQL/削除、05-5で統合査読。保持365日・累計削除後維持・閾値は提案。生データなし。main、Cloudflare、既存UI/原稿/Worker変更なし。
+
+## 実測結果
+run47645918065/job146070697411 success。05-1の8件＋05-2の12件、計20/20 PASS。registry実原稿7展示・13節（通常9/関連4）・12導線の網羅、event shape/不正属性/サイズ/UUID/release形式、idle30分境界、同一request再送・異なるpayload衝突・期限後retry拒否、時計逆行、24並行tab/同一requestを確認。ローカル参照実装の試験であり、実HTTP handler/FE動作/D1 batch/イベントのatomic duplicate検知・release allowlist/limiter/opt-outは未実装・未実証。05-3で物理化、06/07で実装/統合試験。長期保持/削除の判断、rate閾値、旧release grace、resumeの集計は提案として引継ぐ。resume時にdetail_openを遡及生成しない場合はsection/linkのdetail文脈を新規IDで対応し、実開封と区別してorphan集計へ（05-4で集計規則を具体化）。通常CI run47645918158は別途確認。Cloudflare/main/UI変更なし。
