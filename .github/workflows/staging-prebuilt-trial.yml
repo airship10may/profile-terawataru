@@ -1,5 +1,5 @@
 name: Atelier SET04-3 prebuilt staging trial
-# One-shot gated trial, not the permanent promotion pipeline.
+# One-shot gated trial, version upload then activation (attempt 3).
 on:
   push:
     branches: ['feature/atelier-v2.0.0']
