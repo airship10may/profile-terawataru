@@ -1,5 +1,5 @@
 # SET06-4 — 承認済みUIの製品統合
-Status: SET06-4c PRIVACY CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
+Status: SET06-4c PRIVACY QA PASS / SET06-4d READY / REAL COLLECTION BLOCKED
 ## 06-4a
 06-0改訂3・4の本人受入済み案内を実製品welcome.ts/welcome.css/public-site.jsonに反映。全幅下側固定（通常PC28px・中間/縦12px・低高横8px、safe-area優先）、背面自動scroll退避を廃止、spotlight位置のみ再計算。展示カードとの重複許容。コンパクトの2文は指定通り、既存5step/PC文言/step3〜5不変。SVG塗り三角12px、#244761、3px nudge/1.8s、reduced motion停止。native button全体tap/aria/focus/skip/Escape/最長文高さ維持。原稿の承認参照・content hash更新（30bb259426dcd6cee3c765fce916c7cf37e0fde4941d8b26818b74425be47bf2 → 26b49dbe9dda20b1c21f76fa126c061d47e5edf59b3af767d17a0724fa9b76a0）、registry ID全て不変。公開承認とは区別。
 既存E2E/public/compat/visualの旧上側退避・遮蔽なし・短文高さ上限を新仕様に合わせる。旧原本は変更せずvisual referenceに承認差分を独立指定、入口/その他画面の比較基準は維持。連続resize中のstep/底位置、実animationと軽減を追加。実機未検証。counter/Privacy/runtimeは06-4b/c/d。実環境・収集・main未変更。
@@ -20,3 +20,6 @@ Status: SET06-4c PRIVACY CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
 承認済み改訂4の展示室左下Privacy（盾、#91b7d6、transparent、44px操作面）をfooterに追加。入口に導線なし。排他的state privacy、既存paper dialog/focus trap/Escape/外側閉鎖/操作元復帰を再利用。2 disclosureのみ・再開時閉・削除問い合わせ独立項目なし。内容は承認済みモックの条件付き保持案（予定と明記）、停止と既存記録削除を区別。preference-only adapterで開封時に初めて既存IDBを読み、停止・再許可を実際に保存（ID生成/acquireなし・API通信なし）。計測基盤未接続なので未停止でも「計測できません」、再許可しても許可条件と実装ゲート解除までは計測しない。保存失敗を明示、再操作可能。別tab通知再読込・閉鎖中の遅延結果を無効化。06-4dでruntime-backed portへ置換し、実表示と停止を結合。歴史的visual比較は新規導線だけ一時除外、専用E2E・製品ビルドでPrivacy追加検証。公開収集・実DB・デプロイ未変更。
 
 初回通常CI run47666013785: 243 unit、59 E2E（Privacy10件含む）合格、visual26/27。320×568の旧比較だけ0.936%>0.5%（レイアウト誤差は合格）。fixtureラベルのフォントをモバイルだけ変更した差分を撤回し、左groupをflexで収める。Cloudflare static候補 run47666013826成功（112/112・9互換性）。また06-4a実製品の背景画像をサンプルした結果、青#91b7d6の単純背景比は低い箇所で約2.86:1（390×660）、3.00:1（390×844）、3.53:1（1440×900）。承認色と透明背景を維持し、文字輪郭の1px暗色haloと盾の小さい影を追加。矩形背景なし。halo色との計算比と実画像確認を実施するが、支援技術/全壁面の正式AA適合を宣言しない。07の実機・アクセシビリティgateに残す。
+
+## 06-4c 最終検証・引渡し
+対象ae3fa1c。通常CI [run47666429586](https://github.com/airship10may/profile-terawataru/actions/runs/47666429586) success: 型検査、243 unit、59 E2E（Privacy10件: 6 viewport・2collapse/開閉・focus cycle/復帰・別tab同期・IDB保存とreload・再許可IDなし/HTTPなし・storage拒否・排他）、27 visual（320×568再試験: layout差0px、pixel差0.365%）、隔離release、112実製品/viewport、9互換性、17file inventory PASS。Firefox download一時失敗はPlaywrightの再取得で回復。Cloudflare static no-deploy [run47666429605](https://github.com/airship10may/profile-terawataru/actions/runs/47666429605) success。artifact15994033501 SHA256 e1ac003ba27792599b407355168b28b9ee2197cce52d561a9ac923c2f60c4894 取得照合、390×844展示室・Privacy目視確認。文字色とhaloの理論比6.78:1、正式AA/実機確認は後続。実計測はOFF、設定のみ永続化。06-4dはruntimeへのport置換、UI状態/counter/observer hook・visible/pagehide等統合、default disabled、合成HTTP/DBとのブラウザE2E。保持/削除/法適用の最終決定、実環境/本番承認は未了。main/staging/prod/実DB変更なし。
