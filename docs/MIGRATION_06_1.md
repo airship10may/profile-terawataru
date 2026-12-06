@@ -1,5 +1,5 @@
 # SET06-1 — BE契約確定・Worker骨格（実装前レビュー）
-Status: SET06-1a LOCAL CONTRACT QA PASS / CONDITIONAL DEVELOPMENT BASELINE / REAL COLLECTION BLOCKED
+Status: SET06-1b WORKER BOUNDARY CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
 Date: 2026-12-06 JST
 Basis: 05-2/05-3/05-4/05-5, 06-0 revision 4 approved. This document is a candidate, not the final contract.
 ## 1. 承認済みUIから確定した要求
@@ -34,3 +34,6 @@ T01 新規visitor=1加算、前/後の整合。T02 同一sessionの別request=fa
 
 ## 8. 06-1a 検証結果・引渡し
 [DB design run47658380809](https://github.com/airship10may/profile-terawataru/actions/runs/47658380809) success（対象35f50e0、SQLite job146110011067 51/51、D1 local job146110011413 PASS）。登録snapshot・初回/同一session別request・再送・既存/削除済first session候補衝突・safe integer上限・counter欠落rollback、既存分析・archive/sweep・event回帰PASS。並行タブはSQLite論理referenceの24並行試験（実D1の同時HTTP負荷試験は06-2/07）。D1 local register 7 queries/15 read/14 written、20 events 20 queries/140 read/100 written、50 sessions/day×114 writes=5700/day参考（実測課金値ではない）。archive 2 queries/1178 read/121 written、sweep 4 queries/188 read/26 written。容量: 2,000/40,000 21,999,616B、5,000/100,000 55,083,008B、追加11,028 B/session、50/day×365 raw 201,257,301B＋日次2,469,888B＝203,727,189B（約203.7MB、250MBまで約46.3MB、alias/credential除外・7日実集計形状を複製）。前回202.6MB→203.7MB。次は06-1bのHTTP/Worker骨格、strict validation・fail-closed・fake repo。06-1aのローカル契約候補の試験完了。最終運用承認/P04/実環境空確認/実収集は未解除。main/staging/prod/実D1未変更。
+
+## 9. 06-1b Worker境界候補
+infra/telemetry/ を新設。既存infra/release/worker.ts・Cloudflare設定・静的候補は変更しない。worker.tsは明示的disabled・legal未承認・adapterなしの非deploy候補。handler/strict-json/validation/service/typesを分離し、DIでfake repo/limiter/trusted region/IP/config/clockを使用。same-origin/Fetch Metadata、route/method/query、Content-Type/encoding、実stream16KiB、strict UTF8、JSON重複key（escape後同一含む）・深さ32・未知key、UUID/time/release hash/registry・イベント組合せ・返却DTOを検証。IPは一時limiter keyのみ、raw visitorIdはSHA256化してからrepositoryへ、request digestは順序固定、server候補UUID。固定error/headers、no CORS、例外本文非公開、eligible false/kill switchをDB前に再評価。rateはscope別DI・cost引渡し、閾値は05-2候補。実limiter/Cloudflare region/IP adapterとactual D1 repository、release manifest binding、policyの実承認は後続。06-1cで局所試験・査読、06-2でlocal D1 HTTP。専用read-only CI追加。実環境へ配信しない。

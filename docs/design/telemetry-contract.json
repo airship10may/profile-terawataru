@@ -18,7 +18,8 @@
     "releaseGraceMaxMs": 86400000,
     "maxAnalysisDays": 31,
     "archiveGraceMs": 172800000,
-    "retentionBatchMax": 100
+    "retentionBatchMax": 100,
+    "jsonMaxDepth": 32
   },
   "commonEventFields": [
     "eventId",
@@ -191,5 +192,21 @@
       "arrivalMs": 4820,
       "rollMs": 380
     }
+  },
+  "rateLimitsProposed": {
+    "eligibility-ip": 30,
+    "session-ip": 10,
+    "session-visitor": 10,
+    "events-ip": 60,
+    "events-visitor": 60,
+    "event-count-ip": 240,
+    "event-count-visitor": 120,
+    "windowMs": 60000
+  },
+  "boundary": {
+    "origin": "configured exact origin; POST Origin required; Fetch Metadata same-origin when present",
+    "strictJson": true,
+    "defaultDisabled": true,
+    "actualAdapters": "not wired in 06-1b"
   }
 }

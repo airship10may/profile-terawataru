@@ -1,0 +1,22 @@
+name: Atelier telemetry boundary (local only)
+on:
+  push:
+    branches: ['feature/atelier-v2.0.0']
+    paths: ['infra/telemetry/**','tests/unit/telemetry-*.test.ts','docs/design/telemetry-*.json','.github/workflows/telemetry-boundary.yml']
+permissions:
+  contents: read
+jobs:
+  boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npx tsc -p infra/telemetry/tsconfig.json
+      - run: npx vitest run tests/unit/telemetry-boundary.test.ts
