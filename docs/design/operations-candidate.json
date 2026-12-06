@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "status": "NO_DEPLOY_CANDIDATE",
+  "workerEntrypoint": "not-wired",
+  "defaultEnvironment": {
+    "COLLECTION_ENABLED": "false",
+    "LEGAL_APPROVED": "false",
+    "MAINTENANCE_APPROVED": "false",
+    "COUNTRY_ALLOWLIST": ""
+  },
+  "cron": {
+    "expression": "*/5 * * * *",
+    "timezone": "UTC",
+    "deployed": false,
+    "archive": "one contiguous JST day per tick after 48h",
+    "receipt": "one batch per tick",
+    "raw": "daily or backlog; one bounded batch"
+  },
+  "bindings": {
+    "DB": "environment-specific; unset",
+    "rate": [
+      "RL_ELIGIBILITY_IP",
+      "RL_SESSION_IP",
+      "RL_SESSION_VISITOR",
+      "RL_EVENTS_IP",
+      "RL_EVENTS_VISITOR",
+      "RL_EVENT_COUNT_IP",
+      "RL_EVENT_COUNT_VISITOR"
+    ],
+    "usage": "unconfigured; no fabricated sample"
+  },
+  "roles": {
+    "public": "no management endpoint",
+    "scheduler": "read/write bound environment DB; separate approval",
+    "operator": "offline bootstrap/stop/resume/recovery; explicit approval",
+    "collector": "read-only account analytics and exact D1 capacity; no raw record access"
+  },
+  "gates": [
+    "verified complete account quota upper bound and observation watermark",
+    "actual free CPU and D1 query/read/write budget",
+    "region/legal/retention approval",
+    "explicit environment mapping and isolated recovery",
+    "no production or staging changes"
+  ]
+}
