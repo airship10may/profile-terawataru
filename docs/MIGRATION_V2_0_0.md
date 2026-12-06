@@ -1,5 +1,5 @@
 # Atelier v2.0.0 — 基盤更改・行動分析の計画
-Status: SET00 COMPLETE / SET01-1 APPROVED / SET01-2 APPROVED IN PRINCIPLE (domain name deferred) / SET01-3 DESIGNED / SET01-4 DESIGNED / SET01-5 READY
+Status: SET00 COMPLETE / SET01-1 APPROVED / SET01-2 APPROVED IN PRINCIPLE (domain name deferred) / SET01-3 DESIGNED / SET01-4 DESIGNED / SET01-5 DRAFT / user agreement pending
 Date: 2026-12-06 JST
 基準: [MIGRATION_00.md](MIGRATION_00.md) / Issue #4
 ## 目的と境界
@@ -17,7 +17,7 @@ Cloudflareへの配信基盤更改、Private repository化、来訪者カウン�
 | 07 | 統合検証 | 既存回帰＋API/DB/並行更新/重複/失敗/負荷/不正入力/プライバシー・復旧/実機 |
 | 08 | 本番切替 | 新URL確認、旧URL対応、承認、Private化の順序と影響確認 |
 | 09 | 運用 | ログ/監視、SQL分析、保持・削除、DBバックアップ/復旧、費用/上限、引継ぎ |
-## 観測要件（05で詳細化）
+## 観測要件（[01-5 要件案](MIGRATION_01_5.md)、05で詳細化）
 - M08: 初回の匿名ブラウザを重複なく計上し、足跡が上端に到達する演出で累計を表示する。ブラウザ単位の概算であり実人数ではない。API/DBの遅延・失敗は入室をブロックしない。
 - 来訪/再訪、展示表示、解説閲覧、外部リンククリック、展示滞在時間（推定）を区別。初期表示/遷移/案内背面・非可視/重複/離脱を05で定義。閲覧・クリックは実読了・外部サイト到達と同義ではない。
 - visitorsとvisitor_eventsの1:Nモデルを候補とし、展示ID/リンクID/イベントID/セッションID/時刻/必要時durationを記録。visitor_counterは集計方法を05で比較し採否を決める。固定展示別カラムを作らない。イベントの冪等キー、一意制約・原子的登録/加算、同時アクセス、リトライ・不達・bot/不正カウント対策を検討。
