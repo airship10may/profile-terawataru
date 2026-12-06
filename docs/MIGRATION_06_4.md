@@ -1,5 +1,5 @@
 # SET06-4 — 承認済みUIの製品統合
-Status: SET06-4a GUIDE CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
+Status: SET06-4a GUIDE QA PASS / SET06-4b READY / REAL COLLECTION BLOCKED
 ## 06-4a
 06-0改訂3・4の本人受入済み案内を実製品welcome.ts/welcome.css/public-site.jsonに反映。全幅下側固定（通常PC28px・中間/縦12px・低高横8px、safe-area優先）、背面自動scroll退避を廃止、spotlight位置のみ再計算。展示カードとの重複許容。コンパクトの2文は指定通り、既存5step/PC文言/step3〜5不変。SVG塗り三角12px、#244761、3px nudge/1.8s、reduced motion停止。native button全体tap/aria/focus/skip/Escape/最長文高さ維持。原稿の承認参照・content hash更新（30bb259426dcd6cee3c765fce916c7cf37e0fde4941d8b26818b74425be47bf2 → 26b49dbe9dda20b1c21f76fa126c061d47e5edf59b3af767d17a0724fa9b76a0）、registry ID全て不変。公開承認とは区別。
 既存E2E/public/compat/visualの旧上側退避・遮蔽なし・短文高さ上限を新仕様に合わせる。旧原本は変更せずvisual referenceに承認差分を独立指定、入口/その他画面の比較基準は維持。連続resize中のstep/底位置、実animationと軽減を追加。実機未検証。counter/Privacy/runtimeは06-4b/c/d。実環境・収集・main未変更。
@@ -7,3 +7,6 @@ Status: SET06-4a GUIDE CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
 初回Cloudflare static candidate run47663597718は原稿のv1.1.0凍結digest比較で停止（公開原稿自身のSHA照合・buildはPASS）。既存凍結gateを緩めず、no-deploy候補だけ明示--v2-guideで承認済み新digestを固定。旧asset inventory/全画像hash・同一ソースのPages/Cloudflare正規化比較は維持。旧凍結modeとprebuilt公開gateは不変。isolated release testの旧▷判定もSVGへ更新。
 
 初回通常CI run47663597758のE2Eは37/38、低高横向き844×390の対象がviewport外でスポットライトがhiddenになるため旧always-visible前提が失敗。背面自動scrollを復活させず、対象＋5pxがviewportと交差する場合のみ照射、完全に外なら暗幕のみという既存drawの挙動を受入条件に明示。E2E/public/compatは実対象座標と照射の一致を検証。案内カードは全条件で下側固定・操作継続。対象が画面外にある場合の照射は保証しない。
+
+## 06-4a 最終検証
+対象5c45054。通常CI [run47663894847](https://github.com/airship10may/profile-terawataru/actions/runs/47663894847) job146127405141 success: 型検査・242 unit・38 E2E（12 viewport連続切替/step保持、3px動きと軽減含む）・27 visual・隔離release・112展示/viewport・3browser×3画面・17file inventory PASS。Cloudflare static no-deploy [run47663894809](https://github.com/airship10may/profile-terawataru/actions/runs/47663894809) job146127405128 success: 新承認hash/17logical files(13exact/4normalized)/画像不変、112/112展示・16 viewport×5案内80状態・9互換性PASS。旧凍結/実配信gate不変更。06-4a初回のDB design47663597715、HTTP/D147663597717、boundary47663597742成功。公開原稿は指定2 mobileMessage以外不変、registry hash一致・ID全維持。QA artifact15993771665 SHA256 580d63ac3133b1f76287ded354ba8d71187ba2ae91ad7a1ac6df49a3f20c386f取得・照合済み、390×844の1/2step・844×390の3step目視確認。80状態のguide-layout.jsonで390×844高さ112px/下12px、320×568高さ130.88px/下12px、844×390高さ112px/下8px、1440×900下28px、step間高さ不変・scrollY=0を確認。低高横向きでは対象がviewport外の場合暗幕のみ。実機・支援技術の試験は後続。06-4bは入口counterとarrival/期限/roll/fallback。現時点でmain/staging/prod/実DB/実計測変更なし。
