@@ -1,5 +1,5 @@
 # Atelier v2.0.0 — 基盤更改・行動分析の計画
-Status: SET00 COMPLETE / SET01-1 APPROVED / SET01-2 APPROVED IN PRINCIPLE (domain name deferred) / SET01-3 DESIGNED / SET01-4 DESIGNED / SET01-5 APPROVED / SET01-6 PRIVACY APPROVED / retention proposal pending / SET01-7 DESIGNED / SET01-8 COMPLETE (design self-review) / SET02-1 INVENTORY COMPLETE / SET02-2 CONFIGURED / HTTP verification pending; conditional gates apply
+Status: SET00 COMPLETE / SET01-1 APPROVED / SET01-2 APPROVED IN PRINCIPLE (domain name deferred) / SET01-3 DESIGNED / SET01-4 DESIGNED / SET01-5 APPROVED / SET01-6 PRIVACY APPROVED / retention proposal pending / SET01-7 DESIGNED / SET01-8 COMPLETE (design self-review) / SET02-1 INVENTORY COMPLETE / SET02-2 CONFIGURED / HTTP verification pending / SET02-3 POC SUBMITTED; conditional gates apply
 Date: 2026-12-06 JST
 基準: [MIGRATION_00.md](MIGRATION_00.md) / Issue #4
 ## 目的と境界
@@ -27,4 +27,4 @@ Cloudflareへの配信基盤更改、Private repository化、来訪者カウン�
 - 旧github.ioのURLはPrivate化で継続できなくなる可能性。プラン/旧URL維持策/リダイレクトの可否を01で比較、新公開の検証後に08で切替。旧URL停止、Repository Private化、独自ドメイン購入、課金変更は明示承認を要する。Private化は既公開履歴の回収ではない。
 - 既存公開のSHA/tree・資材ハッシュを基準とし、未変更画面の回帰閾値を維持。追加テストは実データ・実ランタイムで再現。P0/P1未解消は公開不可。実機/独立査読等の未実施は明記。
 - APIは同一origin、認証・CORS/Origin制約・rate limit・入力スキーマ・SQLパラメータ・ログの最小化・秘密非公開を設計。公開カウンターは認証なしを想定するが管理/分析機能を公開しない。SQLでの分析は権限者のみ。
-- 方式は01で確定、セッション30分は初期基準。保持期間365日は提案、具体的な集計方法・本番URL・計測法令適用・権限/CLI実地検証は未決。02-1の棚卸し結果は[MIGRATION_02_1.md](MIGRATION_02_1.md)。02-2は初期化・Worker/Access構成済み、実HTTP認証検査は未完了。[MIGRATION_02_2.md](MIGRATION_02_2.md)参照。実資材配信は保護検証後のみ。CLI実行は02-3で別途確保。各gateを順守。01ではリソース作成、実装、デプロイ、Private化はしない。
+- 方式は01で確定、セッション30分は初期基準。保持期間365日は提案、具体的な集計方法・本番URL・計測法令適用・権限/CLI実地検証は未決。02-1の棚卸し結果は[MIGRATION_02_1.md](MIGRATION_02_1.md)。02-2は初期化・Worker/Access構成済み、実HTTP認証検査は未完了。[MIGRATION_02_2.md](MIGRATION_02_2.md)参照。実資材配信は保護検証後のみ。02-3の独立CLI PoCは[MIGRATION_02_3.md](MIGRATION_02_3.md)。結果待ち。各gateを順守。01ではリソース作成、実装、デプロイ、Private化はしない。

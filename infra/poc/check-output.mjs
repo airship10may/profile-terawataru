@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { target } from "./targets.mjs";
+const mode = process.argv[2];
+const root = ".cloudflare/output/v1";
+const config = JSON.parse(readFileSync(join(root,"config.json"),"utf8"));
+assert.equal(config.buildContext?.mode,mode,"recorded build mode");
+const jsonFiles = readdirSync(root,{recursive:true}).filter(p=>p.endsWith(".json")&&statSync(join(root,p)).isFile());
+const configs = jsonFiles.map(p=>readFileSync(join(root,p),"utf8")).join("\n");
+assert.ok(configs.includes(target(mode)),"target name not found in build metadata");
+assert.ok(!configs.includes(target(mode==="staging"?"prod":"staging")),"opposite target in build metadata");
+console.log(JSON.stringify({mode,target:target(mode),files:readdirSync(root,{recursive:true}).length}));
