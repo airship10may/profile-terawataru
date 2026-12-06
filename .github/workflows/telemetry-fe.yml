@@ -19,6 +19,6 @@ jobs:
           cache: npm
       - run: npm ci --no-audit --no-fund
       - run: npx tsc -p src/telemetry/tsconfig.json
-      - run: npx vitest run tests/unit/telemetry-transport.test.ts
+      - run: npx vitest run tests/unit/telemetry-transport.test.ts tests/unit/telemetry-coordinator.test.ts
       - run: npx playwright install chromium
       - run: node scripts/check-telemetry-storage.mjs

@@ -1,5 +1,5 @@
 # SET06-3 — FE計測基盤
-Status: SET06-3a STORAGE/TRANSPORT QA PASS / SET06-3b READY / REAL COLLECTION BLOCKED
+Status: SET06-3b COORDINATOR CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
 Date: 2026-12-06 JST
 ## 作業分割
 06-3a: storage + transport（今回）。06-3b: coordinator（eligibility, generation, session lifecycle, 40件queue/20件batch/2秒flush, stop/abort/跨tab再読込, pagehide keepalive）。06-3c: E01〜E07 observerとhook契約・可視時間・遷移/回帰、統合査読。06-4で既存controller/UIに接続。src/app/public-entry.tsはまだ変更しない。
@@ -13,3 +13,9 @@ Date: 2026-12-06 JST
 ## 06-3a 最終結果・引渡し
 [run47661371179](https://github.com/airship10may/profile-terawataru/actions/runs/47661371179) success、対象d627760、job146119425770。strict型検査・Vitest 28/28 PASS。Chromium実IDBの同一origin 2tab/24並行取得・停止永続化/再読込・別tab再許可時新ID/再読込なし同期・BC不可時のDB照合・破損/拒否fail-closed PASS。transport fake fetchで同一body再送、gate再評価、上限/timeout/429/503/abort、HTTP/応答異常、age・keepaliveを確認。前回06-2通常CI run47660514500成功確認。今回関連CI: Atelier Cloudflare static candidate (no deploy) 47661371221 in_progress; Atelier CI (no deploy) 47661371171 in_progress; Atelier telemetry frontend (local only) 47661371179 success; Atelier telemetry boundary (local only) 47661371497 success。未完了runは合格扱いしない。
 06-3bへ引渡す：実行世代（通知/stop/再許可/セッション切替）で非同期結果を無効化。eligibility前にIDを作らない、各POST/再送時に正本IDBを再読込し当該visitor一致を確認、停止失敗をUIに通知し現tab停止、通知欠損時の定期再読込、1inflight・queue上限/年齢・120秒以内の再送、セッション再確立、pagehide/bfcache・keepalive、counterは入口の一回目の確定値だけを渡す。E01〜07 observerは06-3c。現時点ではcoordinator/observer/controller/UI未接続のため実際の計測は開始しない。実機/全ブラウザ、公開法要件、実CF環境は後続。
+
+## 06-3b coordinator候補
+- default disabled、明示的にenabledかつbuild SHAが妥当な時だけstart。IDB読込→停止なら通信なし→eligibility→ID acquire→毎POST正本確認→session→active。実行世代とAbortControllerで古い結果・queue無効化。通知は即時失効、正本再読込、2秒tickで通知欠損補助（停止中も設定確認のみ）。保存失敗は当該tab停止/失敗状態、明示再許可のみ復帰。実サーバ到達済み処理は取消不可。
+- メモリqueue40（inflight含む）、batch20/16KiB、古い未送信破棄、2sまたは満杯、120s期限、1inflight。送信payloadは固定、各retry直前にIDB/世代/年齢/idleを照合。409で旧session/queue破棄、次実操作で再登録、未知障害は停止。通常idle30分、durationのみ2分猶予、受理済み非durationを確認できる場合のみ保守的に活動時刻更新。heartbeatなし。idle時はonSessionEnding hookで旧view確定機会、旧batch最大1回→再確立。送信中は旧queueを破棄する安全側の縮退（未達許容）。
+- counterは初回の成功値のみ、入口開始4.82s未満・入口閉鎖前。再確立/再許可で更新しない。停止で破棄。pagehideはinflightなし時のみ正本照合して最後のkeepalive一回、inflight中は中断/破棄。pageshowは世代更新、新session論理request（サーバ側canonical）。destroyでabort/timer/unsubscribe/storage close。非同期IDBがpagehideで完了しない場合は未送信許容。observer/controllerは06-3c/06-4。
+- fake fetch/IDB fixture、strict tsc。既存製品UI・公開Worker・実収集は未接続。追加検証後結果記録。

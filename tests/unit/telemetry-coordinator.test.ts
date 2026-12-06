@@ -1,0 +1,54 @@
+import {describe,it,expect,vi,afterEach} from 'vitest';
+import {createCoordinator,type CoordinatorOptions} from '../../src/telemetry/coordinator';
+import type {Preference,TelemetryStorage} from '../../src/telemetry/storage';
+import {createTransport,TransportError,type EventsRequest,type SessionRequest} from '../../src/telemetry/transport';
+const id=()=>crypto.randomUUID(),releaseId='a'.repeat(40);
+const wait=async(fn:()=>void)=>vi.waitFor(fn,{interval:1,timeout:1000});
+const pending:<T>()=>{promise:Promise<T>;resolve:(x:T)=>void} = <T>()=>{let resolve!:(x:T)=>void;const promise=new Promise<T>(r=>resolve=r);return {promise,resolve}};
+const disposers:(()=>void)[]=[];
+afterEach(()=>{for(const d of disposers.splice(0))d();vi.useRealTimers()});
+function fixture(opts:Partial<CoordinatorOptions>={}){
+ let pref:Preference={mode:'unset'},t=100000,wall=1000000;const listeners=new Set<()=>void>();
+ const read=vi.fn(async()=>structuredClone(pref));
+ const acquire=vi.fn(async()=>{if(pref.mode==='stopped')return null;if(!pref.visitorId)pref={mode:'allowed',visitorId:id()};return pref.visitorId!});
+ const setPreference=vi.fn(async(allow:boolean)=>{pref=allow?{mode:'allowed'}:{mode:'stopped'};for(const fn of listeners)fn()});
+ const storage:TelemetryStorage={read,acquire,setPreference,subscribe:fn=>{listeners.add(fn);return ()=>{listeners.delete(fn)}},close:vi.fn()};
+ const fetcher=vi.fn<typeof fetch>();
+ const response={sessionId:id(),totalRegistrations:128,newRegistration:true};
+ const calls:{path:string;body:SessionRequest|EventsRequest|undefined}[]=[];
+ fetcher.mockImplementation(async(path,init)=>{
+   const body=init?.body?JSON.parse(String(init.body)):undefined;calls.push({path:String(path),body});
+   if(String(path).endsWith('eligibility'))return Response.json({eligible:true});
+   if(String(path).endsWith('sessions'))return Response.json(response);
+   return Response.json({accepted:body.events.length,duplicates:0});
+ });
+ const transport=createTransport({fetcher,mono:()=>t,wall:()=>wall,sleep:async()=>{},random:()=>0});
+ const states:ReturnType<ReturnType<typeof createCoordinator>['snapshot']>[]=[];
+ const c=createCoordinator({enabled:true,releaseId,storage,transport,mono:()=>t,wall:()=>wall,onState:s=>states.push(s),...opts});
+ disposers.push(()=>c.destroy());
+ const change=(p:Preference,notify=true)=>{pref=p;if(notify)for(const fn of listeners)fn()};
+ const advance=(ms:number)=>{t+=ms;wall+=ms};
+ const active=async()=>{c.start();await wait(()=>expect(c.snapshot().status).toBe('active'));await new Promise(r=>setTimeout(r,0))};
+ const batchCalls=()=>calls.filter(c=>c.path.endsWith('events')).map(c=>c.body as EventsRequest);
+ return {c,storage,read,acquire,setPreference,fetcher,transport,calls,states,change,advance,active,batchCalls,response,pref:()=>pref};
+}
+describe('coordinator',()=>{
+ it('default disabled does not read storage or send',()=>{const f=fixture({enabled:false});f.c.start();expect(f.c.snapshot().status).toBe('unavailable');expect(f.read).not.toHaveBeenCalled();expect(f.fetcher).not.toHaveBeenCalled();expect(f.c.record({type:'enter'})).toBe(false)});
+ it('eligibility false never acquires an ID',async()=>{const f=fixture();f.fetcher.mockResolvedValueOnce(Response.json({eligible:false}));f.c.start();await wait(()=>expect(f.c.snapshot().status).toBe('unavailable'));expect(f.acquire).not.toHaveBeenCalled();expect(f.c.snapshot().counter).toBeNull()});
+ it('stopped preference skips even eligibility',async()=>{const f=fixture();f.change({mode:'stopped'},false);f.c.start();await wait(()=>expect(f.c.snapshot().status).toBe('stopped'));expect(f.fetcher).not.toHaveBeenCalled()});
+ it('publishes only first timely counter, no pre-registration events',async()=>{const f=fixture();f.c.start();expect(f.c.record({type:'enter'})).toBe(false);await wait(()=>expect(f.c.snapshot().status).toBe('active'));expect(f.c.snapshot().counter).toEqual(f.response);expect(f.calls.map(x=>x.path)).toEqual(['/api/v1/eligibility','/api/v1/sessions']);expect(f.batchCalls()).toEqual([])});
+ it.each(['deadline','entrance closed'])('late counter never appears (%s)',async why=>{const f=fixture();const gate=pending<Response>();f.fetcher.mockImplementationOnce(()=>gate.promise);f.c.start();await wait(()=>expect(f.fetcher).toHaveBeenCalledTimes(1));if(why==='deadline')f.advance(4820);else f.c.finishEntrance();gate.resolve(Response.json({eligible:true}));await wait(()=>expect(f.c.snapshot().status).toBe('active'));expect(f.c.snapshot().counter).toBeNull()});
+ it('queues and flushes within 20 per batch, uses new event IDs and one pageId',async()=>{const f=fixture();await f.active();for(let i=0;i<20;i++)expect(f.c.record({type:'enter'})).toBe(true);await wait(()=>expect(f.batchCalls().length).toBe(1));const e=f.batchCalls()[0]!.events;expect(e.length).toBe(20);expect(new Set(e.map(x=>x.eventId)).size).toBe(20);expect(new Set(e.map(x=>x.pageId)).size).toBe(1)});
+ it('keeps total queue at 40, never modifies in-flight, drops oldest pending',async()=>{const f=fixture();await f.active();const gate=pending<Response>();f.fetcher.mockImplementationOnce(()=>gate.promise);for(let i=0;i<20;i++)f.c.record({type:'link_click',linkId:'old'+i,source:'common'});await wait(()=>expect(f.fetcher).toHaveBeenCalledTimes(3));for(let i=0;i<30;i++)f.c.record({type:'link_click',linkId:'new'+i,source:'common'});const first=JSON.parse(String(f.fetcher.mock.calls[2]![1]?.body)) as EventsRequest;expect(first.events.map(e=>e.linkId)).toEqual(Array.from({length:20},(_,i)=>'old'+i));gate.resolve(Response.json({accepted:20,duplicates:0}));await wait(()=>expect(f.batchCalls().length).toBe(1));expect(f.batchCalls()[0]!.events.map(e=>e.linkId)).toEqual(Array.from({length:20},(_,i)=>'new'+(i+10)))});
+ it('expires old queued items and rejects arbitrary keys',async()=>{const f=fixture();await f.active();expect(f.c.record({type:'enter',url:'secret'} as never)).toBe(false);f.c.record({type:'enter'});f.advance(120001);f.c.flush();await new Promise(r=>setTimeout(r,10));expect(f.batchCalls()).toEqual([])});
+ it('never transmits after storage stop even without BroadcastChannel',async()=>{const f=fixture();await f.active();f.c.record({type:'enter'});f.change({mode:'stopped'},false);f.c.flush();await wait(()=>expect(f.c.snapshot().status).toBe('stopped'));expect(f.batchCalls()).toEqual([]);expect(f.c.record({type:'enter'})).toBe(false)});
+ it('stop aborts in-flight and clears counter, re-enable opens fresh session',async()=>{const f=fixture();await f.active();const old=f.pref();const gate=pending<Response>();f.fetcher.mockImplementationOnce(()=>gate.promise);f.c.record({type:'enter'});f.c.flush();await wait(()=>expect(f.fetcher).toHaveBeenCalledTimes(3));expect(await f.c.setPreference(false)).toBe(true);expect(f.fetcher.mock.calls[2]![1]?.signal?.aborted).toBe(true);gate.resolve(Response.json({accepted:1,duplicates:0}));expect(f.c.snapshot().status).toBe('stopped');expect(f.c.snapshot().counter).toBeNull();expect(await f.c.setPreference(true)).toBe(true);await wait(()=>expect(f.c.snapshot().status).toBe('active'));expect(f.pref()).not.toEqual(old);expect(f.c.snapshot().counter).toBeNull()});
+ it('late registration result after external stop cannot activate',async()=>{const f=fixture();const gate=pending<Response>();f.fetcher.mockImplementationOnce(async()=>Response.json({eligible:true})).mockImplementationOnce(()=>gate.promise);f.c.start();await wait(()=>expect(f.fetcher).toHaveBeenCalledTimes(2));f.change({mode:'stopped'});gate.resolve(Response.json(f.response));await wait(()=>expect(f.c.snapshot().status).toBe('stopped'));expect(f.c.snapshot().counter).toBeNull()});
+ it('persist failure stays stopped in this tab even after notification',async()=>{const f=fixture();await f.active();f.setPreference.mockRejectedValueOnce(Error('blocked'));expect(await f.c.setPreference(false)).toBe(false);expect(f.c.snapshot()).toMatchObject({status:'stopped',preferenceSaved:false,counter:null});f.change({mode:'allowed',visitorId:id()});expect(f.c.record({type:'enter'})).toBe(false);expect(f.c.snapshot().status).toBe('stopped')});
+ it('409 discards old queue; next actual activity opens a session, no replay',async()=>{const f=fixture();await f.active();f.fetcher.mockResolvedValueOnce(Response.json({error:'conflict'},{status:409}));f.c.record({type:'enter'});f.c.flush();await wait(()=>expect(f.c.snapshot().status).toBe('idle'));await new Promise(r=>setTimeout(r,0));const oldCount=f.fetcher.mock.calls.length;f.c.activity();await wait(()=>expect(f.c.snapshot().status).toBe('active'));expect(f.fetcher.mock.calls.length).toBe(oldCount+2);expect(f.batchCalls()).toEqual([])});
+ it('idle does not heartbeat; next activity renews, old normal events are not reassigned',async()=>{const f=fixture();await f.active();f.c.record({type:'enter'});f.advance(1800000);expect(f.c.record({type:'enter'})).toBe(false);expect(f.fetcher).toHaveBeenCalledTimes(2);f.c.activity();await wait(()=>expect(f.fetcher).toHaveBeenCalledTimes(4));await wait(()=>expect(f.c.snapshot().status).toBe('active'));expect(f.batchCalls()).toEqual([])});
+ it('pagehide sends one keepalive batch and pageshow starts fresh generation',async()=>{const f=fixture();await f.active();f.c.record({type:'enter'});f.c.pagehide();await wait(()=>expect(f.batchCalls().length).toBe(1));expect(f.fetcher.mock.calls[2]![1]?.keepalive).toBe(true);await new Promise(r=>setTimeout(r,5));expect(f.c.record({type:'enter'})).toBe(false);f.c.pageshow();await wait(()=>expect(f.c.snapshot().status).toBe('active'));expect(f.c.snapshot().counter).toBeNull()});
+ it('pagehide during in-flight aborts and sends no second request',async()=>{const f=fixture();await f.active();const gate=pending<Response>();f.fetcher.mockImplementationOnce(()=>gate.promise);f.c.record({type:'enter'});f.c.flush();await wait(()=>expect(f.fetcher).toHaveBeenCalledTimes(3));f.c.record({type:'enter'});f.c.pagehide();expect(f.fetcher.mock.calls[2]![1]?.signal?.aborted).toBe(true);expect(f.c.snapshot().status).toBe('suspended');gate.resolve(Response.json({accepted:1,duplicates:0}));await new Promise(r=>setTimeout(r,5));expect(f.fetcher).toHaveBeenCalledTimes(3)});
+ it('observer failures do not break active state',async()=>{const f=fixture({onState:()=>{throw Error('render')}});await f.active();expect(f.c.record({type:'enter'})).toBe(true)});
+ it('destroy aborts, unsubscribes and never dispatches afterward',async()=>{const f=fixture();await f.active();f.c.destroy();f.change({mode:'allowed',visitorId:id()});f.c.activity();expect(f.c.record({type:'enter'})).toBe(false);expect(f.storage.close).toHaveBeenCalled();expect(f.fetcher).toHaveBeenCalledTimes(2)});
+});
