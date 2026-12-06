@@ -43,7 +43,8 @@ const sizes=[[1440,900],[1024,768],[768,1024],[844,390],[390,844],[320,568],[360
 try{
   browser=await chromium.launch();
   for(const [width,height] of sizes){
-    const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce',deviceScaleFactor:1});const page=await context.newPage();const errors=[];
+    const context=await browser.newContext({viewport:{width,height},reducedMotion:'reduce',deviceScaleFactor:1});const page=await context.newPage();const errors=[],apiRequests=[];
+    page.on('request',r=>{if(new URL(r.url()).pathname.startsWith('/api/v1/'))apiRequests.push(r.url())});
     page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
     const address='http://127.0.0.1:'+server.address().port+base;
     await page.goto(address);await page.locator('#counter').waitFor({state:'attached'});check(await page.locator('#counter-digits').getAttribute('data-value')==='----','Default-disabled counter fabricated a value');await page.locator('#welcome').waitFor({state:'visible'});
@@ -171,6 +172,7 @@ try{
     if(width===390||width===1440||height===390)await page.screenshot({path:join(out,width+'x'+height+'-privacy.png')});
     await page.keyboard.press('Escape');check(await page.locator('#privacy-room').evaluate(el=>el===document.activeElement),'Privacy focus restoration');
     await page.reload();await page.waitForFunction(()=>document.querySelector('#base')?.inert===false&&document.querySelector('#entrance')?.hidden===true);check(await page.locator('#welcome').isHidden(),'Return visit guide repeated');
+    check(apiRequests.length===0,'Default-disabled production emitted API requests');
     check(!errors.length,'Browser errors: '+errors.join(', '));await context.close();
   }
   console.log('Actual production: '+report.length+'/'+(sizes.length*content.exhibits.length)+' exhibit/viewport checks PASS; metadata, assets, welcome, table, links, fixture exclusion');

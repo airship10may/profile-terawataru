@@ -1,8 +1,12 @@
 import {test,expect,type Page,type BrowserContext} from '@playwright/test';
-import {eventsInput,sessionInput} from '../../infra/telemetry/validation';
+import type * as Validation from '../../infra/telemetry/validation';
+import {createServer} from 'vite';
+import {readFileSync} from 'node:fs';
 import type {Registry} from '../../infra/telemetry/types';
 import type {EventsRequest,SessionRequest} from '../../src/telemetry/transport';
-import registry from '../../docs/design/telemetry-registry.json';
+const registry=JSON.parse(readFileSync(new URL('../../docs/design/telemetry-registry.json',import.meta.url),'utf8')) as Registry;
+let validation:typeof Validation;
+test.beforeAll(async()=>{const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false},appType:'custom'});try{validation=await server.ssrLoadModule('/infra/telemetry/validation.ts') as typeof Validation}finally{await server.close()}});
 const release='a'.repeat(40);
 async function mock(context:BrowserContext){
  const sessions:SessionRequest[]=[],batches:EventsRequest[]=[],errors:string[]=[];
@@ -16,11 +20,11 @@ async function mock(context:BrowserContext){
    try{
      if(url.pathname.endsWith('/eligibility')){await route.fulfill({json:{eligible}});return}
      if(url.pathname.endsWith('/sessions')){
-       const x=sessionInput(req.postDataJSON(),config,Date.now());sessions.push(x);
+       const x=validation.sessionInput(req.postDataJSON(),config,Date.now());sessions.push(x);
        const existing=ids.get(x.visitorId),sessionId=existing??crypto.randomUUID();if(!existing){ids.set(x.visitorId,sessionId);total++}
        await route.fulfill({json:{sessionId,totalRegistrations:total,newRegistration:!existing}});return;
      }
-     const x=eventsInput(req.postDataJSON(),config,Date.now());batches.push(x);
+     const x=validation.eventsInput(req.postDataJSON(),config,Date.now());batches.push(x);
      if(ids.get(x.visitorId)!==x.sessionId)throw Error('ownership');
      await route.fulfill({json:{accepted:x.events.length,duplicates:0}});
    }catch(e){errors.push(String(e));await route.fulfill({status:400,json:{error:'INVALID_REQUEST'}})}

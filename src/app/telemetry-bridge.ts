@@ -15,6 +15,7 @@ export function createTelemetryBridge(config:TelemetryConfig,initial:Exposure,on
    for(const fn of listeners){try{fn()}catch{}}
  }});
  async function read():Promise<PrivacyState>{
+   if(!runtime.snapshot().preferenceSaved)return 'save-failed';
    const preference=await store.read(),s=runtime.snapshot();
    if(!s.preferenceSaved)return 'save-failed';
    if(preference.mode==='stopped'||s.status==='stopped')return 'stopped';
