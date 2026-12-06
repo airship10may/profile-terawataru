@@ -53,33 +53,54 @@ duration_stats AS (
  FROM duration_rank GROUP BY exhibit_id
 ),
 origins AS (SELECT 'auto' id UNION ALL SELECT 'selected' UNION ALL SELECT 'resume'),
-metric_a(metric,dim,sub,val,den) AS MATERIALIZED (
+metric_0(metric,dim,sub,val,den) AS MATERIALIZED (
  SELECT 'sessions','','',COUNT(*),NULL FROM cohort_sessions
  UNION ALL SELECT 'unique_browsers','','',COUNT(DISTINCT visitor_key),NULL FROM cohort_sessions
  UNION ALL SELECT 'returning_sessions','','',COUNT(CASE WHEN visit_kind='returning' THEN 1 END),COUNT(*) FROM cohort_sessions
- UNION ALL SELECT 'returning_browsers','','',COUNT(DISTINCT CASE WHEN visit_kind='returning' THEN visitor_key END),COUNT(DISTINCT visitor_key) FROM cohort_sessions
+),
+metric_1(metric,dim,sub,val,den) AS MATERIALIZED (
+ SELECT 'returning_browsers','','',COUNT(DISTINCT CASE WHEN visit_kind='returning' THEN visitor_key END),COUNT(DISTINCT visitor_key) FROM cohort_sessions
  UNION ALL SELECT 'entry_rate','','',(SELECT COUNT(*) FROM entered),COUNT(*) FROM cohort_sessions
  UNION ALL SELECT 'exhibit_reach',id,'',reach,(SELECT COUNT(*) FROM entered) FROM exhibit_stats
- UNION ALL SELECT 'exhibit_views',id,'',views,NULL FROM exhibit_stats
+),
+metric_2(metric,dim,sub,val,den) AS MATERIALIZED (
+ SELECT 'exhibit_views',id,'',views,NULL FROM exhibit_stats
  UNION ALL SELECT 'detail_rate',id,'',details,viewers FROM exhibit_stats
  UNION ALL SELECT 'section_rate',s.exhibit_id,s.id,
  (SELECT COUNT(DISTINCT session_id) FROM valid WHERE event_type='section_open' AND exhibit_id=s.exhibit_id AND section_id=s.id),
  (SELECT details FROM exhibit_stats WHERE id=s.exhibit_id) FROM sections s
 ),
-metric_b(metric,dim,sub,val,den) AS MATERIALIZED (
+metric_3(metric,dim,sub,val,den) AS MATERIALIZED (
  SELECT 'link_clicks',l.id,l.source,COUNT(v.event_id),NULL FROM links l LEFT JOIN valid v ON v.event_type='link_click' AND v.link_id=l.id AND v.link_source=l.source GROUP BY l.id,l.source
  UNION ALL SELECT 'link_sessions',l.id,l.source,COUNT(DISTINCT v.session_id),NULL FROM links l LEFT JOIN valid v ON v.event_type='link_click' AND v.link_id=l.id AND v.link_source=l.source GROUP BY l.id,l.source
  UNION ALL SELECT 'duration_ms_sum',x.id,'',COALESCE(d.sum_ms,0),NULL FROM exhibit_stats x LEFT JOIN duration_stats d ON d.exhibit_id=x.id
- UNION ALL SELECT 'duration_samples',x.id,'',COALESCE(d.n,0),NULL FROM exhibit_stats x LEFT JOIN duration_stats d ON d.exhibit_id=x.id
+),
+metric_4(metric,dim,sub,val,den) AS MATERIALIZED (
+ SELECT 'duration_samples',x.id,'',COALESCE(d.n,0),NULL FROM exhibit_stats x LEFT JOIN duration_stats d ON d.exhibit_id=x.id
  UNION ALL SELECT 'duration_capped',x.id,'',COALESCE(d.capped,0),COALESCE(d.n,0) FROM exhibit_stats x LEFT JOIN duration_stats d ON d.exhibit_id=x.id
  UNION ALL SELECT 'duration_missing',x.id,'',x.views-COALESCE(d.n,0),x.views FROM exhibit_stats x LEFT JOIN duration_stats d ON d.exhibit_id=x.id
- UNION ALL SELECT 'duration_median_twice_ms',exhibit_id,'',median_twice,NULL FROM duration_stats
- UNION ALL SELECT 'view_origin',x.id,o.id,COUNT(v.event_id),NULL FROM exhibits x CROSS JOIN origins o LEFT JOIN valid v ON v.event_type='exhibit_view' AND v.exhibit_id=x.id AND v.display_origin=o.id GROUP BY x.id,o.id
 ),
-metric_c(metric,dim,sub,val,den) AS MATERIALIZED (
- SELECT 'orphan_events',event_type,'',COUNT(*),NULL FROM cohort WHERE valid=0 GROUP BY event_type
- UNION ALL SELECT 'activity_events',event_type,'',COUNT(*),NULL FROM context WHERE received_at_ms>=?1 AND received_at_ms<?2 AND valid=1 GROUP BY event_type
+metric_5(metric,dim,sub,val,den) AS MATERIALIZED (
+ SELECT 'duration_median_twice_ms',exhibit_id,'',median_twice,NULL FROM duration_stats
+ UNION ALL SELECT 'view_origin',x.id,o.id,COUNT(v.event_id),NULL FROM exhibits x CROSS JOIN origins o LEFT JOIN valid v ON v.event_type='exhibit_view' AND v.exhibit_id=x.id AND v.display_origin=o.id GROUP BY x.id,o.id
+ UNION ALL SELECT 'orphan_events',event_type,'',COUNT(*),NULL FROM cohort WHERE valid=0 GROUP BY event_type
+),
+metric_6(metric,dim,sub,val,den) AS MATERIALIZED (
+ SELECT 'activity_events',event_type,'',COUNT(*),NULL FROM context WHERE received_at_ms>=?1 AND received_at_ms<?2 AND valid=1 GROUP BY event_type
+),
+combined_0 AS MATERIALIZED (
+ SELECT * FROM metric_0
+ UNION ALL SELECT * FROM metric_1
+ UNION ALL SELECT * FROM metric_2
+),
+combined_1 AS MATERIALIZED (
+ SELECT * FROM metric_3
+ UNION ALL SELECT * FROM metric_4
+ UNION ALL SELECT * FROM metric_5
+),
+combined_2 AS MATERIALIZED (
+ SELECT * FROM metric_6
 )
-SELECT ?1,metric,dim,sub,val,den FROM metric_a
-UNION ALL SELECT ?1,metric,dim,sub,val,den FROM metric_b
-UNION ALL SELECT ?1,metric,dim,sub,val,den FROM metric_c;
+SELECT ?1,metric,dim,sub,val,den FROM combined_0
+UNION ALL SELECT ?1,metric,dim,sub,val,den FROM combined_1
+UNION ALL SELECT ?1,metric,dim,sub,val,den FROM combined_2;

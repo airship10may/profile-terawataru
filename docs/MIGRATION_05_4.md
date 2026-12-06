@@ -26,3 +26,5 @@ Basis: 01-5/01-6/05-1〜3、本人の50 sessions/dayを多い側の設計基準�
 
 ## Attempt 1
 run47648259401 SQLite PASS (旧D1 spikeのみ)。run47648547649 D1 local job146079068415 は既存登録/イベント試験PASS後、analyticsのcompound SELECT項数制約で停止。metric CTEを9項以下のmaterialized groupに分割し再試験。容量fixtureは50sessions/day×100 active days＋265 empty daysのarchiveを計測する形へ改善。実cloudへの変更なし。
+
+Attempt 2 run47648644957 D1 local job146079377199 still exceeded compound SELECT limit; further split every metric compound into at most 3 terms, combine in materialized groups. Local SQLite unit step passed. Re-run both.
