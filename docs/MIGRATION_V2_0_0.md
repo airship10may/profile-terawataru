@@ -1,9 +1,9 @@
 # Atelier v2.0.0 — 基盤更改・行動分析の計画
-Status: SET00 COMPLETE / SET01 READY
+Status: SET00 COMPLETE / SET01-1 APPROVED / SET01-2 DRAFT
 Date: 2026-12-06 JST
 基準: [MIGRATION_00.md](MIGRATION_00.md) / Issue #4
 ## 目的と境界
-Cloudflareへの配信基盤更改、Private repository化、来訪者カウンター、閲覧行動分析。v1.1.0の展示体験・既存機能・原稿・画像・静的配信を維持する。静的配信を主、APIを従とする。Workers Static Assets＋Workers＋D1を方式候補として01で確定。原稿/絵画/案内済み状態は現行の静的ファイル/localStorageのまま。CMS、ログイン、分析画面、R2、別DB、他アプリの移行は対象外。分析はまずSQLで行う。費用は原則無料、独自ドメイン・有料枠は別途合意。
+Cloudflareへの配信基盤更改、Private repository化、来訪者カウンター、閲覧行動分析。v1.1.0の展示体験・既存機能・原稿・画像・静的配信を維持する。静的配信を主、APIを従とする。Workers Static Assets＋Workers＋D1を01-1で採用決定。詳細は[MIGRATION_01_1.md](MIGRATION_01_1.md)。URL方針は[MIGRATION_01_2.md](MIGRATION_01_2.md)で合意する。原稿/絵画/案内済み状態は現行の静的ファイル/localStorageのまま。CMS、ログイン、分析画面、R2、別DB、他アプリの移行は対象外。分析はまずSQLで行う。費用は原則無料、独自ドメイン・有料枠は別途合意。
 ## 作業セット
 | SET | 内容 | 完了条件 |
 | --- | --- | --- |
