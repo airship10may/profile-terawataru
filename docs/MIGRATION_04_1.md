@@ -1,5 +1,5 @@
 # SET04-1 — CI/CD移行・固定化
-Status: LOCK FIXED / REPLAY CI PENDING
+Status: PASS
 Date: 2026-12-06 JST
 Basis: MIGRATION_01_4.md, MIGRATION_02_3.md, MIGRATION_03_4.md.
 ## 受入・境界
@@ -19,3 +19,6 @@ SET03完了。Staging active version 4be141a1-d838-47f2-8b7f-674b1f739df1。03-4
 
 ## lock取得実測
 run47641294906/job146056076185 success。両modeローカル routing PASS。公開npm lockの23 chunksを復号、SHA256 94fb2a0ef3667ec5c28f413480a858f052824d4ca6add1bc765155aafa872be1 一致。全依存のresolvedをregistry.npmjs.orgに限定、integrity存在確認。118 package records。infra/poc/package-lock.jsonに固定、以後はsha256検査とnpm ciのみ、lock自動生成・ログ全文出力を廃止。固定lockによるCIの再現確認は次run。prod/DB/Pages/main変更なし。
+
+## 固定lock再現検証
+run47641421791/job146056468813 completed success。lock hash OK、npm ci、target guard、両modeローカルrouting PASS。artifact15984615372（16680 bytes, sha256:fcaea15c4884a357584d59092051a90fb131602060003aa46349e98439085fb5）取得・ZIP内のprod output v1 configを確認。CLI --prebuilt/--no-provision/dry-runのhelp確認。通常CI run47641421746は別途確認。04-2へ。

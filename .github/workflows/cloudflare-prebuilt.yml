@@ -1,0 +1,76 @@
+name: Atelier immutable prebuilt candidates (no deploy)
+on:
+  push:
+    branches: ['feature/atelier-v2.0.0']
+    paths: ['infra/release/**','infra/poc/package-lock.json','scripts/prebuilt-static.mjs','scripts/check-prebuilt-http.mjs','.github/workflows/cloudflare-prebuilt.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prebuilt:
+    if: github.ref == 'refs/heads/feature/atelier-v2.0.0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.23.5'
+      - uses: actions/download-artifact@v4
+        with:
+          name: cloudflare-static-candidate
+          run-id: 47636919978
+          github-token: ${{ github.token }}
+          path: approved-static
+      - run: node scripts/deploy-staging-static.mjs
+      - name: Install frozen CLI toolchain
+        run: |
+          cp infra/poc/package.json infra/poc/package-lock.json infra/release/
+          cd infra/release
+          echo '94fb2a0ef3667ec5c28f413480a858f052824d4ca6add1bc765155aafa872be1  package-lock.json' | sha256sum -c -
+          npm ci --no-audit --no-fund
+          npx --no-install cf --version
+      - name: Assemble and verify both isolated prebuilt packages
+        shell: bash
+        run: |
+          set -euo pipefail
+          for mode in staging prod; do
+            rm -rf infra/release/.cloudflare/output
+            (cd infra/release && npx --no-install cf build --mode "$mode")
+            node scripts/prebuilt-static.mjs assemble "$mode"
+            node scripts/prebuilt-static.mjs negative "$mode"
+            node scripts/prebuilt-static.mjs verify "$mode"
+            # Preview the assembled output, not a new build. No Cloudflare credentials.
+            (cd infra/release && exec npx --no-install vite preview --mode "$mode" --host 127.0.0.1 --port 4181 --strictPort) > "/tmp/atelier-$mode-preview.log" 2>&1 &
+            pid=$!
+            trap 'kill "$pid" 2>/dev/null || true; cat "/tmp/atelier-$mode-preview.log"' EXIT
+            ready=false
+            for i in $(seq 1 30); do
+              if curl -fsS --max-time 2 http://127.0.0.1:4181/api/health >/dev/null; then ready=true; break; fi
+              if ! kill -0 "$pid" 2>/dev/null; then break; fi
+              sleep 1
+            done
+            test "$ready" = true
+            node scripts/check-prebuilt-http.mjs "$mode"
+            kill "$pid" 2>/dev/null || true
+            wait "$pid" 2>/dev/null || true
+            trap - EXIT
+            node scripts/prebuilt-static.mjs verify "$mode"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atelier-prebuilt-staging
+          path: prebuilt-release/staging/
+          include-hidden-files: true
+          retention-days: 3
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: atelier-prebuilt-production-unpublished
+          path: prebuilt-release/prod/
+          include-hidden-files: true
+          retention-days: 3
+          if-no-files-found: error
