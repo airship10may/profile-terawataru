@@ -1,5 +1,5 @@
 # SET02-3 — CLI・構成分離PoC
-Status: POC attempts 1–2 partial PASS / preview FAIL (root cause identified) / attempt 3 submitted
+Status: LOCAL POC PASS / remote isolation and Access tests pending / SET02-4 decision ready
 Date: 2026-12-06 JST
 - 02-2のAccess設定readback成功、本人認証・未認証実HTTP・Static Assetsの保護は未検証。実原稿の配信不可。
 - 作業コンテナでNode22.16.0/npm10.9.2、cf未導入、npm view cf version EAI_AGAIN、staging curl DNS失敗を再実測。CLIはGitHub Actionsで実行する。
@@ -14,3 +14,8 @@ Run 47632305079 / job 146027407779 / SHA c92ab24c90d3d931e4b84fefba2bcd715a43617
 
 ## Attempt 2 (2026-12-06)
 Run 47632716793 / job 146028701750 / SHA 3f9e042309a845ba5a9399cab56b8c9fe8f77ef7。インストール、target guard、staging buildまで成功。preview --mode指定後もHTTP500。詳細ログで MiniflareCoreError ERR_RUNTIME_FAILURE、workerdがcompatibility date 2026-12-06を要求されたが対応上限は2026-11-26と明示。根因は互換性日付とローカルruntimeの不整合。前回のmode未指定は修正維持するが、単独では解決しなかった。artifact 15980104313 (15976 bytes, digest 8bee1a5bbeb500450ea9cdd3951be7cc447070bb76c6c899cd1b46d6c6a3cee4)。PoCのcompatibilityDateを2026-11-26へ固定。テスト条件・期待値の緩和なし。production mode・両環境の実HTTPルーティングの再試験が必要。Cloudflare実リソースの変更なし。現行CIの完了は別途確認。
+
+## Attempt 3 (2026-12-06)
+Run [47633008291](https://github.com/airship10may/profile-terawataru/actions/runs/47633008291), job 146029634342, SHA 1a95faef017c5f81a61f1c5b764c5f60bf69533a, conclusion success. cf 1.0.0-rc.7 / plugin 2.0.0-rc.3 / Vite8.4.1 / Node22.23.5、compatibilityDate 2026-11-26。target guard PASS、staging/prod build mode・target guard PASS（各10 entries）、両モードのroot HTML・静的テキスト・API JSON・未知API404をlocalhostでPASS。artifact 15980282753, 14443 bytes, sha256:d18a771752374a58e831aa506f16dfe9304815c9e08f565890e71650ba5d3926, 未期限切れ。job logとartifact metadata読取済み、ZIP内部の再検査/lock固定は未実施。既存qa:releaseは別runであり完了を推定しない。ActionのNode20 deprecation警告あり、SET04で対応版確認。prebuilt deployのhelp確認のみ、実デプロイは未検証。
+## Gate判定
+02-3のローカルCLI/構成/ルーティングPoCはPASS。実リソースの権限境界、Static AssetsのAccess保護、本人認証、CI Service Auth、実prebuilt昇格はNOT RUN。作業コンテナからstaging 3 pathを匿名curl再試行、DNS解決不能でHTTP未取得。実原稿配置禁止とprod credential非保持を継承。02-4はドメイン名・費用・購入判断の独立工程として進行可。ただし02-5全体完了/03配信はAccess等の残gateを満たしてから。D1の実作成・環境別binding負試験は05で実施する案、02-3で未実施と明示。Cloudflare/main/Pages変更なし。
