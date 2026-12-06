@@ -1,5 +1,5 @@
 # SET04-3 — Staging prebuilt昇格・復旧実証
-Status: OWNER APPROVED / ONE-TIME MIGRATION TRIAL SUBMITTED
+Status: CLI PREBUILT REMOTE PASS / ROLLBACK PASS / AUTHENTICATED REGRESSION AND ISOLATION GATES REMAIN
 Date: 2026-12-06 JST
 - 04-2の合格済み候補を使用。Cloudflare GETでworker1件、staging active v3 4be141a1-d838-47f2-8b7f-674b1f739df1 100%、旧v2 eace60bd-82ce-49ec-8fb6-93a395ffbb33、Access worker destination一致、workers.dev enabled/previews false、D1 0を確認。
 - MCP管理経路でPOST deployments (strategy percentage, 100%) によりv3→v2→v3。before deployment 63f9744d-a8a8-4bd6-8cc4-d6957774540e / rollback 570f28cc-2b54-4c3f-9489-5d7585db23e7 / restore 3a96ef78-ec24-47e8-aacb-3630b49e315b。各切替のactive versionをGET照合、Access/route/D1 readback維持。finallyでv3復帰。C06 control plane PASS、切替中のHTTP・DB復旧は未検証。復帰後匿名HTTPを再試験。
@@ -21,3 +21,6 @@ Attempt 4 run47643646326/job146063521938 failure: 事前匿名40/40 PASS、versi
 
 ## Attempt 5 — CLI upload PASS, activation rolled back
 run47643805694/job146064040858 (SHA 8124eb5f1abd7a19cc7f63029a538fd8798e4d0f) failure overall: cf deploy --prebuilt --no-provision --force により version4 738a92cb-8214-4361-b4ee-fe500846534c が生成され、active切替後のreadbackで html_handling=undefined を期待auto-trailing-slashとの不一致として検知。自動復旧v3 PASS。管理APIにより v4 source=cf_cli、binding空、compatibilityDate/routing/headers一致、html_handlingのみ省略、raw_headers順序差を確認。公式 https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/ および https://developers.cloudflare.com/workers/static-assets/routing/static-site-generation/ で省略時の既定値 auto-trailing-slash を確認。未知値やnullは許容せず、undefinedのみ既定値として評価する。追加forceや新version uploadは行わず、既知v4のruntime/既知version一覧/active v3/route/固定prebuiltを再照合して100% activationし事後匿名試験、異常時v3へ復帰。forceコードは現行branchから除去。結果未確定。
+
+## Attempt 6 — PASS
+run47644004720 verify/job146064643258, promote/job146064692933 completed success。固定prebuilt22 files照合、事前匿名40/40、version4 738a92cb-8214-4361-b4ee-fe500846534c の既定値正規化・runtime照合、既存versionの100% activation、事後匿名40/40、独立再試験40/40 PASS（合計120/120）。新規アップロード・forceなし。管理MCP readbackでv4 active 100%、last_deployed_from=cf_cli、Worker1件、Access destination一致・email allow policy1件、workers.dev true/previews false、binding空・D1 0・custom domain 0。CLI実配信とAPI rollback/restoreの管理プレーン、外部匿名試験をPASS。新規v4の認証済み全資材hash/E2E、CLI通常昇格（forceなしの新規upload）、token権限境界/DB誤binding負試験は未実施、04-4/05/07のgateとして継承。今回forceはattempt5一度のみ。one-shot workflowを退役し、現行branchに資格情報参照・自動昇格triggerを残さない。以前のrunの再実行可能性に備え短期token失効/Environment secret削除を本人に依頼（未確認）。通常匿名検査の既定versionをv4へ更新。main/Pages/DNS/prod/DB未変更。04-4へ。

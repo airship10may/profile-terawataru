@@ -17,7 +17,7 @@ try{
   origin=u.origin;
 }catch{console.error('BLOCKED: invalid staging origin');process.exit(2)}
 const preview=new URL(origin);
-const version=process.env.ATELIER_STAGING_VERSION||'4be141a1-d838-47f2-8b7f-674b1f739df1';
+const version=process.env.ATELIER_STAGING_VERSION||'738a92cb-8214-4361-b4ee-fe500846534c';
 assert.match(version,/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
 preview.hostname=version.slice(0,8)+'-'+preview.hostname;
 const index=manifest.files.find(f=>f.path==='index.html');
