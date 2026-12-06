@@ -38,6 +38,7 @@ for(const [width,height] of sizes){
     await applyMobileReference(baseline);
     await baseline.evaluate(()=>(window as unknown as {show:(s:string)=>void}).show('entrance'));
     await page.goto('./');await expect(page.locator('#enter')).toBeVisible();
+    await page.locator('#privacy-room').evaluate(el=>el.style.display='none');
     await Promise.all([freezeEntrance(baseline),freezeEntrance(page)]);
     for(const state of ['entrance','welcome'] as const){
       if(state==='welcome'){

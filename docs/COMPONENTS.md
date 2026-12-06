@@ -15,6 +15,7 @@
 | ExhibitNavigation | index、count | prev/next | 44pxボタン、中央SVG、端無効、現在位置。PC下部中央・モバイル中間 |
 | ExhibitDetailDialog | exhibit、sections、links | close | 固定位置・内部スクロール・折りたたみ・外側クリック・Escape・閉じる。操作元へ復帰 |
 | ExternalLinksDialog | links | close | 有効な共通外部リンクのみ。展示位置不変 |
+| PrivacyDialog | preference状態、停止設定の保存結果 | close、setAllowed | 展示室左下の盾＋Privacy（透明背景）、既存紙面、2 disclosure初期閉、設定の非同期保存・失敗通知、フォーカス復帰。ID/API生成なし、計測可否と設定を区別 | 
 | GuideReplay | 表示状態 | openWelcome | 初回案内の再表示 |
 | ModalController | activeLayer、opener | open/close | レイヤーの排他、背景非活性、フォーカス制御と復帰。閉じるイベントを統合 |
 | StorageAdapter | versioned key | read/save | フラグのみ、例外を吸収、他のサイトや展示データと分離 |

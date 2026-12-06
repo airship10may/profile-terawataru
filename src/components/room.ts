@@ -7,7 +7,7 @@ import { createFooter } from './footer';
 import { element } from './dom';
 
 export interface RoomEvents {
-  onPrev(): void; onNext(): void; onDetail(): void; onLinks(): void; onGuide(): void;
+  onPrev(): void; onNext(): void; onDetail(): void; onLinks(): void; onGuide(): void; onPrivacy(): void;
 }
 export interface RoomView {
   exhibit: ExhibitSummary; number: string; position: string; canPrev: boolean; canNext: boolean;
@@ -21,7 +21,7 @@ export function createRoom(appearance: RoomAppearance, initial: RoomView, events
   const caption = createCaption(events.onDetail, titles);
   const navigation = createNavigation(events.onPrev, events.onNext);
   display.append(artwork.node, navigation.node, caption.node);
-  const footer = createFooter(events.onGuide, fixtureLabel);
+  const footer = createFooter(events.onGuide, events.onPrivacy, fixtureLabel);
   const header=createHeader(appearance, events.onLinks);
   base.append(header.node, display, footer.node);
   node.append(base);
@@ -30,5 +30,5 @@ export function createRoom(appearance: RoomAppearance, initial: RoomView, events
     navigation.update(view.position, view.canPrev, view.canNext);
   }
   update(initial);
-  return { node, base, spotlightTargets:{caption:caption.node,navigation:navigation.node}, detailTrigger: caption.detail, guideTrigger: footer.guide, linkTrigger:header.links, update, destroy: navigation.destroy };
+  return { node, base, spotlightTargets:{caption:caption.node,navigation:navigation.node}, detailTrigger: caption.detail, guideTrigger: footer.guide, privacyTrigger:footer.privacy, linkTrigger:header.links, update, destroy: navigation.destroy };
 }

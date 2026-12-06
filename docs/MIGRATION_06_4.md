@@ -1,5 +1,5 @@
 # SET06-4 — 承認済みUIの製品統合
-Status: SET06-4b COUNTER QA PASS / SET06-4c READY / REAL COLLECTION BLOCKED
+Status: SET06-4c PRIVACY CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
 ## 06-4a
 06-0改訂3・4の本人受入済み案内を実製品welcome.ts/welcome.css/public-site.jsonに反映。全幅下側固定（通常PC28px・中間/縦12px・低高横8px、safe-area優先）、背面自動scroll退避を廃止、spotlight位置のみ再計算。展示カードとの重複許容。コンパクトの2文は指定通り、既存5step/PC文言/step3〜5不変。SVG塗り三角12px、#244761、3px nudge/1.8s、reduced motion停止。native button全体tap/aria/focus/skip/Escape/最長文高さ維持。原稿の承認参照・content hash更新（30bb259426dcd6cee3c765fce916c7cf37e0fde4941d8b26818b74425be47bf2 → 26b49dbe9dda20b1c21f76fa126c061d47e5edf59b3af767d17a0724fa9b76a0）、registry ID全て不変。公開承認とは区別。
 既存E2E/public/compat/visualの旧上側退避・遮蔽なし・短文高さ上限を新仕様に合わせる。旧原本は変更せずvisual referenceに承認差分を独立指定、入口/その他画面の比較基準は維持。連続resize中のstep/底位置、実animationと軽減を追加。実機未検証。counter/Privacy/runtimeは06-4b/c/d。実環境・収集・main未変更。
@@ -15,3 +15,6 @@ Status: SET06-4b COUNTER QA PASS / SET06-4c READY / REAL COLLECTION BLOCKED
 
 ## 06-4b 検証記録
 対象6f03f98。Cloudflare static候補 [run47665016366](https://github.com/airship10may/profile-terawataru/actions/runs/47665016366) success、242 unit/112実製品展示・viewport/3ブラウザ×3画面/17 logical files parity（13 exact/4 normalized）PASS。全既存画像維持、通常配信候補は実収集OFF・欠測----。FE [run47665016389](https://github.com/airship10may/profile-terawataru/actions/runs/47665016389) success、71/71、実Chromium IndexedDB 2tab/24並行回帰PASS。通常CI run47665016344 success、  49 passed (37.1s);   27 passed (36.3s)。通常CIには合成receiptの6画面/桁上がり/ロール実移動/遅延/無効/停止/軽減・既存画面回帰を含む。06-4bのローカル検証完了。06-4cへ引渡す。 実機、実API接続、正式収集/法令承認は未完。main/staging/prod/実DB変更なし。
+
+## 06-4c 実装候補
+承認済み改訂4の展示室左下Privacy（盾、#91b7d6、transparent、44px操作面）をfooterに追加。入口に導線なし。排他的state privacy、既存paper dialog/focus trap/Escape/外側閉鎖/操作元復帰を再利用。2 disclosureのみ・再開時閉・削除問い合わせ独立項目なし。内容は承認済みモックの条件付き保持案（予定と明記）、停止と既存記録削除を区別。preference-only adapterで開封時に初めて既存IDBを読み、停止・再許可を実際に保存（ID生成/acquireなし・API通信なし）。計測基盤未接続なので未停止でも「計測できません」、再許可しても許可条件と実装ゲート解除までは計測しない。保存失敗を明示、再操作可能。別tab通知再読込・閉鎖中の遅延結果を無効化。06-4dでruntime-backed portへ置換し、実表示と停止を結合。歴史的visual比較は新規導線だけ一時除外、専用E2E・製品ビルドでPrivacy追加検証。公開収集・実DB・デプロイ未変更。

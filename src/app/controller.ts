@@ -4,6 +4,8 @@ import { createEntrance } from '../components/entrance';
 import { createWelcome } from '../components/welcome';
 import { createExhibitDetail } from '../components/exhibit-detail';
 import { createExternalLinks } from '../components/external-links';
+import { createPrivacy,type PrivacyState } from '../components/privacy';
+import { createPrivacyPreference,type PrivacyPort } from './privacy-preference';
 import { displayNumber } from './display-number';
 import { initialState,transition,type Action } from './state';
 import { createLayerFocus } from './layer-focus';
@@ -12,7 +14,7 @@ import type { WelcomeStorage } from './storage';
 export interface AtelierInput {
   appearance:RoomAppearance; exhibits:readonly Exhibit[]; links:readonly ExternalLink[];
   welcomeName:string; welcomeSteps:readonly WelcomeStep[]; storage:WelcomeStorage;
-  fixtureLabel?:string;
+  fixtureLabel?:string; privacy?:PrivacyPort;
 }
 // 状態変更と画面更新を統括する。各レイヤーの表示と操作復帰はここで統括する。
 export function mountAtelier(root:HTMLElement,input:AtelierInput){
@@ -31,13 +33,34 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
   const close=()=>dispatch({type:'close-dialog'});
   const detail=createExhibitDetail(close);
   const links=createExternalLinks(close);
+  const preference=input.privacy??createPrivacyPreference();
+  let privacyVersion=0,privacyBusy=false,disposed=false,privacyState:PrivacyState='unavailable';
+  const privacy=createPrivacy(close,()=>{void changePrivacy()});
+  async function refreshPrivacy(){
+    if(disposed||state.screen!=='privacy'||privacyBusy)return;
+    const version=++privacyVersion;
+    try{const next=await preference.read();if(!disposed&&version===privacyVersion&&state.screen==='privacy'){privacyState=next;privacy.update(next);}}
+    catch{if(!disposed&&version===privacyVersion&&state.screen==='privacy'){privacyState='unavailable';privacy.update(privacyState);}}
+  }
+  async function changePrivacy(){
+    if(disposed||state.screen!=='privacy'||privacyBusy)return;
+    const allow=privacyState==='stopped';
+    privacyBusy=true;++privacyVersion;privacy.update('saving');
+    try{
+      const next=await preference.setAllowed(allow);
+      if(!disposed){privacyState=next;privacy.update(next);}
+    }catch{if(!disposed){privacyState='save-failed';privacy.update(privacyState);}}
+    finally{privacyBusy=false;}
+  }
+  const unsubscribePrivacy=preference.subscribe(()=>{void refreshPrivacy()});
   const room=createRoom(input.appearance,view(),{
     onPrev:()=>dispatch({type:'move',delta:-1}),onNext:()=>dispatch({type:'move',delta:1}),
     onDetail:()=>dispatch({type:'open-detail'}),
     onLinks:()=>dispatch({type:'open-links'}),
     onGuide:()=>dispatch({type:'replay-guide'}),
+    onPrivacy:()=>dispatch({type:'open-privacy'}),
   },input.fixtureLabel,input.exhibits.map(exhibit=>exhibit.title));
-  room.node.append(entrance.node,welcome.node,detail.node,links.node);root.replaceChildren(room.node);
+  room.node.append(entrance.node,welcome.node,detail.node,links.node,privacy.node);root.replaceChildren(room.node);
   const focus=createLayerFocus(room.base);
   let restore:HTMLElement=room.detailTrigger;
   // フェード中は表示だけ準備する。状態・フォーカス・保存は入室完了まで変更しない。
@@ -57,14 +80,18 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
     if(action.type==='replay-guide')restore=room.guideTrigger;
     if(action.type==='open-detail')restore=room.detailTrigger;
     if(action.type==='open-links')restore=room.linkTrigger;
+    if(action.type==='open-privacy')restore=room.privacyTrigger;
     if(previous.screen==='entrance')entrance.stop();
     entrance.node.hidden=next.screen!=='entrance';
     welcome.node.hidden=next.screen!=='welcome';welcome.node.inert=false;
-    detail.node.hidden=next.screen!=='detail';links.node.hidden=next.screen!=='links';
+    detail.node.hidden=next.screen!=='detail';links.node.hidden=next.screen!=='links';privacy.node.hidden=next.screen!=='privacy';
+    if(previous.screen==='privacy')++privacyVersion;
     if(next.screen==='detail'){
       detail.update(input.exhibits[next.index]!);focus.open(detail.node,detail.close,close);
     }else if(next.screen==='links'){
       links.update(input.links);focus.open(links.node,links.close,close);
+    }else if(next.screen==='privacy'){
+      privacy.reset();privacy.update(privacyBusy?'saving':'checking');focus.open(privacy.node,privacy.close,close);void refreshPrivacy();
     }else if(next.screen==='welcome'){
       if(previous.screen!=='welcome')focus.open(welcome.node,welcome.advance,finish);
       const step=input.welcomeSteps[next.step]!;
@@ -73,5 +100,5 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
   }
   // 初期DOMを配置してから演出を開始し、表示される前に背景を非活性にする。
   entrance.start();focus.open(entrance.node,entrance.enter,entrance.skip);
-  return {setCounter:entrance.setCounter,destroy(){entrance.stop();focus.close();welcome.stop();room.destroy();root.replaceChildren();}};
+  return {setCounter:entrance.setCounter,destroy(){disposed=true;++privacyVersion;unsubscribePrivacy();preference.close();entrance.stop();focus.close();welcome.stop();room.destroy();root.replaceChildren();}};
 }

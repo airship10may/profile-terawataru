@@ -112,7 +112,7 @@ try{
         const layout=await page.evaluate(()=>{
           const selectors=['.sign','.art','.nav','.caption-panel','.foot'];
           const boxes=selectors.map(s=>{const r=document.querySelector(s).getBoundingClientRect();return {s,top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height};});
-          const controls=['#connect','#prev','#next','#detail','#guide'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return {s,height:r.height,width:r.width};});
+          const controls=['#connect','#prev','#next','#detail','#guide','#privacy-room'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return {s,height:r.height,width:r.width};});
           return {boxes,controls,documentHeight:document.documentElement.scrollHeight,visibleHeight:window.visualViewport?.height??innerHeight,scrollY:window.scrollY};
         });
         mobileReport.push({width,height,id:e.id,...layout});
@@ -163,7 +163,14 @@ try{
     check((await page.locator('#linkLayer a').allTextContents()).every(s=>s==='開く'),'LINK action text mismatch');
     check(JSON.stringify(await page.locator('#linkLayer .link-mark').evaluateAll(nodes=>nodes.map(n=>n.dataset.icon)))===JSON.stringify(content.links.filter(l=>l.icon).map(l=>l.icon)),'LINK icon mismatch');
     check(await page.locator('#linkLayer .link-mark svg[aria-hidden="true"]').count()===content.links.filter(l=>l.icon).length,'LINK icon missing');
-    await page.keyboard.press('Escape');await page.reload();await page.waitForFunction(()=>document.querySelector('#base')?.inert===false&&document.querySelector('#entrance')?.hidden===true);check(await page.locator('#welcome').isHidden(),'Return visit guide repeated');
+    await page.keyboard.press('Escape');
+    check(await page.locator('#entrance #privacy-room').count()===0,'Privacy in entrance');
+    await page.locator('#privacy-room').click();await page.waitForFunction(()=>document.querySelector('#privacy-status')?.textContent==='計測できません');
+    check(await page.locator('#privacy details').count()===2,'Privacy disclosures');
+    check(await page.locator('#privacy details[open]').count()===0,'Privacy initially expanded');
+    if(width===390||width===1440||height===390)await page.screenshot({path:join(out,width+'x'+height+'-privacy.png')});
+    await page.keyboard.press('Escape');check(await page.locator('#privacy-room').evaluate(el=>el===document.activeElement),'Privacy focus restoration');
+    await page.reload();await page.waitForFunction(()=>document.querySelector('#base')?.inert===false&&document.querySelector('#entrance')?.hidden===true);check(await page.locator('#welcome').isHidden(),'Return visit guide repeated');
     check(!errors.length,'Browser errors: '+errors.join(', '));await context.close();
   }
   console.log('Actual production: '+report.length+'/'+(sizes.length*content.exhibits.length)+' exhibit/viewport checks PASS; metadata, assets, welcome, table, links, fixture exclusion');

@@ -32,6 +32,9 @@ for (const [width,height] of sizes) {
       await info.attach('historical-04c6',{body:await baseline.screenshot({animations:'disabled',fullPage:true}),contentType:'image/png'});
       await applyMobileReference(baseline);await settle(baseline);
     }
+    // Compare frozen layout without the intentionally added Privacy trigger.
+    await info.attach('room-v2-privacy',{body:await page.screenshot(),contentType:'image/png'});
+    await page.locator('#privacy-room').evaluate(el=>el.style.display='none');
     const [br, cr] = await Promise.all([rects(baseline),rects(page)]);
     const delta = Math.max(...selectors.flatMap(s => br[s].map((v,i) => Math.abs(v-cr[s][i]))));
     const a = await baseline.screenshot({animations:'disabled'}); const b = await page.screenshot({animations:'disabled'});

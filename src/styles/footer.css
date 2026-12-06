@@ -15,3 +15,10 @@
 .foot button {max-width:100%;margin-left:auto;overflow-wrap:anywhere;}
 
 @media (max-width:480px) and (orientation:portrait) { .foot { padding-top: 2px; } }
+
+/* SET06-4c: only text and shield; the exhibition wall stays visible. */
+.foot-left{display:inline-flex;align-items:center;min-width:0;gap:8px}
+.foot .privacy-trigger{display:inline-flex;align-items:center;gap:7px;margin-left:-6px;margin-right:auto;min-height:44px;padding:8px 6px;color:#91b7d6;background:transparent;border:0;border-radius:2px;letter-spacing:.025em;font-size:12px;white-space:nowrap}
+.privacy-trigger svg{flex:none}
+.fixture-footer-label{min-width:0;overflow-wrap:anywhere}
+@media(max-width:480px){.fixture-footer-label{font-size:9px;letter-spacing:0}.foot-left{gap:4px}}

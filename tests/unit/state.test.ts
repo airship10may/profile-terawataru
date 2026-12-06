@@ -27,3 +27,11 @@ it('detail and links are exclusive and retain index',()=>{
   expect(transition(enter,{type:'open-detail'},limits)).toBe(enter);
   expect(transition(s,{type:'close-dialog'},limits)).toBe(s);
 });
+
+it('privacy is room-only, mutually exclusive, and retains current exhibit',()=>{
+ const s=transition(room,{type:'move',delta:1},limits),p=transition(s,{type:'open-privacy'},limits);
+ expect(p).toMatchObject({screen:'privacy',index:1});
+ for(const action of [{type:'open-detail'},{type:'open-links'},{type:'open-privacy'},{type:'move',delta:1},{type:'replay-guide'}] as const)expect(transition(p,action,limits)).toBe(p);
+ for(const screen of [initialState,enter,transition(s,{type:'open-detail'},limits),transition(s,{type:'open-links'},limits)])expect(transition(screen,{type:'open-privacy'},limits)).toBe(screen);
+ expect(transition(p,{type:'close-dialog'},limits)).toEqual(s);
+});

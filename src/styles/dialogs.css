@@ -49,3 +49,16 @@
 .related-link-list li {padding-block:4px;}
 .related-link-list a {text-underline-offset:3px;}
 .related-link-note {display:block;color:#5a626a;}
+
+/* SET06-4c: existing paper dialog, independent preference state. */
+.privacy-paper .privacy-settings{border-block:1px solid #a7a69c;padding:12px 0 14px;margin:0 0 18px}
+.privacy-paper .privacy-settings h3{margin:0 0 6px}
+.privacy-paper .privacy-settings p{margin:10px 0 0;font-size:13px;color:#45545e}
+.privacy-paper .status-line{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.privacy-paper .status-value{font-size:13px;color:#374c5e}
+.privacy-paper .setting-button{min-height:44px;max-width:100%;border:1px solid #8fa0ab;background:transparent;color:#234f72;border-radius:2px;padding:8px 12px;font-size:13px;overflow-wrap:anywhere}
+.privacy-paper .setting-button[aria-disabled=true]{opacity:.65;cursor:default}
+.privacy-paper .detail-sections{margin:12px 0 16px}
+@media(max-width:480px){.privacy-paper{padding:16px 18px}.privacy-paper .paper-head{padding-bottom:4px}}
+@media(max-height:520px) and (min-width:481px){.privacy-paper{padding:12px 20px}.privacy-paper .paper-head{padding-bottom:4px}}
+@media(max-height:280px){.privacy-paper{padding-block:8px}}

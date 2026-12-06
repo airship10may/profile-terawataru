@@ -29,6 +29,7 @@ for(const [width,height] of sizes){
     await applyMobileReference(baseline);
     await baseline.evaluate(()=>(window as unknown as {show:(s:string)=>void}).show('room'));
     await page.goto('./');await page.locator('#enter').click();await page.keyboard.press('Escape');
+    await page.locator('#privacy-room').evaluate(el=>el.style.display='none');
     for(const [state,trigger,layer] of [['detail','#detail','#detailLayer'],['links','#connect','#linkLayer']] as const){
       await baseline.evaluate(s=>(window as unknown as {show:(s:string)=>void}).show(s),state);
       await baseline.evaluate(({state,layer})=>{
