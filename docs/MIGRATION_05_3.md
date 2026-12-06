@@ -19,3 +19,6 @@ https://developers.cloudflare.com/d1/platform/limits/
 https://developers.cloudflare.com/d1/platform/pricing/
 https://developers.cloudflare.com/d1/best-practices/retry-queries/
 https://developers.cloudflare.com/d1/best-practices/use-indexes/
+
+## Attempt 1
+run47646603500/job146072888056 SQLite 32/32 PASS、100,000 events容量実測、integrity_check OK。40,000 events/2,000sessions 21,643,264 bytes、100,000 events/5,000sessions 54,153,216 bytes、増分10,837 B/session。365日×100/day=395,537,749 B、500/day=1,977,688,747 Bの外挿。aliasなし、集計なし、SQLiteローカル値。500MBの80%付近に達するため余裕を別評価、365日無条件保証不可。D1 local job146072887853 は固定Miniflare5 betaの旧API形式（modules/script/d1Databases top-level）を拒否、SQL到達前に停止。上流commit2194f88 config/v4-convert.ts のenv/manifest構造に従いworkers[].configへ修正。別途、候補UUIDが既存旧sessionと衝突した場合のpointer誤更新を防ぐ条件と負試験を追加。再実行結果待ち。

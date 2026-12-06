@@ -34,6 +34,12 @@ class Physical(unittest.TestCase):
         self.assertNotEqual(session(self.db,self.key,uid(),self.now+3599999)[0],self.sid)
         self.assertEqual(self.rows("sessions"),2)
         self.assertEqual(self.db.execute("SELECT visit_kind FROM sessions ORDER BY started_at_ms").fetchall(),[("first",),("returning",)])
+    def test_candidate_collision_cannot_switch_active_pointer(self):
+        old=self.sid
+        active=session(self.db,self.key,uid(),self.now+1800000)[0]
+        self.assertNotEqual(old,active)
+        self.assertEqual(session(self.db,self.key,uid(),self.now+1800001,candidate=old),(active,1))
+        self.assertEqual(self.db.execute("SELECT current_session_id FROM visitors").fetchone()[0],active)
     def test_receipt_conflict(self):
         with self.assertRaisesRegex(sqlite3.IntegrityError,"RECEIPT_CONFLICT"):session(self.db,hash_id(uid()),self.rid,self.now)
         self.assertEqual(self.rows("visitors"),1)

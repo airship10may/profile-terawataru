@@ -7,7 +7,7 @@ const ddl=JSON.parse(readFileSync(new URL('infra/poc/ddl-statements.json',root))
 const session=JSON.parse(readFileSync(new URL('docs/design/session-batch.json',root)));
 const event=readFileSync(new URL('docs/design/event-insert.sql',root),'utf8');
 const uid=randomUUID,hash=x=>createHash('sha256').update(x).digest('hex');
-const mf=new Miniflare({modules:true,script:'export default {fetch(){return new Response("local-only")}}',compatibilityDate:'2026-11-19',d1Databases:{DB:'local-telemetry-design'}});
+const mf=new Miniflare({workers:[{config:{type:'worker',name:'local-telemetry',compatibilityDate:'2026-11-19',manifest:{mainModule:'index.js',modules:{'index.js':{type:'esm',contents:'export default {fetch(){return new Response("local-only")}}'}}},env:{DB:{type:'d1',id:'local-telemetry-design'}},exports:{}}}]});
 try{
   const db=await mf.getD1Database('DB');
   await db.batch(ddl.map(s=>db.prepare(s)));
