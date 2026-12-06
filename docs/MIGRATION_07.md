@@ -18,3 +18,5 @@ User authorization: 2026-12-07 JST、07-4までの連続実行承認。本番切
 
 ## 07-2 CLI offline dynamic candidate
 infra/set07-isolatedに独立cf/config検証用projectを追加。固定の架空UUIDと検証用namespace7個、実adapter/schedulerのentrypoint、cronの設定形、OFFのtext binding、observability無効、route/preview/workers.devなし。mode限定、workerも永久OFF（実計測やmaintenanceの有効化不可）、公開用資材ではなくcf buildのみ、artifact非保存・output削除。実DB IDや本番credentialを設定しない。pinned cf rc7のbuild metadataを確認。実動的release guard/権限/配置はremote gateのまま。
+
+初回offline build47674873515はcfのNode ESM config loaderがextensionless runtime module importを解決できず停止。configは正本JSONのreadFileSyncとscope→binding名の固定変換にし、Worker本体のimportはVite build側に限定。再試験。
