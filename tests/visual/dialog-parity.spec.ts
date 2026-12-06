@@ -1,4 +1,5 @@
 import { test,expect,type Page } from '@playwright/test';
+import { applyMobileReference } from './mobile-reference';
 
 // 04c.6の紙面と同じ入力で比較する。旧モックの注意書き・未設定URLと、M07で承認されたLINK表示だけを現fixtureに揃える。
 const sizes=[[1440,900],[1024,768],[768,1024],[844,390],[390,844],[320,568]] as const;
@@ -25,6 +26,7 @@ for(const [width,height] of sizes){
     const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
     await baseline.goto('http://127.0.0.1:4174/baseline/atelier-04c6.html');
     await baseline.addStyleTag({content:'.lab{display:none!important}:root{--lab-height:0px!important}'});
+    await applyMobileReference(baseline);
     await baseline.evaluate(()=>(window as unknown as {show:(s:string)=>void}).show('room'));
     await page.goto('./');await page.locator('#enter').click();await page.locator('#skip').click();
     for(const [state,trigger,layer] of [['detail','#detail','#detailLayer'],['links','#connect','#linkLayer']] as const){

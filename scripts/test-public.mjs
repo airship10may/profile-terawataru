@@ -30,12 +30,12 @@ const server=createServer((req,res)=>{
   }catch{res.writeHead(404).end();}
 });
 await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok);});
-const report=[],captionReport=[];let browser;
+const report=[],captionReport=[],mobileReport=[];let browser;
 const inlineText=items=>items.map(x=>typeof x==='string'?x:x.text).join('');
 const blockTexts=blocks=>blocks.flatMap(b=>b.kind==='list'?b.items.map(inlineText):b.kind==='table'?[...b.headers,...b.rows.flat()]:[inlineText(b.content)]);
 const urlsIn=blocks=>blocks.flatMap(b=>b.kind==='table'?[]:(b.kind==='list'?b.items:[b.content]).flatMap(items=>items.filter(v=>typeof v==='object'&&v.kind==='link').map(v=>v.url)));
 // 既存6条件に加え、カード幅・文字サイズの切替境界と代表小画面を確認する。
-const sizes=[[1440,900],[1024,768],[768,1024],[844,390],[390,844],[320,568],[360,740],[480,800],[481,800],[780,900],[999,900],[1000,900],[1001,900]];
+const sizes=[[1440,900],[1024,768],[768,1024],[844,390],[390,844],[320,568],[360,740],[390,660],[375,620],[360,640],[480,800],[481,800],[780,900],[999,900],[1000,900],[1001,900]];
 try{
   browser=await chromium.launch();
   for(const [width,height] of sizes){
@@ -64,6 +64,19 @@ try{
       await page.locator('#artwork').evaluate(img=>img.decode());
       check(await page.locator('#artwork').getAttribute('alt')===e.artwork.alt,'Alt mismatch');
       check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Room overflow');
+      if(width<=480&&height>width){
+        const layout=await page.evaluate(()=>{
+          const selectors=['.sign','.art','.nav','.caption-panel','.foot'];
+          const boxes=selectors.map(s=>{const r=document.querySelector(s).getBoundingClientRect();return {s,top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height};});
+          const controls=['#connect','#prev','#next','#detail','#guide'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return {s,height:r.height,width:r.width};});
+          return {boxes,controls,documentHeight:document.documentElement.scrollHeight,visibleHeight:window.visualViewport?.height??innerHeight,scrollY:window.scrollY};
+        });
+        mobileReport.push({width,height,id:e.id,...layout});
+        check(layout.documentHeight<=layout.visibleHeight+1,'Mobile room requires scroll '+e.id+' '+width+'x'+height+' '+JSON.stringify(layout));
+        check(layout.boxes.every((b,j)=>b.top>=-.5&&b.bottom<=layout.visibleHeight+1&&b.left>=-.5&&b.right<=width+.5&&(!j||b.top>=layout.boxes[j-1].bottom-.5)),'Mobile room overlap or outside viewport '+e.id);
+        check(layout.controls.every(c=>c.height>=44&&c.width>=44),'Mobile target too small '+e.id);
+        check(layout.boxes[0].height<=52,'Mobile header too tall');
+      }
       if(width===1440||width===390)await page.screenshot({path:join(out,width+'-'+e.id+'-room.png'),fullPage:true});
       await page.locator('#detail').click();const layer=page.locator('#detailLayer');await layer.waitFor({state:'visible'});
       check(await page.locator('#detailTitle').innerText()===e.title,'Detail title mismatch');
@@ -110,4 +123,4 @@ try{
     check(!errors.length,'Browser errors: '+errors.join(', '));await context.close();
   }
   console.log('Actual production: '+report.length+'/'+(sizes.length*content.exhibits.length)+' exhibit/viewport checks PASS; metadata, assets, welcome, table, links, fixture exclusion');
-}finally{writeFileSync(join(out,'report.json'),JSON.stringify(report,null,2));writeFileSync(join(out,'caption-layout.json'),JSON.stringify(captionReport,null,2));await browser?.close();await new Promise(ok=>server.close(ok));}
+}finally{writeFileSync(join(out,'report.json'),JSON.stringify(report,null,2));writeFileSync(join(out,'caption-layout.json'),JSON.stringify(captionReport,null,2));writeFileSync(join(out,'mobile-layout.json'),JSON.stringify(mobileReport,null,2));await browser?.close();await new Promise(ok=>server.close(ok));}

@@ -25,7 +25,7 @@ try{
   for(const [name,engine] of [['chromium',chromium],['firefox',firefox],['webkit',webkit]]){
     const browser=await engine.launch();
     try{
-      for(const [width,height] of [[1440,900],[390,844]]){
+      for(const [width,height] of [[1440,900],[390,844],[390,660]]){
         const mobile=width===390;
         const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:mobile?'reduce':'no-preference',...(name!=='firefox'&&mobile?{hasTouch:true,isMobile:true}:{})});
         const page=await context.newPage(),errors=[],requests=[];
@@ -56,6 +56,7 @@ try{
           check(await page.locator('#detail').evaluate(el=>el===document.activeElement),'Focus restoration failed');
           await page.locator('#artwork').evaluate(img=>img.decode());
           check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal overflow');
+          if(mobile)check(await page.evaluate(()=>document.documentElement.scrollHeight<=(window.visualViewport?.height??innerHeight)+1),'Mobile vertical overflow '+e.id+' '+height);
           if(i<content.exhibits.length-1)await page.locator('#next').click();
           else check(await page.locator('#next').isDisabled(),'Last next enabled');
         }

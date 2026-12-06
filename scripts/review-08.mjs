@@ -6,7 +6,7 @@ const out='review-08';mkdirSync(out,{recursive:true});
 const results=[],stress=[];
 const browser=await chromium.launch();
 try{
- for(const [width,height] of [[1440,900],[390,844]]){
+ for(const [width,height] of [[1440,900],[390,844],[390,660]]){
   const page=await browser.newPage({viewport:{width,height}});
   async function audit(state){
    await page.addScriptTag({path:process.env.AXE_PATH});
@@ -27,7 +27,7 @@ try{
   await page.locator('#connect').click();await audit('links');await page.close();
  }
  // 200%文字拡大相当のストレス試験。実ブラウザのズーム・実機とは区別する。
- for(const [width,height] of [[320,568],[390,844],[844,390]]){
+ for(const [width,height] of [[320,568],[390,844],[390,660],[844,390]]){
   const page=await browser.newPage({viewport:{width,height},reducedMotion:'reduce'});
   await page.goto(address);await page.locator('#welcome').waitFor({state:'visible'});
   // 後から生成される詳細本文も各状態で拡大する。親と子を重複して拡大しない。

@@ -1,4 +1,5 @@
 import { test,expect,type Page } from '@playwright/test';
+import { applyMobileReference } from './mobile-reference';
 
 // 演出時点・原稿・表示環境を揃え、入口と案内の移植差を測る。モックのみの反復は比較しない。
 const sizes=[[1440,900],[1024,768],[768,1024],[844,390],[390,844],[320,568]] as const;
@@ -34,6 +35,7 @@ for(const [width,height] of sizes){
     const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
     await baseline.goto('http://127.0.0.1:4174/baseline/atelier-04c6.html');
     await baseline.addStyleTag({content:'.lab{display:none!important}:root{--lab-height:0px!important}'});
+    await applyMobileReference(baseline);
     await baseline.evaluate(()=>(window as unknown as {show:(s:string)=>void}).show('entrance'));
     await page.goto('./');await expect(page.locator('#enter')).toBeVisible();
     await Promise.all([freezeEntrance(baseline),freezeEntrance(page)]);

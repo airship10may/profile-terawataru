@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { applyMobileReference } from './mobile-reference';
 
 // 04c.6と同一のfixture・ブラウザ・DPRで、レイアウトと視覚差分を別々に評価する。
 const sizes = [[1440,900],[1024,768],[768,1024],[844,390],[390,844],[320,568],[999,900],[1000,900],[1001,900]] as const;
@@ -27,6 +28,10 @@ for (const [width,height] of sizes) {
     await page.goto('./');
     await page.locator('#enter').click(); await page.locator('#skip').click();
     await settle(baseline); await settle(page);
+    if(width<=480&&height>width){
+      await info.attach('historical-04c6',{body:await baseline.screenshot({animations:'disabled',fullPage:true}),contentType:'image/png'});
+      await applyMobileReference(baseline);await settle(baseline);
+    }
     const [br, cr] = await Promise.all([rects(baseline),rects(page)]);
     const delta = Math.max(...selectors.flatMap(s => br[s].map((v,i) => Math.abs(v-cr[s][i]))));
     const a = await baseline.screenshot({animations:'disabled'}); const b = await page.screenshot({animations:'disabled'});
