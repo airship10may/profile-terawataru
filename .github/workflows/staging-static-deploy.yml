@@ -1,52 +1,15 @@
-name: Atelier approved static staging deployment
+# Historical one-shot deployment retired after SET03 acceptance.
+# The exact tested implementation is retained at 64653a4815c178e5404ac0b13a139a3e009c9182.
+# No Cloudflare credentials are referenced here. SET04 defines the successor.
+name: Atelier static staging deployment (retired)
 on:
-  push:
-    branches: ['feature/atelier-v2.0.0']
-    paths: ['.github/workflows/staging-static-deploy.yml','scripts/deploy-staging-static.mjs']
+  workflow_dispatch:
 permissions:
-  actions: read
   contents: read
-concurrency:
-  group: atelier-staging-static-deploy
-  cancel-in-progress: false
 jobs:
-  verify:
+  retired:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '22.23.5'
-      - uses: actions/download-artifact@v4
-        with:
-          name: cloudflare-static-candidate
-          run-id: 47636919978
-          github-token: ${{ github.token }}
-          path: approved-static
-      - run: node scripts/deploy-staging-static.mjs
-  deploy:
-    needs: verify
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    environment: atelier-staging-deploy
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          persist-credentials: false
-      - uses: actions/setup-node@v5
-        with:
-          node-version: '22.23.5'
-      - uses: actions/download-artifact@v4
-        with:
-          name: cloudflare-static-candidate
-          run-id: 47636919978
-          github-token: ${{ github.token }}
-          path: approved-static
-      - name: Deploy verified artifact to existing staging Worker only
-        env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: node scripts/deploy-staging-static.mjs --deploy-staging
+      - run: |
+          echo 'Retired: no deployment is performed. See docs/MIGRATION_04_1.md.'
+          exit 1

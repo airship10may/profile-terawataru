@@ -23,6 +23,7 @@ jobs:
         run: |
           npm install --package-lock-only --ignore-scripts --no-audit --no-fund
           npm ci --no-audit --no-fund
+          node -e 'const b=require("fs").readFileSync("package-lock.json"); const l=JSON.parse(b); if(l.name!=="atelier-infra-poc"||l.lockfileVersion!==3)throw Error("unexpected lock"); console.log("LOCK_SHA256 "+require("crypto").createHash("sha256").update(b).digest("hex")); const s=b.toString("base64"); for(let i=0;i<s.length;i+=4000)console.log("LOCK_CHUNK "+String(i/4000).padStart(5,"0")+" "+s.slice(i,i+4000)); console.log("LOCK_END "+Math.ceil(s.length/4000));'
           node --version
           npm ls --depth=0
           npx --no-install cf --version
@@ -69,5 +70,6 @@ jobs:
           path: |
             infra/poc/evidence/
             infra/poc/package-lock.json
+            infra/poc/.cloudflare/output/v1/
           retention-days: 3
           if-no-files-found: warn
