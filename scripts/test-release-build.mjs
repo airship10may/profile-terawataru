@@ -16,7 +16,7 @@ try{
   mkdirSync(join(temp,'public/assets/exhibits'),{recursive:true});
   copyFileSync(join(root,'public/assets/ogp.jpg'),join(temp,'public/assets/ogp.jpg'));
   copyFileSync(join(temp,'public/assets/ogp.jpg'),join(temp,'public/assets/exhibits/synthetic.jpg'));
-  const content={title:'Atelier synthetic release check',description:'Synthetic metadata only',activityName:'Synthetic',welcomeSteps:['Synthetic welcome'],links:[{label:'Test link',url:'https://openai.com/'}],exhibits:[{id:'synthetic',title:'Synthetic exhibit',lead:'Synthetic lead',artwork:{src:'assets/exhibits/synthetic.jpg',alt:'Synthetic artwork',sha256:OGP_SHA256},body:[{kind:'paragraph',content:['Synthetic body']}]}]};
+  const content={title:'Atelier synthetic release check',description:'Synthetic metadata only',activityName:'Synthetic',welcomeSteps:[{message:'Synthetic welcome'}],links:[{label:'Test link',url:'https://openai.com/'}],exhibits:[{id:'synthetic',title:'Synthetic exhibit',lead:'Synthetic lead',artwork:{src:'assets/exhibits/synthetic.jpg',alt:'Synthetic artwork',sha256:OGP_SHA256},body:[{kind:'paragraph',content:['Synthetic body']}]}]};
   writeFileSync(join(temp,'src/content/public-site.json'),JSON.stringify({status:'approved',approval:{reference:'isolated test only',contentSha256:contentDigest(content)},content}));
   await build({root:temp,configFile:join(temp,'vite.config.mjs'),mode:'production',logLevel:'warn'});
   const dist=join(temp,'dist'),html=readFileSync(join(dist,'index.html'),'utf8');

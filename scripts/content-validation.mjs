@@ -87,7 +87,7 @@ export function validatePublicManifest(record,root){
   const c=record.content;
   object(c,['title','description','activityName','welcomeSteps','exhibits','links','share'],'content');
   for(const key of ['title','description','activityName'])string(c[key],key);
-  list(c.welcomeSteps,'welcomeSteps',true);c.welcomeSteps.forEach((s,i)=>string(s,'welcomeSteps.'+i));
+  list(c.welcomeSteps,'welcomeSteps',true);c.welcomeSteps.forEach((s,i)=>{const p='welcomeSteps.'+i;object(s,['message','spotlight'],p);string(s.message,p+'.message');if(s.spotlight!==undefined)assert(['caption','navigation'].includes(s.spotlight),p+'.spotlight');});
   links(c.links,'links',true);
   if(c.share!==undefined){object(c.share,['title','description','alt'],'share');for(const k of ['title','description','alt'])optional(c.share[k],'share.'+k);}
   list(c.exhibits,'exhibits',true);

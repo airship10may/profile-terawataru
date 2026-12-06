@@ -1,4 +1,4 @@
-import type { Exhibit,ExternalLink,RoomAppearance } from '../content/types';
+import type { Exhibit,ExternalLink,RoomAppearance,WelcomeStep } from '../content/types';
 import { createRoom,type RoomView } from '../components/room';
 import { createEntrance } from '../components/entrance';
 import { createWelcome } from '../components/welcome';
@@ -11,7 +11,7 @@ import type { WelcomeStorage } from './storage';
 
 export interface AtelierInput {
   appearance:RoomAppearance; exhibits:readonly Exhibit[]; links:readonly ExternalLink[];
-  welcomeName:string; welcomeSteps:readonly string[]; storage:WelcomeStorage;
+  welcomeName:string; welcomeSteps:readonly WelcomeStep[]; storage:WelcomeStorage;
   fixtureLabel?:string;
 }
 // 状態変更と画面更新を統括する。各レイヤーの表示と操作復帰はここで統括する。
@@ -26,7 +26,7 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
   const enter=()=>dispatch({type:'enter',seen:input.storage.seen()});
   const finish=()=>dispatch({type:'finish-guide'});
   const entrance=createEntrance(enter);
-  const welcome=createWelcome(input.appearance.portrait,input.welcomeName,()=>dispatch({type:'next-guide'}),finish);
+  const welcome=createWelcome(input.appearance.portrait,input.welcomeName,input.welcomeSteps,()=>dispatch({type:'next-guide'}),finish);
   const close=()=>dispatch({type:'close-dialog'});
   const detail=createExhibitDetail(close);
   const links=createExternalLinks(close);
@@ -57,11 +57,12 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
     }else if(next.screen==='links'){
       links.update(input.links);focus.open(links.node,links.close,close);
     }else if(next.screen==='welcome'){
-      welcome.update(input.welcomeSteps[next.step]!,next.step===limits.welcomeSteps-1);
       if(previous.screen!=='welcome')focus.open(welcome.node,welcome.advance,finish);
-    }else if(next.screen==='room'&&previous.screen!=='room')focus.close(restore);
+      const step=input.welcomeSteps[next.step]!;
+      welcome.update(step,next.step===limits.welcomeSteps-1,step.spotlight?room.spotlightTargets[step.spotlight]:undefined);
+    }else if(next.screen==='room'&&previous.screen!=='room'){focus.close(restore);if(previous.screen==='welcome')welcome.stop();}
   }
   // 初期DOMを配置してから演出を開始し、表示される前に背景を非活性にする。
   entrance.start();focus.open(entrance.node,entrance.enter,enter);
-  return {destroy(){entrance.stop();focus.close();room.destroy();root.replaceChildren();}};
+  return {destroy(){entrance.stop();focus.close();welcome.stop();room.destroy();root.replaceChildren();}};
 }

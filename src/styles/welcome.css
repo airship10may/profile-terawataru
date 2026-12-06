@@ -14,3 +14,19 @@
 /* 拡大文字でも案内の次へ・スキップを欠落させない。 */
 .welcome .dialog-actions {flex-wrap:wrap;}
 .welcome .dialog-actions button {max-width:100%;overflow-wrap:anywhere;}
+
+/* M02/M03: 安定した紙面を上側に置き、展示の操作対象を遮らない。 */
+.welcome {align-items:flex-start;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:20px;overflow:hidden;}
+.welcome .portrait {align-self:flex-start;margin-top:8px;position:relative;z-index:1;}
+.welcome .dialogue {z-index:1;max-height:calc(100dvh - 40px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
+.welcome .speech-stack {display:grid;min-width:0;}
+.welcome .speech-stack p {grid-area:1/1;align-self:start;min-width:0;}
+.welcome .speech-measure {visibility:hidden;pointer-events:none;}
+.welcome .dialog-actions .next {min-width:min(100%,100px);}
+.welcome.has-spotlight {background:transparent;}
+.welcome-spotlight {position:absolute;pointer-events:none;z-index:0;border-radius:5px;box-shadow:0 0 0 200vmax #0a172b91;outline:1px solid #f6e1ad99;}
+@media(max-width:480px) and (orientation:portrait){
+  .welcome {padding: max(10px,env(safe-area-inset-top)) 12px 12px;gap:8px;}
+  .welcome .portrait {width:44px;height:44px;}
+  .welcome .dialogue {padding:12px;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));}
+}

@@ -27,3 +27,6 @@ export interface Exhibit extends ExhibitSummary {
   readonly sections?:readonly DetailSection[];
   readonly links?:readonly ExternalLink[];
 }
+
+export type WelcomeSpotlight = 'caption' | 'navigation';
+export interface WelcomeStep {readonly message:string;readonly spotlight?:WelcomeSpotlight}

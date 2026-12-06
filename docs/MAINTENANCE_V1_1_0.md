@@ -1,6 +1,6 @@
 # Atelier v1.1.0 — 保守開発計画・影響分析
 - Date: 2026-12-06 JST
-- Status: 00/01/02 COMPLETE / 03 READY
+- Status: 00/01/02 COMPLETE / 03 IMPLEMENTED — CI pending
 - Tracking: [Issue #2](https://github.com/airship10may/profile-terawataru/issues/2)
 - Branch: feature/atelier-v1.1.0
 - 目的: 初回公開後の実機フィードバック9件を反映し、既存の展示体験・品質・静的構成を維持する。
