@@ -8,7 +8,7 @@
 | 部品 | 入力 | 出力/イベント | 責務と契約 |
 | --- | --- | --- | --- |
 | EntranceOverlay / FootprintTrail | motion設定、表示状態 | enter | 10歩・不規則な間隔・順次消失、有限の入室、スキップ。解除時タイマー停止 |
-| WelcomeDialog | portrait、welcomeSteps、現在step | next、skip、complete | 左下の案内、背景非活性、フォーカス制御。保存はstorageに委譲 |
+| WelcomeDialog | portrait、WelcomeStep[]、現在step、照射対象HTMLElement（任意） | next、skip、complete | 上側の一定寸法の紙面、対象周囲を暗くする非操作スポット、必要時背面スクロールと復帰。背景非活性・フォーカスは親に委譲、保存はstorageに委譲 |
 | Header | portrait、サイト名 | openLinks | 円形アイコン、Atelier、LINK。モック操作なし |
 | FramedArtwork | artwork、alt、frame | load/error | 額縁と作品の独立配置。失敗時も解説・操作を維持 |
 | ExhibitCaption | displayNumber、title、lead | openDetail | 右上のクリックアイコンと詳細、タイトル下の罫線、カード全体の単一操作面。hover/active/focus |

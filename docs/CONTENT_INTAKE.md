@@ -11,9 +11,10 @@
 6. npm run check:release、npm run build、npm run qa で検証し、承認済み実データでブラウザ実見・リンク検査・F01–F07対応を確認する。07e.2でCIのpending固定検査を実データ承認検査へ更新する。公開は07f/08/09のゲート通過後。content digestだけで本人の承認や公開承認SHAを代替しない。
 
 ## データ契約
-PublicContent: title, description, activityName, welcomeSteps[], exhibits[], links[], share? (title,description,alt)。
+PublicContent: title, description, activityName, welcomeSteps: WelcomeStep[], exhibits[], links[], share? (title,description,alt)。
 Exhibit: id,title,lead,artwork:{src,alt,credit?,sha256},body:TextBlock[],sections?,links?。
-Link: label,url,note?,icon?。HTTPSのみ。アイコン指定は現行共通鎖アイコン（固有アイコンは後続判断）。
+WelcomeStep: message（必須）, spotlight?（caption / navigation のみ）。自由なCSSセレクタは許可しない。
+Link: label,url,note?,icon?。HTTPSのみ。icon は link / article / message の許可値。
 TextBlock/Inlineはsrc/content/types.ts参照。公開ファイルはOGPと登録画像に限定。未知フィールド・未入力値・重複ID・危険URL・既知の仮URL・画像不存在/改変を検出する。内容の真偽、利用権限、公開可否、実リンクの疎通は機械検査では保証しない。
 
 ## OGP
