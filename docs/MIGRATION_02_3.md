@@ -1,5 +1,5 @@
 # SET02-3 — CLI・構成分離PoC
-Status: POC SUBMITTED / results pending
+Status: POC attempt 1 partial PASS / preview FAIL / attempt 2 submitted
 Date: 2026-12-06 JST
 - 02-2のAccess設定readback成功、本人認証・未認証実HTTP・Static Assetsの保護は未検証。実原稿の配信不可。
 - 作業コンテナでNode22.16.0/npm10.9.2、cf未導入、npm view cf version EAI_AGAIN、staging curl DNS失敗を再実測。CLIはGitHub Actionsで実行する。
@@ -8,3 +8,6 @@ Date: 2026-12-06 JST
 - branch限定push workflow .github/workflows/cloudflare-poc.yml。contents readのみ、secret/tokenを渡さず、cf build --mode、build outputのmode/target検査、vite previewのローカル疎通、404を検査。cf deployはhelpのみ、prebuiltの実配信は04で別途承認・検証。lockfileは初回CIで生成しartifactに保存する。製品への採用時は固定lockfile必須。既存CI/Pages workflowは変更しない。
 - 02-2未完了事項: 本人の認証確認、匿名HTTP/preview/実Static Assets検査。CIサービス認証・個別Worker scoped token/DB binding分離は実証されていない。恒久credentialを開発repoに置かず、信頼済み実行経路を使う制約維持。次の本番ドメイン設定は本人判断、購入なし。
 - 公式: https://developers.cloudflare.com/cf/projects/ ; https://developers.cloudflare.com/cf/projects/cloudflare-config/ ; https://developers.cloudflare.com/workers/vite-plugin/v2-beta/ ; https://www.npmjs.com/package/cf ; https://www.npmjs.com/package/@cloudflare/vite-plugin?activeTab=versions
+
+## Attempt 1 (2026-12-06)
+Run 47632305079 / job 146027407779 / SHA c92ab24c90d3d931e4b84fefba2bcd715a436178。Node22.23.5/npm10.9.9、cf1.0.0-rc.7、plugin2.0.0-rc.3、Vite8.4.1インストール成功。cf build/deploy help取得（--prebuilt、--provisionの既定true、--force既定false）、target guard PASS、staging build PASS、build output mode/target検証PASS（10 entries）。vite previewのrootがHTTP500、production未実施。artifact 15979584144（15,052 bytes、ZIP digest f7a018c4ce173f6f8141c6e7ec67b8bc58a521396cd121fc4a3eefc6215c3d73）。原因候補: previewで--mode未指定、厳格mode guardとの不整合。詳細previewログはartifact内、今回未読。修正: preview --mode明示、Node実測バージョン固定、失敗時のpreviewログとHTTP本文をCIへ出す。原因確定まではFAILのまま。再試験はdeploy権限なし。実環境分離試験/Access疎通/課金確認は未実施。
