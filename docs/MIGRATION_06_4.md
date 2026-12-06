@@ -1,5 +1,5 @@
 # SET06-4 — 承認済みUIの製品統合
-Status: SET06-4c PRIVACY QA PASS / SET06-4d.1 DOM/RUNTIME IMPLEMENTED / FINAL QA PENDING / REAL COLLECTION BLOCKED
+Status: SET06-4c PRIVACY QA PASS / SET06-4d.1 DOM/RUNTIME QA PASS / SET06-4d.2 BROWSER-D1 CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
 ## 06-4a
 06-0改訂3・4の本人受入済み案内を実製品welcome.ts/welcome.css/public-site.jsonに反映。全幅下側固定（通常PC28px・中間/縦12px・低高横8px、safe-area優先）、背面自動scroll退避を廃止、spotlight位置のみ再計算。展示カードとの重複許容。コンパクトの2文は指定通り、既存5step/PC文言/step3〜5不変。SVG塗り三角12px、#244761、3px nudge/1.8s、reduced motion停止。native button全体tap/aria/focus/skip/Escape/最長文高さ維持。原稿の承認参照・content hash更新（30bb259426dcd6cee3c765fce916c7cf37e0fde4941d8b26818b74425be47bf2 → 26b49dbe9dda20b1c21f76fa126c061d47e5edf59b3af767d17a0724fa9b76a0）、registry ID全て不変。公開承認とは区別。
 既存E2E/public/compat/visualの旧上側退避・遮蔽なし・短文高さ上限を新仕様に合わせる。旧原本は変更せずvisual referenceに承認差分を独立指定、入口/その他画面の比較基準は維持。連続resize中のstep/底位置、実animationと軽減を追加。実機未検証。counter/Privacy/runtimeは06-4b/c/d。実環境・収集・main未変更。
@@ -33,3 +33,8 @@ Status: SET06-4c PRIVACY QA PASS / SET06-4d.1 DOM/RUNTIME IMPLEMENTED / FINAL QA
 
 ## 06-4d.1 検証記録・引渡し
 対象6e9b443。前修正版dfe6eaaのCloudflare static no-deploy [run47667699456](https://github.com/airship10may/profile-terawataru/actions/runs/47667699456) success: 243 unit、112/112製品展示・viewport、3browser×3画面、17file parity、実製品でAPI request 0。通常CI run47667699423は61/62 E2E（全6イベントDTO・eligibility拒否成功、即時閉鎖E05欠落1件）。最新修正のrun: Atelier CI (no deploy) 47668032388 in_progress; Atelier Cloudflare static candidate (no deploy) 47668032390 in_progress。未完了runは合格扱いしない。次の工程前に最新CIの結果/失敗ログを確認し必要な修正を行う。 06-4d.2は実ローカルWorker/D1にブラウザを接続する通し検証、registry/content crosswalk、タブ・pagehide・障害系・停止/再許可・非同期整合の再査読。DOMラベル照合は現在の承認原稿とregistryに依存、短時間の開閉coalesce/離脱で欠測はあり得る。公開版はfalse固定、実計測・main/staging/prod・実D1は未変更。
+
+## 06-4d.1 最終判定 (2026-12-07)
+6e9b443の通常CI run47668032388 success: 243 unit、62 E2E（d.1 3/3）、27 visual、隔離release、112製品/viewport、9互換性、17file。Cloudflare static run47668032390 success。同時閉鎖の回帰試験は元条件のままPASS。06-4d.1完了。
+## 06-4d.2 ローカル実ブラウザ→D1候補
+既存fixture buildをloopback HTTPで配信し、相対APIを実Worker handler＋D1Repository＋Miniflare local D1に中継する独立試験。ブラウザoriginはloopbackで検証してから既存fixtureの固定originに変換、合成IP/時刻/許可、実リクエスト本文と応答、外部通信禁止。実Cloudflare接続/分散rate/実法適用ではない。新規DBに正本DDLを適用し、登録のカウンター表示/IDハッシュ、6イベント種、DB親・link source、2tabの同一ID/session、停止/再読込/再許可、合成persisted pagehide/pageshow、拒否・DB障害503を検証。registry/contentの全件双方向対応とdigestをassert。専用read-only CI追加（公開資材やDBなし）。native離脱到達保証・実端末・法令ゲートは後続。最終結果はCI確認後記録。
