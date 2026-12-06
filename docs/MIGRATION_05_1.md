@@ -1,5 +1,5 @@
 # SET05-1 — 行動分析・論理データモデル
-Status: DESIGN BASELINE / LOCAL COUNTER SPIKE SUBMITTED
+Status: DESIGN BASELINE / LOCAL COUNTER SPIKE PASS
 Date: 2026-12-06 JST
 Basis: MIGRATION_01_5.md (合意済みE01〜E07/M08/A01〜A09), MIGRATION_01_6.md (privacy合意、保持未決), MIGRATION_04_4.md (公開gate), src/content/types.ts, src/app/controller.ts。
 ## 0. SET05作業分割
@@ -40,3 +40,6 @@ https://developers.cloudflare.com/d1/best-practices/query-d1/
 https://developers.cloudflare.com/d1/best-practices/retry-queries/
 https://developers.cloudflare.com/d1/platform/limits/
 https://developers.cloudflare.com/d1/platform/pricing/
+
+## 実測
+run47645110360/job146068129654 success、SQLite局所8/8 PASS。新規/同一ID再送、同一ID24並行登録、6種類36並行登録、削除後再登録（提案挙動）、singleton欠落、transaction rollback、不正時刻、整数overflow。D1上の検証ではない。論理モデルは設計基準として05-2へ、物理DDL/API契約/保持承認は後続。通常CIは別runで進行中。
