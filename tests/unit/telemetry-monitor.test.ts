@@ -20,3 +20,5 @@ describe('operational monitor',()=>{
  it('rejects corrupt/unknown persisted state and never permits',()=>{const s=good();for(const bad of [null,{...s,extra:'secret'},{...s,latchedReasons:[],currentStops:['CAPACITY']},{...s,history:[{at:base,bytes:1}]}]){expect(()=>decodeMonitor(bad)).toThrow();expect(collectionPermitted(bad,base)).toBe(false)}});
  it('validates invalid negative/unsafe quota and maintenance future times',()=>{const x=sample();x.quota.reads=-1;expect(observe(initialMonitor(),x,base).currentStops).toEqual(['SAMPLE_INVALID']);const y=sample();y.maintenance.lastSweepAtMs++;expect(observe(initialMonitor(),y,base).currentStops).toEqual(['SAMPLE_INVALID'])});
 });
+
+it('does not permit or resume a structurally valid state whose derived stop reasons were removed',()=>{const x=sample();x.dbBytes=400000000;const s=observe(initialMonitor(),x,base);const bad={...s,currentStops:[],latchedReasons:[]};expect(collectionPermitted(bad,base)).toBe(false);expect(()=>manualResume(bad,base,true)).toThrow();const r=good();expect(collectionPermitted({...r,projectedBytes:0},base)).toBe(false)});

@@ -74,7 +74,13 @@ export function observe(previous:MonitorState,input:unknown,now:number):MonitorS
  if(s.sample&&x.measuredAtMs<=s.sample.measuredAtMs)return latch(s,'SAMPLE_STALE',now);
  if(s.sample&&x.quota.windowStartMs===s.sample.quota.windowStartMs&&(['reads','writes','requests'] as const).some(k=>x.quota[k]<s.sample!.quota[k]))return latch(s,'QUOTA_REGRESSION',now);
  const history=s.history.filter(p=>utcDay(p.at)<utcDay(x.measuredAtMs)&&x.measuredAtMs-p.at<=31*DAY_MS).concat({at:x.measuredAtMs,bytes:x.dbBytes}).slice(-32);
- const projectedBytes=forecast(history,x),warnings:Warning[]=[],currentStops:StopReason[]=[];
+ const projectedBytes=forecast(history,x);
+ const rawSince=x.maintenance.rawBacklog?s.rawSince??x.measuredAtMs:null,receiptSince=x.maintenance.receiptBacklog?s.receiptSince??x.measuredAtMs:null;
+ const {warnings,currentStops}=assess(x,projectedBytes,rawSince,receiptSince);
+ return {version:1,decisionAtMs:now,sample:x,history,projectedBytes,rawSince,receiptSince,warnings,currentStops,latchedReasons:uniq([...s.latchedReasons,...currentStops])};
+}
+function assess(x:Sample,projectedBytes:number|null,rawSince:number|null,receiptSince:number|null){
+ const warnings:Warning[]=[],currentStops:StopReason[]=[];
  const check=(stop:boolean,warn:boolean,code:Warning)=>{if(stop)currentStops.push(code);else if(warn)warnings.push(code)};
  check(x.dbBytes>=MONITOR.stopBytes,x.dbBytes>=MONITOR.warnBytes,'CAPACITY');
  if(projectedBytes!==null)check(projectedBytes>=MONITOR.stopBytes,projectedBytes>=MONITOR.warnBytes,'CAPACITY_FORECAST');
@@ -86,16 +92,22 @@ export function observe(previous:MonitorState,input:unknown,now:number):MonitorS
  check(at-m.lastSweepAtMs>=36*3600000,at-m.lastSweepAtMs>=26*3600000,'SWEEP_LATE');
  check(m.sweepFailures>=2,m.sweepFailures>=1,'SWEEP_FAILURE');
  check(at-m.lastReceiptSweepAtMs>=30*60000,at-m.lastReceiptSweepAtMs>=15*60000,'RECEIPT_LATE');
- const rawSince=m.rawBacklog?s.rawSince??at:null,receiptSince=m.receiptBacklog?s.receiptSince??at:null;
  if(rawSince!==null)check(at-rawSince>=MONITOR.rawBacklogMs,true,'RAW_BACKLOG');
  if(receiptSince!==null)check(at-receiptSince>=MONITOR.receiptBacklogMs,true,'RECEIPT_BACKLOG');
- return {version:1,decisionAtMs:now,sample:x,history,projectedBytes,rawSince,receiptSince,warnings,currentStops,latchedReasons:uniq([...s.latchedReasons,...currentStops])};
+ return {warnings,currentStops};
 }
 function fresh(s:MonitorState,now:number){
  return validClock(now)&&now>=s.decisionAtMs&&!!s.sample&&now>=s.sample.measuredAtMs&&now-s.sample.measuredAtMs<=MONITOR.maxAgeMs&&s.sample.quota.windowStartMs===utcDay(now);
 }
+function healthy(s:MonitorState,now:number){
+ if(!fresh(s,now)||!s.sample||s.currentStops.length)return false;
+ const x=s.sample,projected=forecast(s.history,x);
+ if(projected!==s.projectedBytes||x.maintenance.rawBacklog!==(s.rawSince!==null)||x.maintenance.receiptBacklog!==(s.receiptSince!==null))return false;
+ const result=assess(x,projected,s.rawSince,s.receiptSince);
+ return result.currentStops.length===0&&JSON.stringify(result.warnings)===JSON.stringify(s.warnings);
+}
 export function collectionPermitted(state:unknown,now:number):boolean{
- try{const s=decodeMonitor(state);return fresh(s,now)&&s.currentStops.length===0&&s.latchedReasons.length===0}catch{return false}
+ try{const s=decodeMonitor(state);return healthy(s,now)&&s.latchedReasons.length===0}catch{return false}
 }
 export function manualStop(previous:MonitorState,now:number):MonitorState{
  const s=decodeMonitor(previous);return validClock(now)&&now>=s.decisionAtMs?latch(s,'MANUAL_STOP',now):latch(s,'CLOCK');
@@ -103,6 +115,6 @@ export function manualStop(previous:MonitorState,now:number):MonitorState{
 export function manualResume(previous:MonitorState,now:number,approved:boolean,acknowledgeWarnings=false):MonitorState{
  const s=decodeMonitor(previous);
  // Explicit operator decision, never clear on a successful sample alone.
- if(approved!==true||!fresh(s,now)||s.currentStops.length||s.warnings.length&&acknowledgeWarnings!==true)throw Error('MONITOR_RESUME_DENIED');
+ if(approved!==true||!healthy(s,now)||s.warnings.length&&acknowledgeWarnings!==true)throw Error('MONITOR_RESUME_DENIED');
  return {...s,decisionAtMs:now,latchedReasons:[]};
 }
