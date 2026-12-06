@@ -1,5 +1,5 @@
 # SET05-4 — 分析SQL・保持・削除・復旧設計
-Status: CANDIDATE / design CI pending / retention and deletion policy approval pending
+Status: DESIGN COMPLETE / SQLITE AND LOCAL D1 PASS / retention and deletion policy approval pending / SET05-5 READY
 Date: 2026-12-06 JST
 Basis: 01-5/01-6/05-1〜3、本人の50 sessions/dayを多い側の設計基準とする判断（250MB以下を目安）。
 ## 1. 分析契約
@@ -30,3 +30,6 @@ run47648259401 SQLite PASS (旧D1 spikeのみ)。run47648547649 D1 local job1460
 Attempt 2 run47648644957 D1 local job146079377199 still exceeded compound SELECT limit; further split every metric compound into at most 3 terms, combine in materialized groups. Local SQLite unit step passed. Re-run both.
 
 Attempt 3 run47648760199/job146079728761 local D1 PASS: original registration/event tests plus daily archive/invalid JSON atomic rollback/duplicate finalize/retention guard/cascade/counter preservation. Local meta archive 2 queries/1,428 read/114 written (21 enter events), sweep 4 queries/188 read/26 written. Capacity harness switched from repeatedly executing 365 large reports to executing seven real active-day reports, then cloning their nonempty aggregate row shapes for storage-only estimate of 365 days. Aggregate read costs at 50/day and large raw DB remain 07 measurement gates.
+
+## 最終結果（2026-12-06 JST）
+[DB design run47648869756](https://github.com/airship10may/profile-terawataru/actions/runs/47648869756) success（検証対象46ec16ec、SQLite job146080067391 40/40 PASS、D1 local job146080067201 PASS）。容量fixture: 2,000sessions/40,000events 21,934,080 B、5,000sessions/100,000events 54,685,696 B。増分10,917 B/session、50/day×365 raw 199,238,997 B。7 active days実集計の非空row shapeから365日分45,530行を合成、日次表+marker増分2,314,240 B、rawとの合計201,553,237 B（約201.6MB）。250MB注意予算まで約48.4MB、500MB上限の約40.3%。alias/将来registry増/削除credential/DB実装差/長期集計追加は別。実D1容量・負荷・費用の保証ではない。旧365日全件report容量試験はstorage-onlyに必要以上の実行時間を要したため変更、実行時間は07で代表DBによる測定を残す。通常CI run47648869738は確認時進行中。保持期間・削除credential/復旧台帳の本人合意は未完、実DB・本番・Staging・main・UI変更なし。05-5で契約整合、保留事項の判定、06-0への引渡し。
