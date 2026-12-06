@@ -106,3 +106,8 @@
 .caption-panel .num {min-width:0;overflow-wrap:anywhere;}
 .caption-panel .detailbtn {min-width:0;max-width:100%;white-space:normal;}
 .caption-panel .detailbtn span {min-width:0;overflow-wrap:anywhere;}
+
+/* 横幅・本文サイズと44px操作面は維持して、紙面の上下余白だけを詰める。 */
+@media (max-width:480px) and (orientation:portrait) {
+  .caption-panel { padding: 8px 20px 10px; row-gap: 4px; }
+}

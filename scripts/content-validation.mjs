@@ -56,7 +56,7 @@ function links(items,path,required=false){
   list(items,path,required);
   for(const [i,item] of items.entries()){
     const p=path+'.'+i;object(item,['label','url','note','icon'],p);string(item.label,p+'.label');url(item.url,p+'.url');
-    optional(item.note,p+'.note');optional(item.icon,p+'.icon');
+    optional(item.note,p+'.note');if(item.icon!==undefined)assert(['link','article','message'].includes(item.icon),p+'.icon');
   }
 }
 function readAsset(root,path){
@@ -87,7 +87,7 @@ export function validatePublicManifest(record,root){
   const c=record.content;
   object(c,['title','description','activityName','welcomeSteps','exhibits','links','share'],'content');
   for(const key of ['title','description','activityName'])string(c[key],key);
-  list(c.welcomeSteps,'welcomeSteps',true);c.welcomeSteps.forEach((s,i)=>string(s,'welcomeSteps.'+i));
+  list(c.welcomeSteps,'welcomeSteps',true);c.welcomeSteps.forEach((s,i)=>{const p='welcomeSteps.'+i;object(s,['message','mobileMessage','spotlight'],p);string(s.message,p+'.message');optional(s.mobileMessage,p+'.mobileMessage');if(s.spotlight!==undefined)assert(['caption','navigation'].includes(s.spotlight),p+'.spotlight');});
   links(c.links,'links',true);
   if(c.share!==undefined){object(c.share,['title','description','alt'],'share');for(const k of ['title','description','alt'])optional(c.share[k],'share.'+k);}
   list(c.exhibits,'exhibits',true);

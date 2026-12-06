@@ -46,3 +46,9 @@
 /* 画像エラー時にも解説板と操作は維持し、代替文を絵の位置に表示する。 */
 .artwork-fallback { position: absolute; inset: 16.3%; z-index: 1; display: grid; place-items: center; background: #243b50; color: #fff; text-align: center; padding: 12px; font-size: 13px; }
 .art.frame-unavailable { border: 1px solid #9c8b6a; background: #a18e67; }
+
+/* ブラウザUIの開閉で絵画の寸法が跳ねないよう、svhで残りの高さを確保する。 */
+@media (max-width:480px) and (orientation:portrait) {
+  .art { width: min(78vw,340px,max(180px,calc(100svh - 390px - env(safe-area-inset-top) - env(safe-area-inset-bottom)))); }
+  .art .frame-asset { filter: brightness(1.10) saturate(.85); }
+}

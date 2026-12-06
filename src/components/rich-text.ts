@@ -42,17 +42,30 @@ export function renderBlocks(parent:HTMLElement,blocks:readonly TextBlock[]){
     }
   }
 }
-// 共通LINKと展示固有リンクは同じレンダラー。無効なURLは行ごと非表示。
+// 共通LINKはラベル＋開く操作。展示固有リンクはタイトルそのものをアンカーにする。
 export function renderLinkRows(parent:HTMLElement,links:readonly ExternalLink[]){
   let count=0;
   for(const item of links){
     const url=safeExternalUrl(item.url);if(!url||!item.label.trim())continue;
     const row=element('div','link-row');const name=element('div','link-name');
     const label=element('span','',item.label);
-    if(item.icon){const mark=element('span','link-mark');mark.setAttribute('aria-hidden','true');mark.append(icon('link'));name.append(mark);}
+    if(item.icon){const mark=element('span','link-mark');mark.setAttribute('aria-hidden','true');mark.dataset.icon=item.icon;mark.append(icon(item.icon));name.append(mark);}
     name.append(label);if(item.note)name.append(element('small','',item.note));
-    const anchor=externalAnchor(url,'開く ↗');anchor.setAttribute('aria-label',item.label+'を開く（新しいタブ）');
+    const anchor=externalAnchor(url,'開く');anchor.setAttribute('aria-label',item.label+'を開く（新しいタブ）');
     row.append(name,anchor);parent.append(row);count++;
   }
+  return count;
+}
+
+// 展示の記事・制作物のリスト。安全なアンカー生成処理は共通LINKと共用する。
+export function renderRelatedLinks(parent:HTMLElement,links:readonly ExternalLink[]){
+  const list=element('ul','related-link-list');let count=0;
+  for(const item of links){
+    const url=safeExternalUrl(item.url);if(!url||!item.label.trim())continue;
+    const li=element('li');li.append(externalAnchor(url,item.label));
+    if(item.note)li.append(element('small','related-link-note',item.note));
+    list.append(li);count++;
+  }
+  if(count)parent.append(list);
   return count;
 }

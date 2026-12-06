@@ -30,12 +30,12 @@ const server=createServer((req,res)=>{
   }catch{res.writeHead(404).end();}
 });
 await new Promise((ok,fail)=>{server.once('error',fail);server.listen(0,'127.0.0.1',ok);});
-const report=[],captionReport=[];let browser;
+const report=[],captionReport=[],mobileReport=[],guideReport=[];let browser;
 const inlineText=items=>items.map(x=>typeof x==='string'?x:x.text).join('');
 const blockTexts=blocks=>blocks.flatMap(b=>b.kind==='list'?b.items.map(inlineText):b.kind==='table'?[...b.headers,...b.rows.flat()]:[inlineText(b.content)]);
 const urlsIn=blocks=>blocks.flatMap(b=>b.kind==='table'?[]:(b.kind==='list'?b.items:[b.content]).flatMap(items=>items.filter(v=>typeof v==='object'&&v.kind==='link').map(v=>v.url)));
 // 既存6条件に加え、カード幅・文字サイズの切替境界と代表小画面を確認する。
-const sizes=[[1440,900],[1024,768],[768,1024],[844,390],[390,844],[320,568],[360,740],[480,800],[481,800],[780,900],[999,900],[1000,900],[1001,900]];
+const sizes=[[1440,900],[1024,768],[768,1024],[844,390],[390,844],[320,568],[360,740],[390,660],[375,620],[360,640],[480,800],[481,800],[780,900],[999,900],[1000,900],[1001,900]];
 try{
   browser=await chromium.launch();
   for(const [width,height] of sizes){
@@ -43,7 +43,48 @@ try{
     page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
     const address='http://127.0.0.1:'+server.address().port+base;
     await page.goto(address);await page.locator('#welcome').waitFor({state:'visible'});
-    for(const text of content.welcomeSteps){check(await page.locator('#speech').innerText()===text,'Welcome text mismatch');await page.locator('#advance').click();}
+    await page.evaluate(()=>document.fonts.ready);
+    let firstGuide;
+    const compact=width<=480&&height>=width||width<1000&&height<=520&&width>height;
+    const lower=width<=480&&height>=width||width>=1000&&height>=521;
+    const initialScroll=await page.evaluate(()=>scrollY);
+    for(const [i,step] of content.welcomeSteps.entries()){
+      check(await page.locator('#speech').innerText()===(compact?(step.mobileMessage??step.message):step.message),'Welcome text mismatch');
+      check(await page.locator('#welcome').getAttribute('data-spotlight')===(step.spotlight??'none'),'Welcome spotlight mismatch');
+      check(await page.locator('#base').evaluate(el=>el.inert),'Welcome background active');
+      await page.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(ok))));
+      const g=await page.evaluate(spot=>{
+        const rect=s=>{const r=document.querySelector(s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom};};
+        const card=rect('.dialogue'),advance=rect('#advance'),skip=rect('#skip'),speech=rect('#speech'),avatar=rect('.portrait'),title=rect('#title');
+        const target=spot?rect(spot==='caption'?'.caption-panel':'.nav'):null;
+        const hole=spot?rect('.welcome-spotlight'):null;
+        const overlaps=target&&!(card.right<=target.x||card.x>=target.right||card.bottom<=target.y||card.y>=target.bottom);
+        const visibleRatio=r=>Math.max(0,Math.min(r.bottom,innerHeight,card.y)-Math.max(0,r.y))/r.h;
+        return {card,advance,skip,speech,avatar,title,target,hole,overlaps,visibleTarget:target?visibleRatio(target):null,visibleTitle:visibleRatio(title),height:innerHeight,width:innerWidth,scrollY};
+      },step.spotlight);
+      const same=(a,b)=>['x','y','w','h'].every(k=>Math.abs(a[k]-b[k])<=1);
+      firstGuide??=g;check(same(g.card,firstGuide.card)&&same(g.advance,firstGuide.advance)&&same(g.skip,firstGuide.skip),'Guide geometry shifted '+width+'x'+height+' step '+(i+1)+' '+JSON.stringify(g));
+      check(g.card.x>=-.5&&g.card.y>=-.5&&g.card.right<=width+.5&&g.card.bottom<=height+.5,'Guide card outside viewport');
+      check(g.advance.bottom<=g.card.bottom+.5&&g.advance.h>=44&&g.skip.bottom<=g.card.bottom+.5,'Guide controls clipped');
+      check(await page.locator('#skip').isHidden()===compact,'Guide skip mode mismatch');
+      const nextLabel=i===content.welcomeSteps.length-1?'展示へ':'次へ';
+      check(await page.locator('#advance').getAttribute('aria-label')===nextLabel,'Guide action accessible label');
+      if(compact){
+        check(await page.locator('#advance').innerText()==='▷','Guide triangle missing');
+        check(await page.locator('.dialogue').evaluate(el=>{const r=el.getBoundingClientRect(),b=el.querySelector('#advance');return [[8,8],[r.width-8,8],[8,r.height-8],[r.width-8,r.height-8],[r.width/2,r.height/2]].every(([x,y])=>b?.contains(document.elementFromPoint(r.left+x,r.top+y)));}),'Guide full card hit area');
+      }
+      check(Math.abs(g.avatar.y+g.avatar.h/2-g.card.y-g.card.h/2)<=1,'Guide avatar alignment');
+      if(lower){check(Math.abs(g.scrollY-initialScroll)<=1,'Guide moved the room');check(Math.abs(height-g.card.bottom-(compact?12:28))<=1,'Guide bottom anchor');}
+      if(compact)check(g.card.h>=111&&g.card.h<=136,'Compact guide height '+JSON.stringify(g.card));
+      if(step.spotlight){
+        check(!await page.locator('.welcome-spotlight').isHidden(),'Spotlight hidden '+step.spotlight+' '+width+'x'+height);
+        const partial=compact&&lower&&step.spotlight==='caption';
+        check((partial?g.visibleTarget>=.4&&g.visibleTitle>=.5:!g.overlaps)&&g.target.y>=-.5&&g.target.bottom<=height+.5&&g.hole.x<=g.target.x+.5&&g.hole.y<=g.target.y+.5&&g.hole.right>=g.target.right-.5&&g.hole.bottom>=g.target.bottom-.5,'Guide target obstructed '+width+'x'+height+' '+step.spotlight+' '+JSON.stringify(g));
+      }
+      guideReport.push({width,height,step:i+1,spotlight:step.spotlight??null,...g});
+      if(width===390||width===1440||width===320||height===390)await page.screenshot({path:join(out,width+'x'+height+'-guide-'+(i+1)+'.png')});
+      if(compact)await page.locator('.dialogue').click({position:{x:8,y:8}});else await page.locator('#advance').click();
+    }
     check(await page.locator('#welcome').isHidden(),'Welcome not dismissed');
     await page.evaluate(()=>document.fonts.ready);
     let referenceHeight;
@@ -64,14 +105,28 @@ try{
       await page.locator('#artwork').evaluate(img=>img.decode());
       check(await page.locator('#artwork').getAttribute('alt')===e.artwork.alt,'Alt mismatch');
       check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Room overflow');
-      if(width===1440||width===390)await page.screenshot({path:join(out,width+'-'+e.id+'-room.png'),fullPage:true});
+      if(width<=480&&height>width){
+        const layout=await page.evaluate(()=>{
+          const selectors=['.sign','.art','.nav','.caption-panel','.foot'];
+          const boxes=selectors.map(s=>{const r=document.querySelector(s).getBoundingClientRect();return {s,top:r.top,bottom:r.bottom,left:r.left,right:r.right,height:r.height};});
+          const controls=['#connect','#prev','#next','#detail','#guide'].map(s=>{const r=document.querySelector(s).getBoundingClientRect();return {s,height:r.height,width:r.width};});
+          return {boxes,controls,documentHeight:document.documentElement.scrollHeight,visibleHeight:window.visualViewport?.height??innerHeight,scrollY:window.scrollY};
+        });
+        mobileReport.push({width,height,id:e.id,...layout});
+        check(layout.documentHeight<=layout.visibleHeight+1,'Mobile room requires scroll '+e.id+' '+width+'x'+height+' '+JSON.stringify(layout));
+        check(layout.boxes.every((b,j)=>b.top>=-.5&&b.bottom<=layout.visibleHeight+1&&b.left>=-.5&&b.right<=width+.5&&(!j||b.top>=layout.boxes[j-1].bottom-.5)),'Mobile room overlap or outside viewport '+e.id);
+        check(layout.controls.every(c=>c.height>=44&&c.width>=44),'Mobile target too small '+e.id);
+        check(layout.boxes[0].height<=52,'Mobile header too tall');
+      }
+      if(width===1440||width===390)await page.screenshot({path:join(out,width+'x'+height+'-'+e.id+'-room.png'),fullPage:true});
       await page.locator('#detail').click();const layer=page.locator('#detailLayer');await layer.waitFor({state:'visible'});
       check(await page.locator('#detailTitle').innerText()===e.title,'Detail title mismatch');
       const body=layer.locator('.paper-body');
       const bodyText=await body.innerText();
       for(const text of blockTexts(e.body))check(bodyText.includes(text),'Missing body '+e.id);
       const sections=layer.locator('details');
-      check(await sections.count()===(e.sections?.length??0),'Section count mismatch');
+      check(await sections.count()===(e.sections?.length??0)+(e.links?.length?1:0),'Section count mismatch');
+      check(await layer.locator('details[open]').count()===0,'Disclosure initially open');
       for(const [j,s] of (e.sections??[]).entries()){
         const el=sections.nth(j);check(await el.locator('summary').innerText()===s.title,'Section title mismatch');
         check(await el.getAttribute('open')===null,'Section initially open');
@@ -79,10 +134,20 @@ try{
         for(const text of blockTexts(s.body))check(actual.includes(text),'Missing section content '+e.id);
         if(e.id==='exhibit-01')check(await el.locator('tbody tr').count()===7,'Profile table row count');
       }
+      if(e.links?.length){
+        const related=layer.locator('.related-links details');
+        check(await related.locator('summary').innerText()==='関連リンク','Related summary mismatch');
+        check(await related.getAttribute('open')===null,'Related links initially open');
+        check(await related.locator('a:visible').count()===0,'Collapsed links visible');
+        await related.locator('summary').click();
+        const names=await related.locator('a').allTextContents();
+        check(JSON.stringify(names)===JSON.stringify(e.links.map(l=>l.label)),'Related title anchor mismatch');
+        check(await related.locator('a:visible').count()===e.links.length,'Related links not visible');
+      }
       const box=await layer.locator('.paper').boundingBox();
       check(box&&box.x>=-0.5&&box.y>=-0.5&&box.x+box.width<=width+.5&&box.y+box.height<=height+.5,'Dialog out of viewport '+e.id);
       check(await body.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Body horizontal overflow '+e.id);
-      if(width===1440||width===390){await body.evaluate(el=>{el.scrollTop=0;});await page.screenshot({path:join(out,width+'-'+e.id+'-detail.png')});}
+      if(width===1440||width===390){await body.evaluate(el=>{el.scrollTop=0;});await page.screenshot({path:join(out,width+'x'+height+'-'+e.id+'-detail.png')});}
       const expected=[...(e.links??[]).map(l=>l.url),...urlsIn(e.body),...(e.sections??[]).flatMap(s=>urlsIn(s.body))].map(u=>new URL(u).href).sort();
       const actual=(await layer.locator('a[href]').evaluateAll(els=>els.map(a=>a.href))).sort();
       check(JSON.stringify(actual)===JSON.stringify(expected),'Related link mismatch '+e.id);
@@ -92,8 +157,11 @@ try{
     }
     await page.locator('#connect').click();const urls=await page.locator('#linkLayer a').evaluateAll(els=>els.map(a=>a.href));
     check(JSON.stringify(urls)===JSON.stringify(content.links.map(l=>new URL(l.url).href)),'LINK mismatch');
+    check((await page.locator('#linkLayer a').allTextContents()).every(s=>s==='開く'),'LINK action text mismatch');
+    check(JSON.stringify(await page.locator('#linkLayer .link-mark').evaluateAll(nodes=>nodes.map(n=>n.dataset.icon)))===JSON.stringify(content.links.filter(l=>l.icon).map(l=>l.icon)),'LINK icon mismatch');
+    check(await page.locator('#linkLayer .link-mark svg[aria-hidden="true"]').count()===content.links.filter(l=>l.icon).length,'LINK icon missing');
     await page.keyboard.press('Escape');await page.reload();await page.waitForFunction(()=>document.querySelector('#base')?.inert===false&&document.querySelector('#entrance')?.hidden===true);check(await page.locator('#welcome').isHidden(),'Return visit guide repeated');
     check(!errors.length,'Browser errors: '+errors.join(', '));await context.close();
   }
   console.log('Actual production: '+report.length+'/'+(sizes.length*content.exhibits.length)+' exhibit/viewport checks PASS; metadata, assets, welcome, table, links, fixture exclusion');
-}finally{writeFileSync(join(out,'report.json'),JSON.stringify(report,null,2));writeFileSync(join(out,'caption-layout.json'),JSON.stringify(captionReport,null,2));await browser?.close();await new Promise(ok=>server.close(ok));}
+}finally{writeFileSync(join(out,'report.json'),JSON.stringify(report,null,2));writeFileSync(join(out,'caption-layout.json'),JSON.stringify(captionReport,null,2));writeFileSync(join(out,'mobile-layout.json'),JSON.stringify(mobileReport,null,2));writeFileSync(join(out,'guide-layout.json'),JSON.stringify(guideReport,null,2));await browser?.close();await new Promise(ok=>server.close(ok));}

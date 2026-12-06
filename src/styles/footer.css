@@ -13,3 +13,5 @@
 
 .foot {flex-wrap:wrap;min-width:0;}
 .foot button {max-width:100%;margin-left:auto;overflow-wrap:anywhere;}
+
+@media (max-width:480px) and (orientation:portrait) { .foot { padding-top: 2px; } }

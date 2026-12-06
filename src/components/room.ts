@@ -30,5 +30,5 @@ export function createRoom(appearance: RoomAppearance, initial: RoomView, events
     navigation.update(view.position, view.canPrev, view.canNext);
   }
   update(initial);
-  return { node, base, detailTrigger: caption.detail, guideTrigger: footer.guide, linkTrigger:header.links, update, destroy: navigation.destroy };
+  return { node, base, spotlightTargets:{caption:caption.node,navigation:navigation.node}, detailTrigger: caption.detail, guideTrigger: footer.guide, linkTrigger:header.links, update, destroy: navigation.destroy };
 }

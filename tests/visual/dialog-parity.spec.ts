@@ -1,6 +1,7 @@
 import { test,expect,type Page } from '@playwright/test';
+import { applyMobileReference } from './mobile-reference';
 
-// 04c.6の紙面と同じ入力で比較する。旧モックの注意書きと未設定URLだけを現fixtureに揃える。
+// 04c.6の紙面と同じ入力で比較する。旧モックの注意書き・未設定URLと、M07で承認されたLINK表示だけを現fixtureに揃える。
 const sizes=[[1440,900],[1024,768],[768,1024],[844,390],[390,844],[320,568]] as const;
 async function settle(page:Page){
   await page.evaluate(()=>document.fonts.ready);
@@ -25,15 +26,24 @@ for(const [width,height] of sizes){
     const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));
     await baseline.goto('http://127.0.0.1:4174/baseline/atelier-04c6.html');
     await baseline.addStyleTag({content:'.lab{display:none!important}:root{--lab-height:0px!important}'});
+    await applyMobileReference(baseline);
     await baseline.evaluate(()=>(window as unknown as {show:(s:string)=>void}).show('room'));
-    await page.goto('./');await page.locator('#enter').click();await page.locator('#skip').click();
+    await page.goto('./');await page.locator('#enter').click();await page.keyboard.press('Escape');
     for(const [state,trigger,layer] of [['detail','#detail','#detailLayer'],['links','#connect','#linkLayer']] as const){
       await baseline.evaluate(s=>(window as unknown as {show:(s:string)=>void}).show(s),state);
       await baseline.evaluate(({state,layer})=>{
         const root=document.querySelector(layer)!;root.querySelector('.paper-note')?.remove();
         if(state==='links'){
           const urls=['https://example.com/','https://example.org/'];
-          root.querySelectorAll('.link-row small').forEach((small,i)=>{const a=document.createElement('a');a.href=urls[i];a.textContent='開く ↗';small.replaceWith(a);});
+          root.querySelectorAll('.link-row small').forEach((small,i)=>{const a=document.createElement('a');a.href=urls[i];a.textContent='開く';small.replaceWith(a);
+            // M07の意図的な変更だけを独立した期待マークアップで正規化する。
+            const name=a.parentElement!.firstElementChild!;
+            const mark=document.createElement('span');mark.style.cssText='display:inline-flex;vertical-align:middle;margin-right:6px';
+            const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+            for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:'17',height:'17',fill:'none',stroke:'currentColor','stroke-width':'1.6','stroke-linecap':'round','stroke-linejoin':'round'}))svg.setAttribute(k,v);
+            const paths=i===0?['M6 3h9l4 4v14H5V3h1','M14 3v5h5','M8 12h8M8 16h8']:['M20 11.5a7.5 7.5 0 0 1-7.5 7.5H9l-5 3 1.5-5A7.5 7.5 0 0 1 4 11.5V10a7 7 0 0 1 7-7h2a7 7 0 0 1 7 7z'];
+            for(const d of paths){const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',d);svg.append(p);}
+            mark.append(svg);name.prepend(mark);});
         }
       },{state,layer});
       // レンダー比較では背景スクロール位置を固定。実操作はE2Eで別途検証する。

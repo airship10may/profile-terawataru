@@ -1,5 +1,5 @@
 import { test,expect,type Page } from '@playwright/test';
-async function enter(page:Page){await page.goto('./');await page.locator('#enter').click();await page.locator('#skip').click();}
+async function enter(page:Page){await page.goto('./');await page.locator('#enter').click();await page.keyboard.press('Escape');}
 test('Pages base配下で独立素材・共通部品をロード',async({page})=>{
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));page.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
   await enter(page);await expect(page.getByRole('heading',{name:'私について'})).toBeVisible();
@@ -21,7 +21,7 @@ test('展示切替・端点・カード全面・モーダルの連携',async({pa
   await page.locator('#connect').click();await expect(page.locator('#linkLayer')).toBeVisible();await page.keyboard.press('Escape');
   await expect(page.locator('#connect')).toBeFocused();
   await page.locator('#detail').focus();await page.keyboard.press('Enter');await expect(page.locator('#detailLayer')).toBeVisible();await page.keyboard.press('Escape');
-  await page.locator('#guide').click();await expect(page.locator('#welcome')).toBeVisible();await page.locator('#skip').click();
+  await page.locator('#guide').click();await expect(page.locator('#welcome')).toBeVisible();await page.keyboard.press('Escape');
   await expect(page.locator('#index')).toHaveText('05 / 05');
 });
 test('絵画のHTTP取得失敗でも解説と操作は残る',async({page})=>{

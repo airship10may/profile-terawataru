@@ -63,10 +63,10 @@ prototypes/
 細かなファイル分割は実装時に過剰にならないよう調整可。prototypes/は比較用の履歴として保持し、distに含めない。公開リポジトリであるためdist外も公開可の内容に限定する。
 
 ## 4. 状態管理
-画面状態をentrance / welcome / room / detail / linksの排他的unionとして管理し、展示indexと案内stepを分離。状態遷移はcontrollerへ集約し、表示層が独自に状態を持たない。現在展示を維持し、前後端で停止。タイマーは入室・終了時に解除。案内フラグはプロジェクト固有の名前空間（例 profile-terawataru:welcome:v1）を使用し、他サイトと競合させない。保存例外を捕捉して閲覧を継続する。
+画面状態をentrance / welcome / room / detail / linksの排他的unionとして管理し、展示indexと案内stepを分離。状態遷移はcontrollerへ集約し、表示層が独自に状態を持たない。現在展示を維持し、前後端で停止。タイマーは入室・終了時に解除。Entranceの歩行/フェードは部品内部の演出段階であり、画面状態は完了までentranceのまま。controllerはフェード開始時に初回案内をinertで仮表示し、入室完了時に排他的な画面遷移とフォーカス移譲を行う。案内フラグはプロジェクト固有の名前空間（例 profile-terawataru:welcome:v1）を使用し、他サイトと競合させない。保存例外を捕捉して閲覧を継続する。
 
 ## 5. データ契約
-[ATELIER_CONTENT_TEMPLATE.md](ATELIER_CONTENT_TEMPLATE.md)の承認済み原稿を型付きデータに変換する。Site: title, description, welcomeSteps, ogImage等。Exhibit: id, title, lead, artwork(src,alt,credit?), body, sections[], links[]。Link: label,url,note?,icon?。配列の順を展示順とし採番する。HTML文字列の無検証挿入を禁止し、構造化された段落・見出し・リスト・強調・リンクのみを許可してDOMへ安全に生成。リンクはhttps（必要時httpの可否をレビュー）に限定し、未設定・仮値を公開しない。ビルド前に必須項目、重複ID、画像存在、URL形式を検査する。展示数は可変。実原稿受領後に要件F01〜F07との対応を確認する。
+[ATELIER_CONTENT_TEMPLATE.md](ATELIER_CONTENT_TEMPLATE.md)の承認済み原稿を型付きデータに変換する。Site: title, description, welcomeSteps: WelcomeStep[], ogImage等。WelcomeStep: message, spotlight?（caption/navigation）。controllerがroomの公開した参照を案内部品に渡す。案内部品は他の部品の内部構造や保存に依存しない。Exhibit: id, title, lead, artwork(src,alt,credit?), body, sections[], links[]。Link: label,url,note?,icon?。配列の順を展示順とし採番する。HTML文字列の無検証挿入を禁止し、構造化された段落・見出し・リスト・強調・リンクのみを許可してDOMへ安全に生成。リンクはhttps（必要時httpの可否をレビュー）に限定し、未設定・仮値を公開しない。ビルド前に必須項目、重複ID、画像存在、URL形式を検査する。展示数は可変。実原稿受領後に要件F01〜F07との対応を確認する。
 
 ## 6. 素材・レスポンシブ
 04c.6の採用済み画像を抽出し最適化済みの独立ファイルとして管理。背景・額縁・作品・紙面・アイコンの役割を分離。初期展示を優先読み込みし、残りは必要時取得または遅延読み込み。失敗時もタイトル・解説・操作を残す。具体値はDESIGN.md v1.0と基準モックを優先。OGPはpublic/assets/ogp.jpgを使用し、1200×630のJPEGを静的配信する。

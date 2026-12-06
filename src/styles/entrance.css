@@ -9,3 +9,8 @@
 .entrance-label {position:absolute;top:6%;font:16px Georgia,serif;letter-spacing:.2em;}
 .entrance .enter {position:absolute;bottom:max(24px,calc(env(safe-area-inset-bottom) + 8px));min-height:44px;padding:8px 20px;letter-spacing:.1em;font-size:12px;color:#20394e;background:#e7e9e64d;border:1px solid #20394e80;}
 @media(prefers-reduced-motion:reduce){.entrance:not([hidden]) .step{animation:none;opacity:.55;}}
+
+/* M09: 最終足跡の消失後にだけ、次の画面を背面から現す。入力遮断は完了まで維持。 */
+.entrance.is-fading {z-index:6;animation:entrance-fade var(--entrance-fade-duration,550ms) ease-in-out forwards;}
+@keyframes entrance-fade {from{opacity:1}to{opacity:0}}
+@media(prefers-reduced-motion:reduce){.entrance.is-fading{animation:none;}}

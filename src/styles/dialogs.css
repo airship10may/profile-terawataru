@@ -42,3 +42,10 @@
 /* 長いリンク名と拡大文字の操作ラベルは、必要に応じて折り返す。 */
 .link-row {flex-wrap:wrap;}
 .link-row a {max-width:100%;overflow-wrap:anywhere;margin-left:auto;}
+
+/* 関連記事は既存の折りたたみ紙面と同じ外観。タイトルを直接操作できる。 */
+.related-links {margin-top:0;}
+.related-links .related-link-list {margin:0;}
+.related-link-list li {padding-block:4px;}
+.related-link-list a {text-underline-offset:3px;}
+.related-link-note {display:block;color:#5a626a;}

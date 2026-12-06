@@ -25,7 +25,7 @@ try{
   for(const [name,engine] of [['chromium',chromium],['firefox',firefox],['webkit',webkit]]){
     const browser=await engine.launch();
     try{
-      for(const [width,height] of [[1440,900],[390,844]]){
+      for(const [width,height] of [[1440,900],[390,844],[390,660]]){
         const mobile=width===390;
         const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,reducedMotion:mobile?'reduce':'no-preference',...(name!=='firefox'&&mobile?{hasTouch:true,isMobile:true}:{})});
         const page=await context.newPage(),errors=[],requests=[];
@@ -36,10 +36,17 @@ try{
         await page.goto(address,{waitUntil:'domcontentloaded'});
         if(!mobile){
           await page.locator('#enter').waitFor({state:'visible'});
-          await page.locator('#welcome').waitFor({state:'visible',timeout:10000});
+          await page.locator('#entrance').waitFor({state:'hidden',timeout:10000});await page.locator('#welcome').waitFor({state:'visible'});
         }else await page.locator('#welcome').waitFor({state:'visible'});
         check(await page.locator('#base').evaluate(el=>el.inert),'Guide background not inert');
-        await page.locator('#skip').click();
+        check(await page.locator('#skip').isHidden()===mobile,'Guide skip mode mismatch');
+        for(const step of content.welcomeSteps){
+          check(await page.locator('#speech').innerText()===(mobile?(step.mobileMessage??step.message):step.message),'Guide text mismatch');
+          check(await page.locator('#welcome').getAttribute('data-spotlight')===(step.spotlight??'none'),'Guide spotlight mismatch');
+          if(step.spotlight)check(await page.locator('.welcome-spotlight').isVisible(),'Spotlight missing');
+          if(mobile){check(await page.locator('#advance').innerText()==='▷','Guide triangle missing');if(name==='firefox')await page.locator('.dialogue').click({position:{x:8,y:8}});else await page.locator('.dialogue').tap({position:{x:8,y:8}});}else await page.locator('#advance').click();
+        }
+        check(await page.locator('#welcome').isHidden(),'Guide did not finish');
         for(const [i,e] of content.exhibits.entries()){
           check(await page.locator('#title').innerText()===e.title,'Exhibit title mismatch');
           await page.locator('#detail').focus();await page.keyboard.press('Enter');
@@ -56,6 +63,7 @@ try{
           check(await page.locator('#detail').evaluate(el=>el===document.activeElement),'Focus restoration failed');
           await page.locator('#artwork').evaluate(img=>img.decode());
           check(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'Horizontal overflow');
+          if(mobile)check(await page.evaluate(()=>document.documentElement.scrollHeight<=(window.visualViewport?.height??innerHeight)+1),'Mobile vertical overflow '+e.id+' '+height);
           if(i<content.exhibits.length-1)await page.locator('#next').click();
           else check(await page.locator('#next').isDisabled(),'Last next enabled');
         }
