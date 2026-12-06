@@ -41,37 +41,50 @@ const old=await api('/versions/'+prior);
 assert.equal(old.resources.script.last_deployed_from,'api');
 verifyRuntime(old);
 const cliEnv={...process.env,CLOUDFLARE_DEPENDENCIES_INSTRUMENTATION:'false'};
-const help=spawnSync('npx',['--no-install','cf','workers','versions','create','--help'],{cwd,env:cliEnv,encoding:'utf8',timeout:30000});
-assert.equal(help.status,0,'versions create help');
-assert.ok(help.stdout.includes('--prebuilt'),'prebuilt version upload unsupported');
-assert.ok(help.stdout.includes('--force'),'force unsupported for version upload');
-const args=['--no-install','cf','workers','versions','create','--mode','staging','--prebuilt','--force','--message','Atelier SET04-3 approved one-time API-to-CLI migration'];
-if(help.stdout.includes('--provision'))args.push('--no-provision');
-// Exact validated config has no bindings or resource provisioning declarations.
+const help=spawnSync('npx',['--no-install','cf','deploy','--help'],{cwd,env:cliEnv,encoding:'utf8',timeout:30000});
+assert.equal(help.status,0,'deploy help');
+for(const flag of ['--prebuilt','--force','--provision'])assert.ok(help.stdout.includes(flag),'required CLI flag '+flag);
+const args=['--no-install','cf','deploy','--mode','staging','--prebuilt','--no-provision','--force','--message','Atelier SET04-3 approved one-time API-to-CLI migration'];
 const result=spawnSync('npx',args,{cwd,env:cliEnv,encoding:'utf8',timeout:180000,maxBuffer:1024*1024});
 const diagnostic=(result.stdout||'')+'\n'+(result.stderr||'');
 const reason=result.error?'PROCESS_ERROR':/conflict|different configuration|remote changes/i.test(diagnostic)?'REMOTE_CONFLICT':/unauthorized|permission|forbidden|403/i.test(diagnostic)?'PERMISSION':/prebuilt|output specification/i.test(diagnostic)?'PREBUILT_ERROR':'CLI_ERROR';
-assert.ok(single(await active(),prior),'unexpected deployment during upload');
-assert.ok(await routeOK(),'route config changed during upload');
-if(result.status!==0){console.error('Version upload stopped: '+reason+' (exit '+String(result.status)+')');process.exit(1);}
-const added=(await api('/versions')).items.filter(v=>!beforeVersions.has(v.id));
-assert.equal(added.length,1,'exactly one newly uploaded version required');
-const version=added[0].id;
-assert.match(version,/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
-assert.ok(diagnostic.includes(version),'CLI output must identify uploaded version');
-const detail=await api('/versions/'+version);
-assert.equal(detail.id,version);
-verifyRuntime(detail);
-assert.ok(single(await active(),prior)&&await routeOK(),'pre-promotion state changed');
+let version;
 try{
-  await api('/deployments','POST',{strategy:'percentage',versions:[{version_id:version,percentage:100}],annotations:{'workers/message':'SET04-3 verified CLI prebuilt promotion'}});
-  assert.ok(single(await active(),version)&&await routeOK(),'promotion readback mismatch');
+  const current=await active();
+  const added=(await api('/versions')).items.filter(v=>!beforeVersions.has(v.id));
+  assert.equal(result.status,0,'CLI stopped: '+reason+' (exit '+String(result.status)+')');
+  assert.equal(added.length,1,'exactly one new version required');
+  version=added[0].id;
+  assert.match(version,/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+  assert.ok(single(current,version),'new version must be active at 100%');
+  assert.ok(await routeOK(),'route config changed');
+  const detail=await api('/versions/'+version);
+  assert.equal(detail.id,version);
+  verifyRuntime(detail);
+  console.log(JSON.stringify({target:'atelier-staging',version,prior,prebuilt:true,method:'one-time-approved-force-deploy',source:detail.resources.script.last_deployed_from}));
+  // Execute anonymous HTTP checks without passing deployment credentials to child.
+  const check=spawnSync(process.execPath,['scripts/check-staging-static-access.mjs'],{env:{PATH:process.env.PATH,ATELIER_STAGING_ORIGIN:process.env.ATELIER_STAGING_ORIGIN,ATELIER_STAGING_VERSION:version},encoding:'utf8',timeout:300000,maxBuffer:1024*1024});
+  process.stdout.write(check.stdout||'');
+  assert.equal(check.status,0,'post-deploy anonymous verification failed');
+  assert.ok(single(await active(),version)&&await routeOK(),'post-deploy state changed');
 }catch(e){
-  if(single(await active(),version)){
-    await api('/deployments','POST',{strategy:'percentage',versions:[{version_id:prior,percentage:100}],annotations:{'workers/message':'SET04-3 restore after failed readback'}});
-    assert.ok(single(await active(),prior),'restore verification');
-  }
-  throw e;
+  try{
+    const current=await active();
+    const added=(await api('/versions')).items.filter(v=>!beforeVersions.has(v.id));
+    if(added.length===1&&single(current,added[0].id)){
+      await api('/deployments','POST',{strategy:'percentage',versions:[{version_id:prior,percentage:100}],annotations:{'workers/message':'SET04-3 migration failure restore'}});
+      assert.ok(single(await active(),prior),'restore verification');
+      console.error('Restored prior version after migration failure');
+    }else if(!single(current,prior)){
+      throw Error('unexpected active deployment; operator recovery required');
+    }
+    if(!await routeOK()){
+      await api('/subdomain','POST',{enabled:false,previews_enabled:false});
+      console.error('Route mismatch; both routes disabled');
+    }
+  }catch(recovery){console.error('RECOVERY REQUIRED: '+String(recovery.message).replaceAll(account,'[account]'));process.exit(1);}
+  console.error('Migration failed: '+String(e.message).replaceAll(account,'[account]'));
+  process.exit(1);
 }
 appendFileSync(process.env.GITHUB_OUTPUT,'version='+version+'\n');
-console.log(JSON.stringify({target:'atelier-staging',version,prior,prebuilt:true,method:'one-time-approved-force-version-create-then-deploy'}));
+console.log('One-time migration and post-deployment checks PASS');

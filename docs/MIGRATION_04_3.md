@@ -16,3 +16,5 @@ run47643270251/job146062335758 completed failure (SHA 2500d7a1ba478d59a3e86c8232
 
 ## Attempt 4 — 本人承認
 2026-12-06 JST、初回Staging移行のみ --force 使用の明示承認を受領。管理API事前照合: Workerはatelier-stagingのみ、Access destination一致・email allow policy 1件、active v3 100%、既存version 3件、preview false、D1/独自domain binding 0件。候補と同じ互換日付・空binding・asset routing・headersを確認。固定prebuilt/manifest/lockを再照合、v3由来apiかつversion一覧完全一致を追加gateとする。CLI version createのhelpに --force がある場合のみ一度実行。新versionのruntime/binding/routeを配信前に検査、旧v3 activeを確認し100%切替。既存認証保護と事後匿名試験を検証。新versionが作成された場合、旧workflowの再実行でもversion一覧guardで停止。通常の昇格にforceを残さない。結果未確定。
+
+Attempt 4 run47643646326/job146063521938 failure: 事前匿名40/40 PASS、version create --help に --force がないため実行前に停止（強制操作未実施）。Cloudflare readback v3 100%・version3件・route不変。本人承認の一回限りの試験として、既にhelpで確認済みの cf deploy --mode staging --prebuilt --no-provision --force に変更。同一事前guardを維持、新version1件・active100%・runtime/route照合・事後匿名40pathを同一実行内で確認し、異常時はv3復帰、route異常時は停止。匿名検証子プロセスにdeploy credentialを渡さない。実force未実施だったため承認内の初回実行。結果未確定。
