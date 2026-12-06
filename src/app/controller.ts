@@ -10,11 +10,13 @@ import { displayNumber } from './display-number';
 import { initialState,transition,type Action } from './state';
 import { createLayerFocus } from './layer-focus';
 import type { WelcomeStorage } from './storage';
+import {createTelemetryBridge,type TelemetryConfig} from './telemetry-bridge';
+import {bindTelemetryDom} from './telemetry-dom';
 
 export interface AtelierInput {
   appearance:RoomAppearance; exhibits:readonly Exhibit[]; links:readonly ExternalLink[];
   welcomeName:string; welcomeSteps:readonly WelcomeStep[]; storage:WelcomeStorage;
-  fixtureLabel?:string; privacy?:PrivacyPort;
+  fixtureLabel?:string; privacy?:PrivacyPort; telemetry?:TelemetryConfig;
 }
 // 状態変更と画面更新を統括する。各レイヤーの表示と操作復帰はここで統括する。
 export function mountAtelier(root:HTMLElement,input:AtelierInput){
@@ -33,7 +35,10 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
   const close=()=>dispatch({type:'close-dialog'});
   const detail=createExhibitDetail(close);
   const links=createExternalLinks(close);
-  const preference=input.privacy??createPrivacyPreference();
+  const exposure=()=>({screen:state.screen,exhibitId:input.exhibits[state.index]!.id});
+  // No storage acquisition, listener or HTTP from telemetry unless explicitly enabled.
+  const bridge=input.telemetry?.enabled===true?createTelemetryBridge(input.telemetry,exposure(),s=>entrance.setCounter(s.counter)):undefined;
+  const preference=bridge?.privacy??input.privacy??createPrivacyPreference();
   let privacyVersion=0,privacyBusy=false,disposed=false,privacyState:PrivacyState='unavailable';
   const privacy=createPrivacy(close,()=>{void changePrivacy()});
   async function refreshPrivacy(){
@@ -50,7 +55,7 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
       const next=await preference.setAllowed(allow);
       if(!disposed){privacyState=next;privacy.update(next);}
     }catch{if(!disposed){privacyState='save-failed';privacy.update(privacyState);}}
-    finally{privacyBusy=false;}
+    finally{privacyBusy=false;void refreshPrivacy();}
   }
   const unsubscribePrivacy=preference.subscribe(()=>{void refreshPrivacy()});
   const room=createRoom(input.appearance,view(),{
@@ -61,6 +66,7 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
     onPrivacy:()=>dispatch({type:'open-privacy'}),
   },input.fixtureLabel,input.exhibits.map(exhibit=>exhibit.title));
   room.node.append(entrance.node,welcome.node,detail.node,links.node,privacy.node);root.replaceChildren(room.node);
+  const unbindTelemetry=bridge?bindTelemetryDom(detail.node,links.node,exposure,bridge.runtime):()=>{};
   const focus=createLayerFocus(room.base);
   let restore:HTMLElement=room.detailTrigger;
   // フェード中は表示だけ準備する。状態・フォーカス・保存は入室完了まで変更しない。
@@ -97,8 +103,11 @@ export function mountAtelier(root:HTMLElement,input:AtelierInput){
       const step=input.welcomeSteps[next.step]!;
       welcome.update(step,next.step===limits.welcomeSteps-1,step.spotlight?room.spotlightTargets[step.spotlight]:undefined);
     }else if(next.screen==='room'&&previous.screen!=='room'){focus.close(restore);if(previous.screen==='welcome')welcome.stop();}
+    // Observe committed screen, not the preparatory fade or rejected dispatch.
+    try{bridge?.runtime.transition(exposure())}catch{}
   }
   // 初期DOMを配置してから演出を開始し、表示される前に背景を非活性にする。
   entrance.start();focus.open(entrance.node,entrance.enter,entrance.skip);
-  return {setCounter:entrance.setCounter,destroy(){disposed=true;++privacyVersion;unsubscribePrivacy();preference.close();entrance.stop();focus.close();welcome.stop();room.destroy();root.replaceChildren();}};
+  try{bridge?.start()}catch{}
+  return {setCounter:entrance.setCounter,destroy(){disposed=true;++privacyVersion;unsubscribePrivacy();unbindTelemetry();bridge?.destroy();preference.close();entrance.stop();focus.close();welcome.stop();room.destroy();root.replaceChildren();}};
 }

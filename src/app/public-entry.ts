@@ -15,5 +15,7 @@ export function mountPublic(root:HTMLElement){
     exhibits:data.exhibits.map(exhibit=>({...exhibit,artwork:{...exhibit.artwork,src:import.meta.env.BASE_URL+exhibit.artwork.src}})),
     welcomeName:data.activityName,welcomeSteps:data.welcomeSteps,links:data.links,
     storage:createWelcomeStorage(()=>window.localStorage),
+    // Release gate: deliberately OFF. No URL, localStorage or environment override.
+    telemetry:{enabled:false,releaseId:''},
   });
 }

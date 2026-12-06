@@ -1,5 +1,5 @@
 # SET06-4 — 承認済みUIの製品統合
-Status: SET06-4c PRIVACY QA PASS / SET06-4d READY / REAL COLLECTION BLOCKED
+Status: SET06-4c PRIVACY QA PASS / SET06-4d.1 DOM/RUNTIME CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
 ## 06-4a
 06-0改訂3・4の本人受入済み案内を実製品welcome.ts/welcome.css/public-site.jsonに反映。全幅下側固定（通常PC28px・中間/縦12px・低高横8px、safe-area優先）、背面自動scroll退避を廃止、spotlight位置のみ再計算。展示カードとの重複許容。コンパクトの2文は指定通り、既存5step/PC文言/step3〜5不変。SVG塗り三角12px、#244761、3px nudge/1.8s、reduced motion停止。native button全体tap/aria/focus/skip/Escape/最長文高さ維持。原稿の承認参照・content hash更新（30bb259426dcd6cee3c765fce916c7cf37e0fde4941d8b26818b74425be47bf2 → 26b49dbe9dda20b1c21f76fa126c061d47e5edf59b3af767d17a0724fa9b76a0）、registry ID全て不変。公開承認とは区別。
 既存E2E/public/compat/visualの旧上側退避・遮蔽なし・短文高さ上限を新仕様に合わせる。旧原本は変更せずvisual referenceに承認差分を独立指定、入口/その他画面の比較基準は維持。連続resize中のstep/底位置、実animationと軽減を追加。実機未検証。counter/Privacy/runtimeは06-4b/c/d。実環境・収集・main未変更。
@@ -23,3 +23,6 @@ Status: SET06-4c PRIVACY QA PASS / SET06-4d READY / REAL COLLECTION BLOCKED
 
 ## 06-4c 最終検証・引渡し
 対象ae3fa1c。通常CI [run47666429586](https://github.com/airship10may/profile-terawataru/actions/runs/47666429586) success: 型検査、243 unit、59 E2E（Privacy10件: 6 viewport・2collapse/開閉・focus cycle/復帰・別tab同期・IDB保存とreload・再許可IDなし/HTTPなし・storage拒否・排他）、27 visual（320×568再試験: layout差0px、pixel差0.365%）、隔離release、112実製品/viewport、9互換性、17file inventory PASS。Firefox download一時失敗はPlaywrightの再取得で回復。Cloudflare static no-deploy [run47666429605](https://github.com/airship10may/profile-terawataru/actions/runs/47666429605) success。artifact15994033501 SHA256 e1ac003ba27792599b407355168b28b9ee2197cce52d561a9ac923c2f60c4894 取得照合、390×844展示室・Privacy目視確認。文字色とhaloの理論比6.78:1、正式AA/実機確認は後続。実計測はOFF、設定のみ永続化。06-4dはruntimeへのport置換、UI状態/counter/observer hook・visible/pagehide等統合、default disabled、合成HTTP/DBとのブラウザE2E。保持/削除/法適用の最終決定、実環境/本番承認は未了。main/staging/prod/実DB変更なし。
+
+## 06-4d.1 DOM/runtime接続候補 (2026-12-07)
+06-4dをd.1 DOM/runtime/模擬HTTP、d.2 実ローカルHTTP/D1通し試験と統合査読に分割。public-entryは明示false固定（URL/環境変数overrideなし）、controllerはenabled時のみbridgeを作成。既存preference-only経路は維持。runtime snapshot→counter・Privacy port、確定state→observer、visibility/pagehide/persisted pageshow/destroy。Privacyは実IDBとruntimeの停止/再許可を同一storageに接続。操作中も停止可能、保存失敗は非成功表示。detail/linkのDOM hookはregistryの厳密なscope+label/title一致、曖昧/未知は拒否、URLや自由文字は送信しない。summaryのtrusted clickとnative toggleの相関のみE05、初期/プログラム開閉は対象外。click/auxclickのtrusted anchorのみE06。公開fixtureなし、d.1では合成fixtureのブラウザHTTPとbackend入力検証。d.2では実D1/Worker local環境とつないで検証。実環境・法令・保持/削除ゲート未変更。

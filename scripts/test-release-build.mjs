@@ -12,6 +12,8 @@ const root=fileURLToPath(new URL('../',import.meta.url));
 const temp=mkdtempSync(join(tmpdir(),'atelier-release-test-'));
 try{
   for(const path of ['src','scripts','index.html','vite.config.mjs','package.json','tsconfig.json'])cpSync(join(root,path),join(temp,path),{recursive:true});
+  mkdirSync(join(temp,'docs/design'),{recursive:true});
+  for(const name of ['telemetry-contract.json','telemetry-registry.json'])copyFileSync(join(root,'docs/design',name),join(temp,'docs/design',name));
   symlinkSync(join(root,'node_modules'),join(temp,'node_modules'),'dir');
   mkdirSync(join(temp,'public/assets/exhibits'),{recursive:true});
   copyFileSync(join(root,'public/assets/ogp.jpg'),join(temp,'public/assets/ogp.jpg'));
