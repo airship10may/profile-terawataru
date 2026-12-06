@@ -1,5 +1,5 @@
 # SET06-1 — BE契約確定・Worker骨格（実装前レビュー）
-Status: SET06-1b WORKER BOUNDARY CANDIDATE / QA PENDING / REAL COLLECTION BLOCKED
+Status: SET06-1b WORKER BOUNDARY QA PASS / SET06-1c READY / REAL COLLECTION BLOCKED
 Date: 2026-12-06 JST
 Basis: 05-2/05-3/05-4/05-5, 06-0 revision 4 approved. This document is a candidate, not the final contract.
 ## 1. 承認済みUIから確定した要求
@@ -37,3 +37,6 @@ T01 新規visitor=1加算、前/後の整合。T02 同一sessionの別request=fa
 
 ## 9. 06-1b Worker境界候補
 infra/telemetry/ を新設。既存infra/release/worker.ts・Cloudflare設定・静的候補は変更しない。worker.tsは明示的disabled・legal未承認・adapterなしの非deploy候補。handler/strict-json/validation/service/typesを分離し、DIでfake repo/limiter/trusted region/IP/config/clockを使用。same-origin/Fetch Metadata、route/method/query、Content-Type/encoding、実stream16KiB、strict UTF8、JSON重複key（escape後同一含む）・深さ32・未知key、UUID/time/release hash/registry・イベント組合せ・返却DTOを検証。IPは一時limiter keyのみ、raw visitorIdはSHA256化してからrepositoryへ、request digestは順序固定、server候補UUID。固定error/headers、no CORS、例外本文非公開、eligible false/kill switchをDB前に再評価。rateはscope別DI・cost引渡し、閾値は05-2候補。実limiter/Cloudflare region/IP adapterとactual D1 repository、release manifest binding、policyの実承認は後続。06-1cで局所試験・査読、06-2でlocal D1 HTTP。専用read-only CI追加。実環境へ配信しない。
+
+## 10. 06-1b 検証結果・引渡し
+[Boundary run47659003928](https://github.com/airship10may/profile-terawataru/actions/runs/47659003928) success、対象c4f4495、job146111971910。TypeScript strict/noUncheckedIndexedAccess型検査PASS、Vitest 47/47 PASS。既存DB設計run47659003831 success、06-1a通常CI run47658380905 success。06-1b通常CI/static候補は記録時進行中（別判定）。fake repositoryでeligibility・正規API・許可条件撤回・origin/host/metadata・route/method/query・content type/encoding・実body超過/UTF8・duplicate key/深さ・ID/time/release/registry・全イベント・rate scope/cost・例外・応答DTO・hash境界を検証。新規外部依存なし。06-1cでは独立観点の自己査読、境界の再評価（設定変更時のorigin/release/eligibility・非同期処理境界、読込timeout/stream資源保護、strict JSONの追加敵対入力、registryの形状/不変性、テスト型検査）、回帰試験と06-2引渡し。実D1 repository、実rate limiter/信頼済みCF IP/地域判定、release manifest適合、実WorkerランタイムHTTP、policy承認は未完。06-1bは骨格＋局所試験の完了であり公開可能判定ではない。main/staging/prod/実DB/実計測/既存配信Worker変更なし。
