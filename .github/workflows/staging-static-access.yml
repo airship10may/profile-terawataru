@@ -1,0 +1,30 @@
+name: Atelier staging static access (anonymous)
+on:
+  push:
+    branches: ['feature/atelier-v2.0.0']
+    paths: ['scripts/check-staging-static-access.mjs','.github/workflows/staging-static-access.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  anonymous:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22.23.5'
+      - uses: actions/download-artifact@v4
+        with:
+          name: cloudflare-static-candidate
+          run-id: 47636919978
+          github-token: ${{ github.token }}
+          path: approved-static
+      - run: node scripts/deploy-staging-static.mjs
+      - name: Verify every asset and disabled version from outside Cloudflare
+        env:
+          ATELIER_STAGING_ORIGIN: ${{ secrets.ATELIER_STAGING_ORIGIN }}
+        run: node scripts/check-staging-static-access.mjs
