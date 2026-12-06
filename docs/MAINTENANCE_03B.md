@@ -11,3 +11,8 @@ Status: IMPLEMENTED / QA PENDING
 ## 初回検証
 - [統合CI 47606007785](https://github.com/airship10may/profile-terawataru/actions/runs/47606007785): 単体88/88、E2E30/31（画面5条件の安定配置/スポットは全合格）。リサイズでskipの非表示化後にfocus確認していたため移動に失敗。非表示前にfocusを移す修正。視覚/実原稿/互換性は初回CIでは未到達。閾値変更なし。
 - [追加監査 47605894650](https://github.com/airship10may/profile-terawataru/actions/runs/47605894650)（d2f87c0、focus修正前）: axe違反0、文字拡大エラー0、Lighthouse mobile/desktop各中央値100、CLS0。修正後再確認が必要。
+
+## 再検証 (6ede3ed)
+- [統合CI 47606200386](https://github.com/airship10may/profile-terawataru/actions/runs/47606200386): 88/88単体、31/31 E2E（リサイズfocus修正確認）、27/27視覚（33比較状態、最大差0px/0.365%）。隔離本番ビルド試験が旧skipクリックでタイムアウトしたため、スマホ専用文言・skip非表示・次へによる終了を検証する正規操作に更新。実原稿と互換性は未到達。
+- [追加監査 47606200436](https://github.com/airship10may/profile-terawataru/actions/runs/47606200436) success: axe 30状態違反0、incomplete 39 rule-state、文字拡大56/56、Lighthouse mobile 100/100/97 median100、desktop100/100/100 median100、CLS0。accessibility artifact 15969407478、performance 15969397279。
+- 実画像1440x900・390x844・390x660のstep3/4（計6枚）を自己査読。PC左下と中央揃え、縦スマホ下部固定、390x844の解説板全体、390x660のタイトル/詳細導線/上部と矢印が視認可能。390x660ではリード下部に重複あり（承認された部分重複）。展示の絵画構図は維持。実機・独立査読は未実施。
