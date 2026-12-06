@@ -9,3 +9,5 @@ Date: 2026-12-06 JST
 - local-only fixture: pinned Miniflare/workerd相当とrolldown bundle、合成時刻・IP・region・policy・scope costのin-memory limiter。fixture headerはテスト用のみ、release Workerから参照禁止。実CFの信頼境界/分散limiterや実環境の費用とは区別。release configは未変更。専用read-only CI。
 ## 検証
 HTTP→handler→service→D1 batch→DB照合。正常/再送・同時登録・異なるvisitor・同一request・全イベント/alias・atomic rollback・期限/grace・policy/origin/unknown release・rate・DB異常。既存70 boundary/51 DB設計試験も回帰。結果はCI完了後に記録。
+
+初回run47660229986はMiniflare v5 fixture設定のenv/exports階層誤りで起動前に失敗。既存D1 spikeのconfig階層へ修正し再試験。アプリ本体・DB変更なし。

@@ -9,7 +9,7 @@ const ddl=JSON.parse(read('infra/poc/ddl-statements.json'));
 const bundle=await rolldown({input:fileURLToPath(new URL('infra/poc/telemetry-http-fixture.ts',root)),platform:'neutral',plugins:[{name:'canonical-event-sql',resolveId(id){if(id.endsWith('/event-insert.sql?raw'))return '\0canonical-event-sql'},load(id){if(id==='\0canonical-event-sql')return 'export default '+JSON.stringify(read('docs/design/event-insert.sql'))}}]});
 let code;
 try{const out=await bundle.generate({format:'es'});assert.equal(out.output.length,1);code=out.output[0].code}finally{await bundle.close()}
-const mf=new Miniflare({workers:[{config:{name:'local-http-telemetry',compatibilityDate:'2026-11-19',manifest:{mainModule:'index.js',modules:{'index.js':{type:'esm',contents:code}}}},env:{DB:{type:'d1',id:'local-http-telemetry'}},exports:{}}]});
+const mf=new Miniflare({workers:[{config:{name:'local-http-telemetry',compatibilityDate:'2026-11-19',manifest:{mainModule:'index.js',modules:{'index.js':{type:'esm',contents:code}}},env:{DB:{type:'d1',id:'local-http-telemetry'}},exports:{}}}]});
 try{
  const db=await mf.getD1Database('DB');await db.batch(ddl.map(s=>db.prepare(s)));
  const origin='https://atelier.invalid',release='a'.repeat(40),base=10000000;
