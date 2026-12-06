@@ -13,7 +13,7 @@ Tracking: [Issue #4](https://github.com/airship10may/profile-terawataru/issues/4
 - Pages ZIP SHA-256 7eb334c3562d6decae80ea00d2217c25b0a7638c4d1c6b4b88bcac03d77fdac5
 - main候補ZIP SHA-256 c40bfb19e1964fa56b425ef3c8e71bc0fddcc1414705bd172edb9ddf7a57beaf
 - 公開tarと候補dist、manifestのパス集合・実バイト・SHA-256完全一致。17 files / 1,919,207 bytes。原稿digest 30bb259426dcd6cee3c765fce916c7cf37e0fde4941d8b26818b74425be47bf2。
-- artifactは永続保管とはみなさない。manifestはGitに保存、旧main SHAを復元元とする。公開済み画像・原稿を変更しない。
+- artifactは永続保管とはみなさない。manifestは[BASELINE_V1_1_0_MANIFEST.json](BASELINE_V1_1_0_MANIFEST.json)としてGitに保存（SHA-256 21914a13e32828492b858244121bf05f595326b583e91781d652f985967d64c0）、旧main SHAを復元元とする。公開済み画像・原稿を変更しない。
 ## 2. 品質・移行制約
 - 06合格基準: 89単体、37 E2E、27視覚/33比較状態、112実原稿、80案内、21再案内、9互換、56文字拡大、axe48状態違反0。追加監査47609908411、LH mobile/desktop中央値100/100。視覚の既存閾値1px/0.5%維持。
 - 実機は本人確認の範囲のみ。独立レビュー/支援技術/全状態対比/外部リンク全件実疎通は未完。公開ゲート変数の現在値は接続から確認不能。
